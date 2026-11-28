@@ -162,24 +162,6 @@
   <data name="Auth_RetriesLeft" xml:space="preserve">
     <value>Usuario o contraseña incorrectos. Intentos restantes: {0}</value>
   </data>
-  <data name="Auth_TwoFactorPrompt" xml:space="preserve">
-    <value>Ingrese el código de doble factor de autenticación.</value>
-  </data>
-  <data name="Auth_TwoFactorInvalid" xml:space="preserve">
-    <value>Código de doble factor inválido.</value>
-  </data>
-  <data name="TwoFactor_Title" xml:space="preserve">
-    <value>Doble Factor de Autenticación</value>
-  </data>
-  <data name="TwoFactor_CodeLabel" xml:space="preserve">
-    <value>Código de verificación:</value>
-  </data>
-  <data name="TwoFactor_AcceptButton" xml:space="preserve">
-    <value>Aceptar</value>
-  </data>
-  <data name="TwoFactor_CancelButton" xml:space="preserve">
-    <value>Cancelar</value>
-  </data>
   <data name="UserManagement_DeleteDenied" xml:space="preserve">
     <value>El usuario administrador no puede ser eliminado.</value>
   </data>
@@ -1427,5 +1409,13 @@
   </data>
   <data name="ClassroomForm_NameExisting" xml:space="preserve">
     <value>El nombre del aula no está disponible.</value>
+  </data>
+  <data name="Auth_DbUnavailableConfigure" xml:space="preserve">
+    <value>No se pudo conectar con la base de datos. (Código: {0})
+
+¿Desea configurar la conexión?</value>
+  </data>
+  <data name="Db_InstallingSchema" xml:space="preserve">
+    <value>Instalando esquema de la base de datos...</value>
   </data>
 </root>

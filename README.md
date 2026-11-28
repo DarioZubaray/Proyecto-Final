@@ -82,7 +82,7 @@ Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.ex
 
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
-| `admin` | `admin` | Admin (todos los permisos) — exento de bloqueo por intentos, pide código 2FA `123` |
+| `admin` | `admin` | Admin (todos los permisos) — exento de bloqueo por intentos, único que ve la Auditoría de Integridad |
 | `dario` | `123` | Admin (todos los permisos) |
 | `coord1`, `coord2`, `coord3` | `123` | Coordinador (ABMs) |
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor (asistencia, evaluaciones, tickets) |

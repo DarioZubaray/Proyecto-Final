@@ -106,24 +106,6 @@ namespace BE.Properties {
         }
         
         /// <summary>
-        ///   Busca una cadena traducida similar a Código de doble factor inválido..
-        /// </summary>
-        public static string Auth_TwoFactorInvalid {
-            get {
-                return ResourceManager.GetString("Auth_TwoFactorInvalid", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Ingrese el código de doble factor de autenticación..
-        /// </summary>
-        public static string Auth_TwoFactorPrompt {
-            get {
-                return ResourceManager.GetString("Auth_TwoFactorPrompt", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Busca una cadena traducida similar a Usuario bloqueado. Contacte al administrador..
         /// </summary>
         public static string Auth_UserBlocked {
@@ -255,42 +237,6 @@ namespace BE.Properties {
         public static string Theme_System {
             get {
                 return ResourceManager.GetString("Theme_System", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Código de verificación:.
-        /// </summary>
-        public static string TwoFactor_CodeLabel {
-            get {
-                return ResourceManager.GetString("TwoFactor_CodeLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Aceptar.
-        /// </summary>
-        public static string TwoFactor_AcceptButton {
-            get {
-                return ResourceManager.GetString("TwoFactor_AcceptButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Cancelar.
-        /// </summary>
-        public static string TwoFactor_CancelButton {
-            get {
-                return ResourceManager.GetString("TwoFactor_CancelButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Doble Factor de Autenticación.
-        /// </summary>
-        public static string TwoFactor_Title {
-            get {
-                return ResourceManager.GetString("TwoFactor_Title", resourceCulture);
             }
         }
         
@@ -3045,6 +2991,24 @@ namespace BE.Properties {
         public static string Register_Success {
             get {
                 return ResourceManager.GetString("Register_Success", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a No se pudo conectar con la base de datos. (Código: {0}) [resto de la cadena] ¿Desea configurar la conexión?.
+        /// </summary>
+        public static string Auth_DbUnavailableConfigure {
+            get {
+                return ResourceManager.GetString("Auth_DbUnavailableConfigure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Instalando esquema de la base de datos....
+        /// </summary>
+        public static string Db_InstallingSchema {
+            get {
+                return ResourceManager.GetString("Db_InstallingSchema", resourceCulture);
             }
         }
     }

@@ -330,7 +330,7 @@ BEGIN TRY
     -- 8. INSERT: usuarios (contrasena: 123 para todos, excepto admin: admin)
     -- =============================================
 
-    -- Admin (rol 1) - exento de bloqueo por reintentos, requiere 2FA (codigo: 123)
+    -- Admin (rol 1) - exento de bloqueo por reintentos
     INSERT INTO [dbo].[users] (user_name, password_hash, is_active, retries_count, last_update, created_at, role_id, language, theme) VALUES
     ('admin',  '$2a$11$h9OQXeWvXFC29T2cytB8HemgdlZQG35mnA6bmyZMTx3RNOMahmI0G', 1, 0, GETDATE(), GETDATE(), 1, 'es', 'System'),
     ('dario',  '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 1, 0, GETDATE(), GETDATE(), 1, 'es', 'System');

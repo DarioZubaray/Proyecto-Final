@@ -85,12 +85,7 @@ namespace BLL.Helpers
 
         public static IAuthBLL CreateAuthBLL()
         {
-            return new AuthBLL(GetUserMPP(), CreateTwoFactorBLL());
-        }
-
-        public static ITwoFactorBLL CreateTwoFactorBLL()
-        {
-            return new InternalTwoFactorBLL();
+            return new AuthBLL(GetUserMPP());
         }
 
         public static IUserBLL CreateUserBLL()

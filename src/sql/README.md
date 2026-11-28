@@ -98,7 +98,7 @@ Los 5 permisos base (menú Archivo y Ayuda, `is_system = 0`, otorgados a **todos
 
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
-| `admin` | `admin` | Admin — exento de bloqueo por 3 intentos; pide código 2FA `123` |
+| `admin` | `admin` | Admin — exento de bloqueo por 3 intentos; único que ve la Auditoría de Integridad |
 | `dario` | `123` | Admin |
 | `coord1`, `coord2`, `coord3` | `123` | Coordinador |
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor |

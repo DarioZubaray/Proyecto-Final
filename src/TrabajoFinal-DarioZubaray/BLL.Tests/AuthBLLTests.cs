@@ -16,7 +16,6 @@ namespace BLL.Tests
     {
         #region Propiedades
         private Mock<IUserMPP> _mockUserMPP;
-        private Mock<ITwoFactorBLL> _mockTwoFactor;
         private AuthBLL _authBLL;
         #endregion
 
@@ -29,8 +28,7 @@ namespace BLL.Tests
             _mockUserMPP
                 .Setup(m => m.UpdateDvh(It.IsAny<int>(), It.IsAny<string>()))
                 .Returns(true);
-            _mockTwoFactor = new Mock<ITwoFactorBLL>();
-            _authBLL = new AuthBLL(_mockUserMPP.Object, _mockTwoFactor.Object);
+            _authBLL = new AuthBLL(_mockUserMPP.Object);
         }
 
         [TestCleanup]
@@ -271,90 +269,6 @@ namespace BLL.Tests
         }
 
         [TestMethod]
-        public void Login_AdminCorrectPassword_RequiresTwoFactor()
-        {
-            string password = "admin";
-            var admin = new UserBE
-            {
-                Id = 1,
-                UserName = "admin",
-                IsActive = true,
-                RetriesCount = 0,
-                PasswordHash = EncryptionBLL.HashPassword(password)
-            };
-
-            _mockUserMPP
-                .Setup(m => m.GetByUserName("admin"))
-                .Returns(admin);
-
-            var result = _authBLL.Login("admin", password);
-
-            Assert.IsTrue(result.Success);
-            Assert.IsTrue(result.RequiresTwoFactor);
-        }
-
-        [TestMethod]
-        public void Login_NormalUser_DoesNotRequireTwoFactor()
-        {
-            string password = "correctpassword";
-            var user = new UserBE
-            {
-                Id = 2,
-                UserName = "testuser",
-                IsActive = true,
-                RetriesCount = 0,
-                PasswordHash = EncryptionBLL.HashPassword(password)
-            };
-
-            _mockUserMPP
-                .Setup(m => m.GetByUserName("testuser"))
-                .Returns(user);
-
-            var result = _authBLL.Login("testuser", password);
-
-            Assert.IsTrue(result.Success);
-            Assert.IsFalse(result.RequiresTwoFactor);
-        }
-
-        [TestMethod]
-        public void ValidateTwoFactor_ValidCode_ReturnsTrue()
-        {
-            var admin = new UserBE { Id = 1, UserName = "admin" };
-            _mockTwoFactor
-                .Setup(m => m.Verify("admin", "123"))
-                .Returns(true);
-
-            var result = _authBLL.ValidateTwoFactor(admin, "123");
-
-            Assert.IsTrue(result);
-            _mockTwoFactor.Verify(m => m.Verify("admin", "123"), Times.Once);
-        }
-
-        [TestMethod]
-        public void ValidateTwoFactor_InvalidCode_ReturnsFalse()
-        {
-            var admin = new UserBE { Id = 1, UserName = "admin" };
-            _mockTwoFactor
-                .Setup(m => m.Verify("admin", "wrong"))
-                .Returns(false);
-
-            var result = _authBLL.ValidateTwoFactor(admin, "wrong");
-
-            Assert.IsFalse(result);
-        }
-
-        [TestMethod]
-        public void ValidateTwoFactor_NullUserOrEmptyCode_ReturnsFalse()
-        {
-            var admin = new UserBE { Id = 1, UserName = "admin" };
-
-            Assert.IsFalse(_authBLL.ValidateTwoFactor(null, "123"));
-            Assert.IsFalse(_authBLL.ValidateTwoFactor(admin, ""));
-            Assert.IsFalse(_authBLL.ValidateTwoFactor(admin, null));
-            _mockTwoFactor.Verify(m => m.Verify(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        }
-
-        [TestMethod]
         public void Logout_SavesUser_ReturnsTrue()
         {
             var user = new UserBE { Id = 1, UserName = "admin" };
@@ -424,7 +338,6 @@ namespace BLL.Tests
             var result = _authBLL.Login("admin", password);
 
             Assert.IsTrue(result.Success);
-            Assert.IsTrue(result.RequiresTwoFactor);
         }
 
         [TestMethod]

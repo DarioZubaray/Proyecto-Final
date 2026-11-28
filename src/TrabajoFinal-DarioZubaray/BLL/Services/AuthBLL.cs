@@ -13,15 +13,13 @@ namespace BLL.Services
     {
         #region Propiedades
         private readonly IUserMPP _userMPP;
-        private readonly ITwoFactorBLL _twoFactor;
         private const int MAX_RETRIES = 3;
         #endregion
 
         #region Constructor
-        public AuthBLL(IUserMPP userMPP, ITwoFactorBLL twoFactor)
+        public AuthBLL(IUserMPP userMPP)
         {
             _userMPP = userMPP;
-            _twoFactor = twoFactor;
         }
         #endregion
 
@@ -56,16 +54,6 @@ namespace BLL.Services
             }
 
             return AuthenticateUser(user, password);
-        }
-
-        public bool ValidateTwoFactor(UserBE user, string code)
-        {
-            if (user == null || string.IsNullOrEmpty(code))
-            {
-                return false;
-            }
-
-            return _twoFactor.Verify(user.UserName, code);
         }
 
         public bool Logout(UserBE user)
@@ -120,8 +108,7 @@ namespace BLL.Services
             {
                 Success = true,
                 Message = Resources.Auth_LoginSuccess,
-                User = user,
-                RequiresTwoFactor = IsAdmin(user)
+                User = user
             };
         }
 
