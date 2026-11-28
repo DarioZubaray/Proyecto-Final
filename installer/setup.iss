@@ -12,8 +12,9 @@
 ;             a %LocalAppData%\Microsoft\dotnet y fija DOTNET_ROOT)
 ;
 ; Flujo: wizard (conexion) -> copia de archivos -> escribe
-; TrabajoFinal-DarioZubaray.dll.config -> --bootstrap (crea la BD
-; si falta y aplica 01 -> 06) -> --test-connection -> finish.
+; TrabajoFinal-DarioZubaray.dll.config -> finish.
+; La app, en su primer arranque, verifica la conexion, instala
+; el esquema si falta y abre Register/Login segun corresponda.
 ; ============================================================
 
 #ifndef Mode
@@ -51,7 +52,7 @@ SetupIconFile=..\src\TrabajoFinal-DarioZubaray\GUI\DarioZubaray_TF.ico
 ; Título grande de la página de bienvenida
 WelcomeLabel1=Bienvenido al asistente de instalación de [name/ver]
 ; Descripción genérica de lo que el asistente hará
-WelcomeLabel2=Este asistente instalará [name] en su equipo.%n%nDurante la instalación se copiarán los archivos de la aplicación, se configurará la conexión a Microsoft SQL Server y se preparará la base de datos con sus scripts de esquema.%n%nSe recomienda cerrar las demás aplicaciones antes de continuar.
+WelcomeLabel2=Este asistente instalará [name] en su equipo.%n%nDurante la instalación se copiarán los archivos de la aplicación y se configurará la conexión a Microsoft SQL Server. Al iniciar la aplicación por primera vez se verificará la conexión y se preparará la base de datos si hace falta.%n%nSe recomienda cerrar las demás aplicaciones antes de continuar.
 
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -115,24 +116,6 @@ end;
 function AppExePath: String;
 begin
   Result := ExpandConstant('{app}\{#AppExeName}');
-end;
-
-{ Ejecuta la CLI de la aplicacion. En modo online el exe es
-  framework-dependent: se le inyecta DOTNET_ROOT via cmd para que
-  no dependa del entorno heredado del instalador. }
-function RunAppCli(const Args: String; var ResultCode: Integer): Boolean;
-var
-  Params: String;
-begin
-#if Mode == "online"
-  Params := '/C set "DOTNET_ROOT=' + ExpandConstant('{localappdata}\Microsoft\dotnet') +
-            '" && "' + AppExePath + '" ' + Args;
-  Result := Exec(ExpandConstant('{cmd}'), Params, '', SW_HIDE,
-                 ewWaitUntilTerminated, ResultCode);
-#else
-  Result := Exec(AppExePath, Args, '', SW_HIDE,
-                 ewWaitUntilTerminated, ResultCode);
-#endif
 end;
 
 function BootstrapOk: Boolean;
@@ -311,8 +294,10 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  ResultCode: Integer;
   ErrMsg: String;
+#if Mode == "online"
+  ResultCode: Integer;
+#endif
 begin
   if CurStep = ssPostInstall then begin
     try
@@ -329,23 +314,6 @@ begin
       Exec('setx.exe', 'DOTNET_ROOT "' + ExpandConstant('{localappdata}\Microsoft\dotnet') + '"',
         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 #endif
-
-      Log('Instalacion: ejecutando --bootstrap...');
-      if not RunAppCli('--bootstrap', ResultCode) then
-        RaiseException('No se pudo ejecutar la preparacion de la base de datos.');
-      if ResultCode <> 0 then
-        RaiseException('La preparacion de la base de datos fallo (codigo ' +
-          IntToStr(ResultCode) + '). Detalle en el archivo ' +
-          'TrabajoFinal-DarioZubaray_bootstrap.log en la carpeta TEMP de Windows.');
-      Log('Instalacion: bootstrap OK.');
-
-      if not RunAppCli('--test-connection', ResultCode) then
-        RaiseException('No se pudo verificar la conexion a la base de datos.');
-      if ResultCode <> 0 then
-        RaiseException('La verificacion de conexion fallo (codigo ' +
-          IntToStr(ResultCode) + '). Detalle en el archivo ' +
-          'TrabajoFinal-DarioZubaray_bootstrap.log en la carpeta TEMP de Windows.');
-      Log('Instalacion: conexion OK.');
 
       GBootstrapOk := True;
     except
@@ -364,11 +332,13 @@ begin
   if CurPageID = wpFinished then begin
     if GBootstrapOk then
       WizardForm.FinishedLabel.Caption :=
-        'La instalacion finalizo correctamente. La base de datos esta lista para usar.'
+        'La instalacion finalizo correctamente. Al iniciar la aplicacion se ' +
+        'verificara la conexion y se preparara la base de datos si hace falta.'
     else
       WizardForm.FinishedLabel.Caption :=
-        'La instalacion copio los archivos, pero la base de datos no pudo prepararse. ' +
-        'Revise el detalle en TrabajoFinal-DarioZubaray_bootstrap.log (TEMP) y ' +
-        'vuelva a ejecutar la aplicacion para reintentar la conexion.';
+        'La instalacion copio los archivos, pero no pudo escribir la ' +
+        'configuracion de conexion. Revise el detalle en ' +
+        'TrabajoFinal-instalacion.log (%LocalAppData%) y vuelva a ejecutar ' +
+        'el instalador.';
   end;
 end;

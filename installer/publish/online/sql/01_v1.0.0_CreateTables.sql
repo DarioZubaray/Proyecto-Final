@@ -298,9 +298,8 @@ SELECT 4, id FROM [dbo].[permissions] WHERE name IN
 --
 -- Es el unico usuario que desbloquea el sistema cuando
 -- el DVH detecta una inconsistencia (rol Admin con todos
--- los permisos, exento de bloqueo por reintentos, 2FA
--- con codigo 123). El dvh se completa en el update 03
--- (backfill SHA-256).
+-- los permisos, exento de bloqueo por reintentos).
+-- El dvh se completa en el update 03 (backfill SHA-256).
 -- =============================================
 IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'admin')
 	INSERT INTO [dbo].[users]
