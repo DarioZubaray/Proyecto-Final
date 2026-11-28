@@ -26,7 +26,7 @@ El flujo es un **ping-pong estricto entre el usuario y el sistema**:
 7. Los flujos alternativos se numeran con la letra del paso que el usuario ejecuta
    (`5.a`, `5.b`…) y siempre cierran con el usuario reintentando o cancelando.
 
-## 2. Diagramas de secuencia (DSS y DSD) — sección 4.x.8
+## 2. Diagramas de secuencia (DSS y DSD) — secciones X.Y.8 (4.x.8 y 6.x.8)
 
 ### Participantes — instancias de clases, no capas
 
@@ -120,22 +120,67 @@ else Aula libre
 - Se conservan los códigos de negocio (`BIZ-*`, `AUTH-*`, `VAL-*`, `INT-*`,
   `FORM_*`) porque son parte de la regla que el usuario ve.
 
+### Init global de márgenes
+
+El primer renglón de **todos** los `.mmd` de secuencia es:
+
+```
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+```
+
+- En mermaid v12 `sequence.messageMargin` es configuración muerta; las palancas
+  reales son `boxMargin`, `actorMargin` y `noteMargin`.
+- `boxMargin 2` aprieta las cajas `alt`/`loop`/`opt` para que los mensajes largos
+  (firmas reales del código) entren sin achicar la fuente; `actorMargin 30` separa
+  los lifelines; `noteMargin 4` deja aire a las notas.
+- El init va en el `.mmd` **y** en el bloque ` ```mermaid ` del `.md`: los dos
+  deben ser idénticos.
+
 ### DSS vs DSD
 
 | | DSS (simple) | DSD (detallado) |
 | :--- | :--- | :--- |
 | Participantes | los mismos (instancias `objeto : Clase`) | los mismos (instancias `objeto : Clase`) |
-| Contenido | solo el flujo básico del CU | flujo básico + flujos alternativos de negocio (sin ramas técnicas) |
-| Nombre de archivo | `X.Y.8.secuencia-<slug>.mmd` | `X.Y.8.secuencia-<slug>-completo.mmd` |
+| Contenido | solo el flujo básico del CU | según la variante: básico + alternativos, o solo alternativos (ver abajo) |
+| Nombre de archivo | `X.Y.8.secuencia-<slug>.mmd` | `-completo.mmd` o `-completo-alternativos.mmd` (ver abajo) |
 
-### Sincronización
+### Variantes de figura del DSD
 
-- El bloque ` ```mermaid ` del `.md` y el `.mmd` del mismo CU deben ser **idénticos**.
-  Para sincronizar un bloque se usa `sync-block.ps1 -Md <md> -Mmd <mmd> -Index <n>`
-  (`n` = número de bloque ` ```mermaid ` contando desde 1 en el `.md`).
+Cada CU tiene **un DSS** y **uno o dos DSD**, según cuánto mida la figura. Son tres
+variantes y cada una se rotula distinto en el `.md`:
+
+| Variante | CUs | Archivos `.mmd` / `.png` | Rótulo en el `.md` (misma línea que la imagen) |
+| :--- | :--- | :--- | :--- |
+| **Única** (14 CUs) | 4.4, 4.7–4.10, 4.12, 4.14, 4.15, 4.18–4.21, 6.2, 6.3 | `X.Y.8.secuencia-<slug>-completo.mmd` (básico + alternativos en una sola figura) | `DSD (detallado): ![](../mermaid-live/…png)` |
+| **Solo alternativos** (6 CUs) | 4.5, 4.6, 4.11, 4.13, 4.16, 4.17 | `X.Y.8.secuencia-<slug>-completo-alternativos.mmd` (solo los alternativos; el básico lo cubre el DSS). **No existe** el `-completo` | `DSD (detallado, flujos alternativos): ![](../mermaid-live/…png)` |
+| **Partida** (1 CU: 6.1 Login) | 6.1 | `-completo.mmd` (básico completo) **y** `-completo-alternativos.mmd` (alternativos) | `DSD (detallado, flujo básico): ![](…png)` y `DSD (detallado, flujos alternativos): ![](…png)` |
+
+Conteos esperados (sirven de chequeo tras regenerar el Word): 21 `DSS (simple):`,
+14 `DSD (detallado):`, 1 `DSD (detallado, flujo básico):`,
+7 `DSD (detallado, flujos alternativos):`.
+
+### Sincronización y regeneración de PNG
+
+- El bloque ` ```mermaid ` del `.md` y el `.mmd` del mismo CU deben ser
+  **idénticos** (el `.mmd` es la fuente de verdad; el bloque se copia tal cual,
+  incluida la línea de init).
 - Antes de regenerar los PNG se contrasta cada diagrama contra el código de la
   pantalla y del `BLL` correspondientes (que los métodos invocados existan y estén en
   el orden real).
-- Los PNG se regeneran con
-  `mmdc -i <archivo.mmd> -o <archivo.png> -p puppeteer-config.json -s 3`
-  (desde `docs/mermaid-live/`).
+- Los PNG se regeneran con `generar-pngs.ps1` (desde `docs/mermaid-live/`, recorre
+  todos los `.mmd`) o archivo por archivo con
+  `mmdc -i <archivo.mmd> -o <archivo.png> -p puppeteer-config.json -s 3`.
+- Tope de ancho: 12240 px (4096 lógicos × 3); `puppeteer-config.json` fija el
+  `defaultViewport`.
+
+### Página apaisada en el Word (`build-docx.py`)
+
+- `docs/build-docx.py` detecta en cada CU el heading `X.Y.8.` (tres niveles
+  numéricos terminados en 8, p. ej. `#### 4.4.8. Diagramas de Secuencia`) y
+  renderiza **esa subsección completa** en una sección A4 horizontal
+  (16838×11906 twips, márgenes 0.5"); el resto del documento queda vertical.
+- Las imágenes de esa sección se ajustan a una caja de **10,6" × 6,8"**: los PNG de
+  DSS/DSD conviene que sean **anchos** (proporción apaisada) para aprovechar el
+  ancho completo de la página.
+- El script es idempotente: se puede correr las veces que haga falta
+  (`python docs/build-docx.py`).

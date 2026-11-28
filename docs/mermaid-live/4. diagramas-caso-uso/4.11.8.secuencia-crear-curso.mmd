@@ -1,3 +1,4 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
 sequenceDiagram
     autonumber
     actor Coordinador
@@ -66,7 +67,7 @@ sequenceDiagram
     courseMPP-->>courseBLL: false
     courseBLL->>courseMPP: Save(course: CourseBE): bool
     courseMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Alta del curso con retorno de identidad (SCOPE_IDENTITY)
+    dal->>bd: Alta del curso y retorno del identificador generado
     bd-->>dal: Identidad de la fila
     dal-->>courseMPP: int
     courseMPP-->>courseBLL: true

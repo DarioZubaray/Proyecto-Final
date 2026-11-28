@@ -1,0 +1,54 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+sequenceDiagram
+    autonumber
+    actor Administrador
+    participant mgmtForm as mgmtForm : UserManagementForm
+    participant frm as frm : UserForm
+    participant userBLL as userBLL : UserBLL
+    participant userMPP as userMPP : UserMPP
+    participant dal as dal : AccessDAL
+    participant bd as Base de Datos
+
+    Note over Administrador,bd: CU-05 Editar Usuario - flujos alternativos
+
+    Administrador->>mgmtForm: Completa el campo de búsqueda "Nombre de usuario:" y presiona "Buscar"
+
+    alt Texto de búsqueda vacío
+        mgmtForm->>userBLL: FindAll(): List<UserBE>
+        userBLL->>userMPP: FindAll(): List<UserBE>
+        userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+        dal->>bd: Consulta parametrizada de usuarios
+        bd-->>dal: Filas resultantes
+        dal-->>userMPP: DataTable
+        userMPP-->>userBLL: List<UserBE>
+        userBLL-->>mgmtForm: List<UserBE>
+        mgmtForm-->>Administrador: Muestra la grilla completa de usuarios
+    else Texto de búsqueda informado
+        Note over mgmtForm,Administrador: La búsqueda con texto filtra la grilla (ver flujo básico)
+    end
+
+    Administrador->>mgmtForm: Presiona el botón "Editar" sin seleccionar un usuario
+
+    alt Ningún usuario seleccionado
+        mgmtForm-->>Administrador: Muestra "Seleccione un usuario de la grilla. (Código: VAL-005)"
+    else Usuario seleccionado
+        Administrador->>mgmtForm: Selecciona un usuario de la grilla y presiona "Editar"
+        mgmtForm-->>frm: ShowDialog() retorna DialogResult.OK
+        Note over frm: Al editar al usuario admin, el formulario deja el nombre solo lectura y deshabilita el rol y la casilla "Activo"
+        frm-->>Administrador: Muestra el formulario "Editar Usuario" con los datos del usuario y la lista de roles (sin campo de contraseña)
+        Administrador->>frm: Modifica los campos que correspondan
+        Administrador->>frm: Presiona el botón "Guardar"
+
+        alt Nombre de usuario vacío
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Administrador: Muestra "El nombre de usuario es obligatorio. (Código: VAL-001)" y devuelve el foco al campo
+        else Intento de renombrar al usuario admin
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Administrador: Muestra "El nombre del usuario administrador no puede modificarse. (Código: VAL-007)" y devuelve el foco al campo
+        else Nombre de usuario ya utilizado
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Administrador: Muestra "El nombre de usuario no se encuentra disponible (Código: VAL-008)" y devuelve el foco al campo
+        else Datos válidos
+            Note over frm,userBLL: El guardado y la actualización de la grilla continúan en el flujo básico
+        end
+    end

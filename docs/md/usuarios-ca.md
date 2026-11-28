@@ -3,8 +3,8 @@ Usernames
 =============================
 Administrador (rol Admin) - alto: tareas de inicio / excepcionales
 	admin|admin			<- usuario sysadmin de la base: exento de bloqueo,
-					   requiere 2FA (codigo 123) y es el unico
-					   que ve la Auditoria de Integridad (DVH)
+					   es el unico que ve la Auditoria de
+					   Integridad (DVH)
 	dario|123
 
 Coordinador (rol Coordinador) - medio: tareas diarias de la academia

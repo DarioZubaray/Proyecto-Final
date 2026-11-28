@@ -1,3 +1,4 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
 sequenceDiagram
     autonumber
     actor Profesor
@@ -50,7 +51,7 @@ sequenceDiagram
     courseMPP-->>evaluationBLL: List<CourseBE>
     evaluationBLL->>evaluationMPP: Save(evaluation: EvaluationBE): int
     evaluationMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Alta de la evaluación con retorno de identidad (SCOPE_IDENTITY)
+    dal->>bd: Alta de la evaluación y retorno del identificador generado
     bd-->>dal: Identidad de la fila
     dal-->>evaluationMPP: int
     evaluationMPP-->>evaluationBLL: int

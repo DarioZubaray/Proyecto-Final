@@ -1,3 +1,4 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
 sequenceDiagram
     autonumber
     actor Coordinador
@@ -28,7 +29,7 @@ sequenceDiagram
         frm->>classroomBLL: Save(classroom: ClassroomBE): bool
         classroomBLL->>classroomMPP: Save(classroom: ClassroomBE): bool
         classroomMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-        dal->>bd: Alta del aula con retorno de identidad (SCOPE_IDENTITY)
+        dal->>bd: Alta del aula y retorno del identificador generado
         bd-->>dal: Identidad de la fila
         dal-->>classroomMPP: int
         classroomMPP-->>classroomBLL: true

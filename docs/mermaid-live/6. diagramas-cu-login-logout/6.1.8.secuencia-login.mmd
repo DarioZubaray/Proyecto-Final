@@ -1,3 +1,4 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
@@ -17,19 +18,26 @@ sequenceDiagram
     frm->>frm: _integrityBLL = ServiceLocatorBLL.CreateIntegrityBLL()
     Usuario->>frm: Completa "Usuario" y "Contraseña" y presiona "Ingresar"
     frm->>integrityBLL: Scan(): List<IntegrityViolationBE>
+    integrityBLL->>integrityBLL: foreach verifier: FindViolations()
+    integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
     integrityBLL-->>frm: List<IntegrityViolationBE>
     frm->>authBLL: Login(userName: string, password: string): LoginResultBE
+    authBLL->>authBLL: if IntegrityStateBLL.LastScanHasFailures && !IsAdminName(userName)
     authBLL->>userMPP: GetByUserName(userName: string): UserBE
     userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
     dal->>bd: Consulta parametrizada de usuarios
     bd-->>dal: Filas resultantes
     dal-->>userMPP: DataTable
-    userMPP-->>authBLL: UserBE
+    create participant user as user : UserBE
+    userMPP->>user: new UserBE()
+    userMPP-->>authBLL: user : UserBE
     authBLL->>authBLL: VerifyPassword(password: string, passwordHash: string): bool
     authBLL->>userMPP: UpdateLastUpdate(userId: int, lastUpdate: DateTime): bool
     authBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
-    authBLL->>userBLL: IsAdminName(userName: string): bool
-    authBLL-->>frm: LoginResultBE (Success = true)
+    Note over authBLL,bd: El DVH se regenera porque cambió una columna cubierta del hash (last_update)
+    create participant loginResult as loginResult : LoginResultBE
+    authBLL->>loginResult: LoginSuccessful(user: UserBE): LoginResultBE
+    authBLL-->>frm: loginResult (Success = true)
     frm->>activityBLL: LogLogin(userId: int, description: string): void
     activityBLL->>activityMPP: Save(log: ActivityLogBE): bool
     activityMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool

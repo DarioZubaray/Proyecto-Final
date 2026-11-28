@@ -1,3 +1,4 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
@@ -53,7 +54,7 @@ sequenceDiagram
         frm->>ticketBLL: Create(ticket: TicketBE): bool
         ticketBLL->>ticketMPP: Insert(ticket: TicketBE): bool
         ticketMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-        dal->>bd: Alta del ticket con retorno de identidad (SCOPE_IDENTITY)
+        dal->>bd: Alta del ticket y retorno del identificador generado
         bd-->>dal: Identidad de la fila
         dal-->>ticketMPP: int
         ticketMPP-->>ticketBLL: true

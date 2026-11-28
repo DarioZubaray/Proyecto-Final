@@ -1,3 +1,4 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
 sequenceDiagram
     autonumber
     actor Administrador
@@ -38,7 +39,7 @@ sequenceDiagram
         frm->>roleBLL: Save(role: RoleBE): int
         roleBLL->>roleMPP: Save(role: RoleBE): int
         roleMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-        dal->>bd: Alta del rol con retorno de identidad (SCOPE_IDENTITY)
+        dal->>bd: Alta del rol y retorno del identificador generado
         bd-->>dal: Fila con el nuevo id
         dal-->>roleMPP: DataTable
         roleMPP-->>roleBLL: int

@@ -1,0 +1,46 @@
+%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+sequenceDiagram
+    autonumber
+    actor Administrador
+    participant frm as frm : UserManagementForm
+    participant userBLL as userBLL : UserBLL
+    participant userMPP as userMPP : UserMPP
+    participant dal as dal : AccessDAL
+    participant bd as Base de Datos
+
+    Note over Administrador,bd: CU-06 Eliminar Usuario - flujos alternativos
+
+    Administrador->>frm: Completa el campo de búsqueda "Nombre de usuario:" y presiona "Buscar"
+
+    alt Texto de búsqueda vacío
+        frm->>userBLL: FindAll(): List<UserBE>
+        userBLL->>userMPP: FindAll(): List<UserBE>
+        userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+        dal->>bd: Consulta parametrizada de usuarios
+        bd-->>dal: Filas resultantes
+        dal-->>userMPP: DataTable
+        userMPP-->>userBLL: List<UserBE>
+        userBLL-->>frm: List<UserBE>
+        frm-->>Administrador: Muestra la grilla completa de usuarios
+    else Texto de búsqueda informado
+        Note over frm,Administrador: La búsqueda con texto filtra la grilla (ver flujo básico)
+    end
+
+    Administrador->>frm: Presiona el botón "Eliminar" sin seleccionar un usuario
+
+    alt Ningún usuario seleccionado
+        frm-->>Administrador: Muestra "Seleccione un usuario de la grilla. (Código: VAL-005)"
+    else Usuario seleccionado
+        Administrador->>frm: Selecciona un usuario de la grilla y presiona "Eliminar"
+
+        alt El usuario seleccionado es el usuario admin
+            frm-->>Administrador: Muestra "El usuario administrador no puede ser eliminado. (Código: BIZ-005)"
+        else Usuario no protegido
+            frm-->>Administrador: Muestra la confirmación "¿Está seguro que desea eliminar el usuario "jperez"?"
+            alt El usuario presiona "No" en la confirmación
+                frm-->>Administrador: No realiza ningún cambio y mantiene la grilla sin modificar
+            else El usuario presiona "Sí"
+                Note over frm,userBLL: La baja del usuario y la actualización de la grilla continúan en el flujo básico
+            end
+        end
+    end

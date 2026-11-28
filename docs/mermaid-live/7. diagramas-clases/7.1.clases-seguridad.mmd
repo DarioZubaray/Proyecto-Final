@@ -81,12 +81,6 @@ classDiagram
         +SavePermissions(int, List~int~) void
     }
 
-    class ITwoFactorBLL {
-        <<interface>>
-        +GenerateCode(int) string
-        +ValidateCode(int, string) bool
-    }
-
     class IPasswordStrategyBLL {
         <<interface>>
         +bool Matches(string)
@@ -97,7 +91,6 @@ classDiagram
     %% ============ BLL - Servicios ============
     class AuthBLL {
         -IUserMPP _userMPP
-        -ITwoFactorBLL _twoFactor
         +Login(string, string) LoginResultBE
         +Logout(UserBE) bool
     }
@@ -149,11 +142,6 @@ classDiagram
         +bool Matches(string)
         +string Hash(string)
         +bool Verify(string, string)
-    }
-
-    class InternalTwoFactorBLL {
-        +GenerateCode(int) string
-        +ValidateCode(int, string) bool
     }
 
     class SessionManagerBLL {
@@ -222,10 +210,6 @@ classDiagram
         +TryRunIntegrityScanAsync(bool) void
     }
 
-    class TwoFactorForm {
-        +btnAccept_Click(object, EventArgs) void
-    }
-
     class UserManagementForm {
         +IUserBLL _userBLL
         +LoadUsers() void
@@ -258,7 +242,6 @@ classDiagram
     AuthBLL ..|> IAuthBLL
     UserBLL ..|> IUserBLL
     RoleBLL ..|> IRoleBLL
-    InternalTwoFactorBLL ..|> ITwoFactorBLL
     BcryptPasswordStrategyBLL ..|> IPasswordStrategyBLL
     LegacySha256PasswordStrategyBLL ..|> IPasswordStrategyBLL
     UserMPP ..|> IUserMPP
@@ -278,7 +261,6 @@ classDiagram
     LoginResultBE "0..*" o-- "0..1" UserBE : User
 
     LoginForm "0..*" o-- "1" IAuthBLL : _authBLL
-    LoginForm ..> TwoFactorForm : new
     UserManagementForm "0..*" o-- "1" IUserBLL : _userBLL
     ChangePasswordForm "0..*" o-- "1" IUserBLL : _userBLL
     RoleManagementForm "0..*" o-- "1" IRoleBLL : _roleBLL
