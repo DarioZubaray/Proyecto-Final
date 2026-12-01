@@ -53,6 +53,11 @@ namespace BLL.Services
                 return CreateLoginFailed(Resources.Auth_UserBlocked, ErrorCodesBLL.Auth.UserBlocked);
             }
 
+            if (user.IsBlocked && !IsAdmin(user))
+            {
+                return CreateLoginFailed(Resources.Auth_MaxRetriesExceeded, ErrorCodesBLL.Auth.BlockedByRetries);
+            }
+
             return AuthenticateUser(user, password);
         }
 
@@ -123,7 +128,7 @@ namespace BLL.Services
 
             if (user.RetriesCount >= MAX_RETRIES)
             {
-                _userMPP.Deactivate(user.Id);
+                _userMPP.Block(user.Id);
                 DVHHelperBLL.Regenerate(_userMPP, user.Id);
                 return CreateLoginFailed(Resources.Auth_MaxRetriesExceeded, ErrorCodesBLL.Auth.MaxRetriesExceeded);
             }

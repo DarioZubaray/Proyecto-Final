@@ -10,7 +10,7 @@ namespace MPP.Interfaces
         UserBE GetByUserName(string userName);
         bool UpdateLastUpdate(int userId, DateTime lastUpdate);
         bool UpdateRetries(int userId, int retriesCount);
-        bool Deactivate(int userId);
+        bool Block(int userId);
         bool Delete(UserBE user);
         bool Save(UserBE user);
         UserBE FindById(UserBE user);

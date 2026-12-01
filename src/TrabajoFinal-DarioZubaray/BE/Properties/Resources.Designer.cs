@@ -412,6 +412,51 @@ namespace BE.Properties {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Mostrar inactivos.
+        /// </summary>
+        public static string UserManagement_ShowInactive {
+            get {
+                return ResourceManager.GetString("UserManagement_ShowInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Estado.
+        /// </summary>
+        public static string UserManagement_StatusColumn {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusColumn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Activo.
+        /// </summary>
+        public static string UserManagement_StatusActive {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Bloqueado.
+        /// </summary>
+        public static string UserManagement_StatusBlocked {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusBlocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Inactivo.
+        /// </summary>
+        public static string UserManagement_StatusInactive {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a Nuevo Usuario.
         /// </summary>
         public static string UserForm_NewTitle {
@@ -453,6 +498,15 @@ namespace BE.Properties {
         public static string UserForm_IsActiveLabel {
             get {
                 return ResourceManager.GetString("UserForm_IsActiveLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Bloqueado por intentos.
+        /// </summary>
+        public static string UserForm_IsBlockedLabel {
+            get {
+                return ResourceManager.GetString("UserForm_IsBlockedLabel", resourceCulture);
             }
         }
         

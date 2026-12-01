@@ -237,6 +237,21 @@
   <data name="UserManagement_SearchLabel" xml:space="preserve">
     <value>Nombre de usuario:</value>
   </data>
+  <data name="UserManagement_ShowInactive" xml:space="preserve">
+    <value>Mostrar inactivos</value>
+  </data>
+  <data name="UserManagement_StatusColumn" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="UserManagement_StatusActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="UserManagement_StatusBlocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="UserManagement_StatusInactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
   <data name="UserForm_NewTitle" xml:space="preserve">
     <value>Nuevo Usuario</value>
   </data>
@@ -251,6 +266,9 @@
   </data>
   <data name="UserForm_IsActiveLabel" xml:space="preserve">
     <value>Activo</value>
+  </data>
+  <data name="UserForm_IsBlockedLabel" xml:space="preserve">
+    <value>Bloqueado por intentos</value>
   </data>
   <data name="UserForm_RoleLabel" xml:space="preserve">
     <value>Rol</value>

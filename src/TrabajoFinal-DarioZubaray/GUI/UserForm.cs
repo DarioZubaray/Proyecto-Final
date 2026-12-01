@@ -104,6 +104,7 @@ namespace TrabajoFinal_DarioZubaray
         {
             _user.UserName = txtUserName.Text.Trim();
             _user.IsActive = chkIsActive.Checked;
+            _user.IsBlocked = chkIsBlocked.Checked;
             _user.RoleId = (int)cbRole.SelectedValue;
 
             if (_isNewUser)
@@ -129,6 +130,7 @@ namespace TrabajoFinal_DarioZubaray
             lblUserName.Text = Resources.UserForm_UserNameLabel;
             lblPassword.Text = Resources.UserForm_PasswordLabel;
             lblIsActive.Text = Resources.UserForm_IsActiveLabel;
+            lblIsBlocked.Text = Resources.UserForm_IsBlockedLabel;
             lblRole.Text = Resources.UserForm_RoleLabel;
             btnSave.Text = Resources.UserForm_Save;
             btnCancel.Text = Resources.UserForm_Cancel;
@@ -148,6 +150,7 @@ namespace TrabajoFinal_DarioZubaray
         {
             txtUserName.Text = _user.UserName;
             chkIsActive.Checked = _user.IsActive;
+            chkIsBlocked.Checked = _user.IsBlocked;
             cbRole.SelectedValue = _user.RoleId;
 
             if (UserBLL.IsAdminName(_user.UserName))
@@ -155,6 +158,7 @@ namespace TrabajoFinal_DarioZubaray
                 txtUserName.ReadOnly = true;
                 cbRole.Enabled = false;
                 chkIsActive.Enabled = false;
+                chkIsBlocked.Enabled = false;
             }
 
             if (_isNewUser)

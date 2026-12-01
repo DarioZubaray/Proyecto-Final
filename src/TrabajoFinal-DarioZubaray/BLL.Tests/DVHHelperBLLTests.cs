@@ -146,6 +146,10 @@ namespace BLL.Tests
             user.UserName = "otro_usuario";
             Assert.AreNotEqual(baseline, DVHHelperBLL.Compute(user.GetDvhValues()));
 
+            UserBE blocked = CreateSampleUser();
+            blocked.IsBlocked = true;
+            Assert.AreNotEqual(baseline, DVHHelperBLL.Compute(blocked.GetDvhValues()));
+
             UserBE other = CreateSampleUser();
             other.RoleId = 0;
             other.Dvh = null;
@@ -175,7 +179,8 @@ namespace BLL.Tests
 
             object[] values = user.GetDvhValues();
 
-            Assert.AreEqual(10, values.Length);
+            Assert.AreEqual(11, values.Length);
+            Assert.AreEqual(user.IsBlocked, values[10]);
 
             foreach (object value in values)
             {

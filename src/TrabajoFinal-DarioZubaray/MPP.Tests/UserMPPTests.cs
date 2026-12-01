@@ -186,16 +186,17 @@ namespace MPP.Tests
         }
 
         [TestMethod]
-        public void Deactivate_SetsIsActiveFalse()
+        public void Block_SetsIsBlockedTrueAndKeepsActive()
         {
             UserBE user = _userMPP.GetByUserName("testuser");
 
-            bool result = _userMPP.Deactivate(user.Id);
+            bool result = _userMPP.Block(user.Id);
 
             Assert.IsTrue(result);
 
             UserBE updated = _userMPP.GetByUserName("testuser");
-            Assert.IsFalse(updated.IsActive);
+            Assert.IsTrue(updated.IsBlocked);
+            Assert.IsTrue(updated.IsActive);
             Assert.AreEqual(3, updated.RetriesCount);
         }
 

@@ -175,6 +175,7 @@ namespace MPP.Tests
                     UserName = "dvhparity" + i,
                     PasswordHash = "hashedpassword" + i,
                     IsActive = i % 2 == 0,
+                    IsBlocked = i % 3 == 0,
                     RetriesCount = i,
                     LastUpdate = stamps[i],
                     CreatedAt = stamps[i],
@@ -203,7 +204,8 @@ namespace MPP.Tests
                                   CONVERT(NVARCHAR(30), u.[created_at], 126),  ',',
                                   CASE WHEN u.[role_id] IS NULL THEN '' ELSE CONVERT(NVARCHAR(MAX), u.[role_id]) END, ',',
                                   u.[language],                            ',',
-                                  u.[theme]
+                                  u.[theme],                               ',',
+                                  CASE WHEN u.[is_blocked] = 1 THEN '1' ELSE '0' END
                               )
                           ), 2))
                       FROM [dbo].[users] u

@@ -143,6 +143,7 @@ namespace MPP.Tests.Setup
                         [user_name]     NVARCHAR(100)  NOT NULL,
                         [password_hash] NVARCHAR(256)  NOT NULL,
                         [is_active]     BIT            NOT NULL DEFAULT 1,
+                        [is_blocked]    BIT            NOT NULL DEFAULT 0,
                         [retries_count] INT            NOT NULL DEFAULT 0,
                         [last_update]   DATETIME       NOT NULL,
                         [created_at]    DATETIME       NOT NULL DEFAULT GETDATE(),

@@ -25,6 +25,7 @@ namespace TrabajoFinal_DarioZubaray
             txtSearch = new System.Windows.Forms.TextBox();
             lblSearch = new System.Windows.Forms.Label();
             btnSearch = new System.Windows.Forms.Button();
+            chkShowInactive = new System.Windows.Forms.CheckBox();
             panelTop = new System.Windows.Forms.Panel();
             panelButtons = new System.Windows.Forms.Panel();
             ((System.ComponentModel.ISupportInitialize)dgvUsers).BeginInit();
@@ -110,11 +111,24 @@ namespace TrabajoFinal_DarioZubaray
             btnSearch.UseVisualStyleBackColor = true;
             btnSearch.Click += btnSearch_Click;
             // 
+            // chkShowInactive
+            // 
+            chkShowInactive.AutoSize = true;
+            chkShowInactive.Location = new System.Drawing.Point(490, 12);
+            chkShowInactive.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            chkShowInactive.Name = "chkShowInactive";
+            chkShowInactive.Size = new System.Drawing.Size(112, 19);
+            chkShowInactive.TabIndex = 3;
+            chkShowInactive.Text = "Mostrar inactivos";
+            chkShowInactive.UseVisualStyleBackColor = true;
+            chkShowInactive.CheckedChanged += chkShowInactive_CheckedChanged;
+            // 
             // panelTop
             // 
             panelTop.Controls.Add(lblSearch);
             panelTop.Controls.Add(txtSearch);
             panelTop.Controls.Add(btnSearch);
+            panelTop.Controls.Add(chkShowInactive);
             panelTop.Dock = System.Windows.Forms.DockStyle.Top;
             panelTop.Location = new System.Drawing.Point(0, 0);
             panelTop.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
@@ -162,6 +176,7 @@ namespace TrabajoFinal_DarioZubaray
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label lblSearch;
         private System.Windows.Forms.Button btnSearch;
+        private System.Windows.Forms.CheckBox chkShowInactive;
         private System.Windows.Forms.Panel panelTop;
         private System.Windows.Forms.Panel panelButtons;
     }

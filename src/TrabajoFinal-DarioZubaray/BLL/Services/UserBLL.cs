@@ -54,11 +54,17 @@ namespace BLL.Services
                 {
                     user.RetriesCount = 0;
                 }
+
+                if (persisted != null && persisted.IsBlocked && !user.IsBlocked)
+                {
+                    user.RetriesCount = 0;
+                }
             }
 
             if (IsAdminName(user.UserName))
             {
                 user.IsActive = true;
+                user.IsBlocked = false;
                 user.RetriesCount = 0;
             }
 

@@ -24,6 +24,8 @@ namespace TrabajoFinal_DarioZubaray
             this.txtPassword = new System.Windows.Forms.TextBox();
             this.lblIsActive = new System.Windows.Forms.Label();
             this.chkIsActive = new System.Windows.Forms.CheckBox();
+            this.lblIsBlocked = new System.Windows.Forms.Label();
+            this.chkIsBlocked = new System.Windows.Forms.CheckBox();
             this.lblRole = new System.Windows.Forms.Label();
             this.cbRole = new System.Windows.Forms.ComboBox();
             this.btnSave = new System.Windows.Forms.Button();
@@ -83,40 +85,58 @@ namespace TrabajoFinal_DarioZubaray
             this.chkIsActive.TabIndex = 5;
             this.chkIsActive.UseVisualStyleBackColor = true;
             // 
+            // lblIsBlocked
+            // 
+            this.lblIsBlocked.AutoSize = true;
+            this.lblIsBlocked.Location = new System.Drawing.Point(25, 127);
+            this.lblIsBlocked.Name = "lblIsBlocked";
+            this.lblIsBlocked.Size = new System.Drawing.Size(118, 13);
+            this.lblIsBlocked.TabIndex = 6;
+            this.lblIsBlocked.Text = "Bloqueado por intentos";
+            // 
+            // chkIsBlocked
+            // 
+            this.chkIsBlocked.AutoSize = true;
+            this.chkIsBlocked.Location = new System.Drawing.Point(150, 127);
+            this.chkIsBlocked.Name = "chkIsBlocked";
+            this.chkIsBlocked.Size = new System.Drawing.Size(15, 14);
+            this.chkIsBlocked.TabIndex = 7;
+            this.chkIsBlocked.UseVisualStyleBackColor = true;
+            // 
             // lblRole
             // 
             this.lblRole.AutoSize = true;
-            this.lblRole.Location = new System.Drawing.Point(25, 145);
+            this.lblRole.Location = new System.Drawing.Point(25, 167);
             this.lblRole.Name = "lblRole";
             this.lblRole.Size = new System.Drawing.Size(23, 13);
-            this.lblRole.TabIndex = 6;
+            this.lblRole.TabIndex = 8;
             this.lblRole.Text = "Rol";
             // 
             // cbRole
             // 
             this.cbRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cbRole.FormattingEnabled = true;
-            this.cbRole.Location = new System.Drawing.Point(150, 142);
+            this.cbRole.Location = new System.Drawing.Point(150, 164);
             this.cbRole.Name = "cbRole";
             this.cbRole.Size = new System.Drawing.Size(200, 21);
-            this.cbRole.TabIndex = 7;
+            this.cbRole.TabIndex = 9;
             // 
             // btnSave
             // 
-            this.btnSave.Location = new System.Drawing.Point(150, 190);
+            this.btnSave.Location = new System.Drawing.Point(150, 205);
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(90, 30);
-            this.btnSave.TabIndex = 8;
+            this.btnSave.TabIndex = 10;
             this.btnSave.Text = "Guardar";
             this.btnSave.UseVisualStyleBackColor = true;
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
             // 
             // btnCancel
             // 
-            this.btnCancel.Location = new System.Drawing.Point(260, 190);
+            this.btnCancel.Location = new System.Drawing.Point(260, 205);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(90, 30);
-            this.btnCancel.TabIndex = 9;
+            this.btnCancel.TabIndex = 11;
             this.btnCancel.Text = "Cancelar";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
@@ -125,13 +145,15 @@ namespace TrabajoFinal_DarioZubaray
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(400, 240);
+            this.ClientSize = new System.Drawing.Size(400, 260);
             this.Controls.Add(this.lblUserName);
             this.Controls.Add(this.txtUserName);
             this.Controls.Add(this.lblPassword);
             this.Controls.Add(this.txtPassword);
             this.Controls.Add(this.lblIsActive);
             this.Controls.Add(this.chkIsActive);
+            this.Controls.Add(this.lblIsBlocked);
+            this.Controls.Add(this.chkIsBlocked);
             this.Controls.Add(this.lblRole);
             this.Controls.Add(this.cbRole);
             this.Controls.Add(this.btnSave);
@@ -155,6 +177,8 @@ namespace TrabajoFinal_DarioZubaray
         private System.Windows.Forms.TextBox txtPassword;
         private System.Windows.Forms.Label lblIsActive;
         private System.Windows.Forms.CheckBox chkIsActive;
+        private System.Windows.Forms.Label lblIsBlocked;
+        private System.Windows.Forms.CheckBox chkIsBlocked;
         private System.Windows.Forms.Label lblRole;
         private System.Windows.Forms.ComboBox cbRole;
         private System.Windows.Forms.Button btnSave;
