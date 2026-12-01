@@ -67,9 +67,6 @@ Source: "publish\online\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 Source: "publish\offline\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "sql\*"
 #endif
 Source: "..\src\sql\01_*.sql"; DestDir: "{app}\sql"; Flags: ignoreversion
-Source: "..\src\sql\06_*.sql"; DestDir: "{app}\sql"; Flags: ignoreversion
-;Source: "..\src\sql\03_*.sql"; DestDir: "{app}\sql"; Flags: ignoreversion
-;Source: "..\src\sql\04_*.sql"; DestDir: "{app}\sql"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"

@@ -128,11 +128,11 @@ namespace DAL
         }
 
         /// <summary>
-        /// Crea la base si falta y aplica los scripts de esquema del
-        /// directorio. Omite seed (02), migraciones legacy (03),
-        /// rollbacks y consolidado: en una base nueva el 01 ya trae el
-        /// esquema completo (mismo criterio que el instalador, que solo
-        /// distribuye 01 y 06).
+        /// Aplica los scripts de esquema del directorio. Omite el
+        /// seed (02), que es manual y solo para demo/desarrollo:
+        /// en una base nueva o desactualizada el 01 ya trae el
+        /// esquema completo (mismo criterio que el instalador, que
+        /// solo distribuye 01).
         /// </summary>
         public int RunDirectory(string sqlDir, Action<string> log = null)
         {
@@ -155,21 +155,6 @@ namespace DAL
                 string name = Path.GetFileName(file);
 
                 if (name.StartsWith("02_", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (name.StartsWith("03_", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (name.IndexOf("Rollback", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    continue;
-                }
-
-                if (name.IndexOf("Consolidado", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     continue;
                 }

@@ -2,16 +2,19 @@ USE DarioZubaray_TF;
 GO
 
 -- =============================================
--- SEED DEMO v1.0.0: Datos de prueba
+-- SEED DEMO v1.5.0: Datos de prueba
 --
--- Requiere haber corrido 01_v1.0.0_CreateTables.sql
+-- Requiere haber corrido 01_v1.5.0_CreateTables.sql
 -- (roles, permisos y usuario admin por defecto).
 --
--- Carga usuarios de prueba, alumnos, aulas, cursos,
--- inscripciones, asistencia semanal, evaluaciones y
--- notas, para que los informes del director
--- (rendimiento, asistencia y notas por curso) tengan
--- datos desde la primera carga.
+-- Carga usuarios de prueba (incluidos los de bloqueo:
+-- user_blocked con is_blocked = 1, user_inactive con
+-- is_active = 0, y user_1retry / user_2retry con
+-- reintentos fallidos acumulados), alumnos, aulas,
+-- cursos, inscripciones, asistencia semanal,
+-- evaluaciones y notas, para que los informes del
+-- director (rendimiento, asistencia y notas por
+-- curso) tengan datos desde la primera carga.
 --
 -- Idempotente por bloque: puede re-ejecutarse.
 -- =============================================
@@ -45,10 +48,40 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'dir_schwarzenegg
 	INSERT INTO [dbo].[users] (user_name, password_hash, is_active, retries_count, last_update, created_at, role_id, language, theme) VALUES
     ('dir_schwarzenegger', '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 1, 0, GETDATE(), GETDATE(), 4, 'es', 'System');
 
+-- Usuarios de prueba de bloqueo y reintentos
+--   user_blocked : bloqueado por exceso de intentos (is_blocked = 1),
+--                  sigue activo en el ABM (is_active = 1), pass: admin
+--   user_inactive: dado de baja en el ABM (is_active = 0), pass: 123
+--   user_1retry  : 1 intento fallido acumulado, pass: 123
+--   user_2retry  : 2 intentos fallidos acumulados, pass: 123
+IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_blocked')
+    INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES
+    ('user_blocked', '$2a$11$h9OQXeWvXFC29T2cytB8HemgdlZQG35mnA6bmyZMTx3RNOMahmI0G', 1, 1, 3, GETDATE(), GETDATE(), 3, 'es', 'System');
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_inactive')
+    INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES
+    ('user_inactive', '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 0, 0, 0, GETDATE(), GETDATE(), 2, 'es', 'System');
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_1retry')
+    INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES
+    ('user_1retry', '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 1, 0, 1, GETDATE(), GETDATE(), 2, 'es', 'System');
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_2retry')
+    INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES
+    ('user_2retry', '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 1, 0, 2, GETDATE(), GETDATE(), 1, 'es', 'System');
+
 -- =============================================
--- DVH: backfill del digito verificador 
+-- DVH: backfill del digito verificador
+--
+-- Payload de UserBE.GetDvhValues() (orden fijo, ver
+-- 01 LOTE 5): id, user_name, password_hash,
+-- is_active, retries_count, last_update, created_at,
+-- role_id, language, theme, is_blocked.
+-- Solo completa los hashes en NULL (usuarios nuevos
+-- de este seed); los ya calculados por 01 no se tocan.
 -- =============================================
 IF OBJECT_ID('dbo.users', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.users', 'is_blocked') IS NOT NULL
 BEGIN
     UPDATE u
     SET u.[dvh] = LOWER(CONVERT(VARCHAR(64),
@@ -63,7 +96,8 @@ BEGIN
                 CONVERT(NVARCHAR(30), u.[created_at], 126),  ',',
                 CASE WHEN u.[role_id] IS NULL THEN '' ELSE CONVERT(NVARCHAR(MAX), u.[role_id]) END, ',',
                 u.[language],                            ',',
-                u.[theme]
+                u.[theme],                               ',',
+                CASE WHEN u.[is_blocked] = 1 THEN '1' ELSE '0' END
             )
         ), 2))
     FROM [dbo].[users] u

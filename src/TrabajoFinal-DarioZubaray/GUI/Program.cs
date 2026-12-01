@@ -163,7 +163,7 @@ namespace TrabajoFinal_DarioZubaray
                     "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES " +
                     "WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo'");
 
-                if (tables == 0)
+                if (tables == 0 || IsSchemaOutdated())
                 {
                     splash.SetStatus(Resources.Db_InstallingSchema);
 
@@ -183,6 +183,25 @@ namespace TrabajoFinal_DarioZubaray
                 // o fallo al instalar el esquema: se trata como DB-001.
                 return ProbeOutcome.Unavailable;
             }
+        }
+
+        /// <summary>
+        /// Detecta bases creadas con un esquema anterior al actual
+        /// (columnas que el script 01 garantiza). El 01 es idempotente
+        /// y al correrlo se agregan las columnas faltantes y se
+        /// recalcula el DVH; una vez aplicado, no vuelve a ejecutarse.
+        /// </summary>
+        private static bool IsSchemaOutdated()
+        {
+            int outdated = new AccessDAL().ReadScalar(
+                "SELECT CASE " +
+                "WHEN COL_LENGTH('dbo.users', 'is_blocked') IS NULL THEN 1 " +
+                "WHEN COL_LENGTH('dbo.users', 'dvh') IS NULL THEN 1 " +
+                "WHEN COL_LENGTH('dbo.evaluations', 'dvh') IS NULL THEN 1 " +
+                "WHEN COL_LENGTH('dbo.grades', 'dvh') IS NULL THEN 1 " +
+                "ELSE 0 END");
+
+            return outdated == 1;
         }
 
         private static async Task EnsureMinimumSplashTimeAsync(DateTime startedAt)
