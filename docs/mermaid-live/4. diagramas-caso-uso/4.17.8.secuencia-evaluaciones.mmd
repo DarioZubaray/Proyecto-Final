@@ -1,4 +1,10 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Profesor
@@ -10,55 +16,74 @@ sequenceDiagram
     participant evaluationBLL as evaluationBLL : EvaluationBLL
     participant evaluationMPP as evaluationMPP : EvaluationMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Profesor,bd: CU-17 Registrar Evaluación y Notas - flujo básico
+    Note over Profesor,bd: CU-17 Registrar Evaluación y Notas - Diagrama de Secuencia Simple
 
-    Profesor->>frm: Elige "Evaluaciones" en el menú "Académico"
-    frm->>frm: _courseBLL = ServiceLocatorBLL.CreateCourseBLL()
-    frm->>frm: _enrollmentBLL = ServiceLocatorBLL.CreateEnrollmentBLL()
-    frm->>frm: _evaluationBLL = ServiceLocatorBLL.CreateEvaluationBLL()
-    frm->>courseBLL: FindByTeacherId(teacherId: int): List<CourseBE>
-    courseBLL->>courseMPP: FindByTeacherId(teacherId: int): List<CourseBE>
-    courseMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+    Profesor->>frm: Elige "Evaluaciones" en menú "Académico"
+    frm->>courseBLL: FindByTeacherId(teacherId)
+    activate frm
+    courseBLL->>courseMPP: FindByTeacherId(teacherId)
+    courseMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta parametrizada de los cursos del docente
     bd-->>dal: Filas resultantes
     dal-->>courseMPP: DataTable
     courseMPP-->>courseBLL: List<CourseBE>
     courseBLL-->>frm: List<CourseBE>
-    frm-->>Profesor: Muestra el formulario "Evaluaciones" con la lista de cursos, los campos "Nombre" y "Fecha" y los botones "Cargar alumnos" y "Guardar"
+    deactivate frm
 
-    Profesor->>frm: Selecciona el campo "Curso", completa "Nombre" y "Fecha"
-    Profesor->>frm: Presiona el botón "Cargar alumnos"
-    frm->>enrollmentBLL: FindAll(): List<EnrollmentBE>
-    enrollmentBLL->>enrollmentMPP: FindAll(): List<EnrollmentBE>
-    enrollmentMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-    dal->>bd: Consulta parametrizada de inscripciones con nombre de alumno
+    frm-->>Profesor: Muestra el formulario "Evaluaciones"
+
+    rect #9c9c9
+        Profesor->>frm: Selecciona "Curso", "Nombre" y "Fecha"
+        Profesor->>frm: Presiona el botón "Cargar alumnos"
+    end
+
+    frm->>enrollmentBLL: FindAll()
+    activate frm
+    enrollmentBLL->>enrollmentMPP: FindAll()
+    enrollmentMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de inscripciones de alumno
     bd-->>dal: Filas resultantes
     dal-->>enrollmentMPP: DataTable
     enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
     enrollmentBLL-->>frm: List<EnrollmentBE>
-    Note over frm: Filtra las inscripciones activas del curso seleccionado
-    frm-->>Profesor: Muestra la grilla con los alumnos inscriptos y la columna "Nota" editable
+    deactivate frm
 
-    Profesor->>frm: Completa la "Nota" de cada alumno y presiona "Guardar"
-    frm->>evaluationBLL: Save(evaluation: EvaluationBE, grades: List<GradeBE>): bool
-    evaluationBLL->>courseMPP: FindByTeacherId(teacherId: int): List<CourseBE>
-    courseMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+    Note over frm: Filtra las inscripciones activas del curso seleccionado
+    frm-->>Profesor: Muestra los alumnos inscriptos
+    Profesor->>frm: Completa "Nota" y presiona "Guardar"
+
+    frm->>evaluationBLL: Save(evaluation, grades)
+    activate frm
+    evaluationBLL->>evaluationMPP: FindByTeacherId(teacherId)
+    activate evaluationBLL
+    evaluationMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta parametrizada de los cursos del docente
     bd-->>dal: Filas resultantes
-    dal-->>courseMPP: DataTable
-    courseMPP-->>evaluationBLL: List<CourseBE>
-    evaluationBLL->>evaluationMPP: Save(evaluation: EvaluationBE): int
-    evaluationMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Alta de la evaluación y retorno del identificador generado
+    dal-->>evaluationMPP: DataTable
+    evaluationMPP-->>evaluationBLL: List<CourseBE>
+    deactivate evaluationBLL
+
+    evaluationBLL->>evaluationMPP: Save(evaluation)
+    activate evaluationBLL
+    evaluationMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Alta de la evaluación
     bd-->>dal: Identidad de la fila
     dal-->>evaluationMPP: int
     evaluationMPP-->>evaluationBLL: int
-    evaluationBLL->>evaluationMPP: SaveGrades(evaluationId: int, grades: List<GradeBE>): void
-    evaluationMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-    dal->>bd: Alta de una fila de nota por alumno con valor cargado
+    deactivate evaluationBLL
+
+    evaluationBLL->>evaluationMPP: SaveGrades(evaluationId, grades)
+    activate evaluationBLL
+    evaluationMPP->>dal: Save(operacion, parameters)
+    dal->>bd: Alta de fila nota por alumno con valor cargado
     bd-->>dal: Filas afectadas
     dal-->>evaluationMPP: true
+    evaluationMPP-->>evaluationBLL: true
+    deactivate evaluationBLL
     evaluationBLL-->>frm: true
-    frm-->>Profesor: Muestra "Evaluación registrada correctamente." y limpia el formulario
+    deactivate frm
+    frm-->>Profesor: "Evaluación registrada correctamente"
+
+    Note over Profesor,bd: CU-17 Registrar Evaluación y Notas - Diagrama de Secuencia Simple

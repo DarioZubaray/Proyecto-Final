@@ -1,4 +1,10 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
 sequenceDiagram
     autonumber
     actor Coordinador
@@ -8,70 +14,97 @@ sequenceDiagram
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Coordinador,bd: CU-13 Crear Inscripción - flujos alternativos
+    Note over Coordinador,bd: CU-13 Crear Inscripción - Diagrama de Secuencia Detallado
 
-    Coordinador->>frm: Selecciona el campo "Alumno a inscribir"
-    Coordinador->>frm: Selecciona el campo "Curso"
-    Coordinador->>frm: Presiona el botón "Inscribir alumno"
+    Coordinador->>frm: Accede a "Alumnos" y click "Nuevo"
+    frm-->>Coordinador: Muestra el formulario de inscripciones
+    rect #9c9c9c
+        Coordinador->>frm: Selecciona un Alumno
+        Coordinador->>frm: Selecciona un Curso
+        Coordinador->>frm: Presiona el botón "Inscribir alumno"
+    end
 
     alt Alumno no seleccionado
-        frm-->>Coordinador: Muestra "Seleccione un alumno para inscribir."
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "Seleccione un alumno para inscribir"
+        end
     else Curso no seleccionado
-        frm-->>Coordinador: Muestra "Debe seleccionar un curso."
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "Debe seleccionar un curso"
+        end
     else Alumno y curso seleccionados
-        frm-->>Coordinador: Muestra "¿Desea inscribir a '<alumno>' en el curso '<curso>'?"
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "¿Desea inscribir a 'alumno' en el curso 'curso'?"
+        end
 
         alt El usuario presiona "No"
             frm-->>Coordinador: No realiza ningún cambio y permanece en el formulario
         else El usuario presiona "Sí"
-            frm->>enrollmentBLL: Enroll(courseId: int, studentId: int): bool
-            enrollmentBLL->>enrollmentMPP: ExistsActiveEnrollment(courseId: int, studentId: int): bool
-            enrollmentMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-            dal->>bd: Consulta de inscripción activa
-            bd-->>dal: Cantidad de coincidencias
-            dal-->>enrollmentMPP: int
-            enrollmentMPP-->>enrollmentBLL: false
+            rect rgba(200, 255, 200, 0.5)
+                frm->>enrollmentBLL: Enroll(courseId, studentId)
+                enrollmentBLL->>enrollmentMPP: ExistsActiveEnrollment(courseId, studentId)
+                enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+                dal->>bd: Consulta de inscripción activa
+                bd-->>dal: Cantidad de coincidencias
+                dal-->>enrollmentMPP: int
+                enrollmentMPP-->>enrollmentBLL: false
+            end
 
             alt Alumno ya inscripto en el curso
-                enrollmentBLL-->>frm: Rechaza: "Ya está inscripto en este curso."
-                frm-->>Coordinador: Muestra "Ya está inscripto en este curso."
+                rect #9c9c9c
+                    enrollmentBLL-->>frm: false
+                    frm-->>Coordinador: "Ya está inscripto en este curso."
+                end
             else Sin inscripción previa
-                enrollmentBLL->>courseBLL: FindById(courseId: int): CourseBE
-                courseBLL->>courseMPP: FindById(courseId: int): CourseBE
-                courseMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+                enrollmentBLL->>courseBLL: FindById(courseId)
+                activate enrollmentBLL
+                courseBLL->>courseMPP: FindById(courseId)
+                courseMPP->>dal: Read(consulta, parameters)
                 dal->>bd: Consulta parametrizada del curso
                 bd-->>dal: Filas resultantes
                 dal-->>courseMPP: DataTable
                 courseMPP-->>courseBLL: CourseBE
                 courseBLL-->>enrollmentBLL: CourseBE
+                deactivate enrollmentBLL
 
                 alt Curso inexistente o inactivo
-                    enrollmentBLL-->>frm: Rechaza: "El curso seleccionado no existe."
-                    frm-->>Coordinador: Muestra "El curso seleccionado no existe."
+                    rect #9c9c9c
+                        enrollmentBLL-->>frm: false
+                        frm-->>Coordinador: "El curso seleccionado no existe"
+                    end
                 else Curso sin horario definido
-                    enrollmentBLL-->>frm: Rechaza: "El curso seleccionado no tiene horario definido."
-                    frm-->>Coordinador: Muestra "El curso seleccionado no tiene horario definido."
+                    rect #9c9c9c
+                        enrollmentBLL-->>frm: false
+                        frm-->>Coordinador: "El curso seleccionado no tiene horario definido"
+                    end
                 else Curso con horario definido
-                    enrollmentBLL->>enrollmentMPP: FindByStudentId(studentId: int): List<EnrollmentBE>
-                    enrollmentMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+                    enrollmentBLL->>enrollmentMPP: FindByStudentId(studentId)
+                    activate enrollmentBLL
+                    enrollmentMPP->>dal: Read(consulta, parameters)
                     dal->>bd: Consulta parametrizada de inscripciones del alumno
                     bd-->>dal: Filas resultantes
                     dal-->>enrollmentMPP: DataTable
                     enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
-                    enrollmentBLL->>enrollmentMPP: ExistsScheduleOverlap(studentId: int, dayOfWeek: int, startTime: TimeSpan, endTime: TimeSpan, courseIdToExclude: int): bool
-                    enrollmentMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
+                    deactivate enrollmentBLL
+
+                    enrollmentBLL->>enrollmentMPP: ExistsScheduleOverlap(studentId:, ...)
+                    activate enrollmentBLL
+                    enrollmentMPP->>dal: ReadScalar(consulta, parameters)
                     dal->>bd: Consulta de traslape de horario
                     bd-->>dal: Cantidad de coincidencias
                     dal-->>enrollmentMPP: int
                     enrollmentMPP-->>enrollmentBLL: false
+                    deactivate enrollmentBLL
 
-                    alt Traslape de horario con otra inscripción vigente
-                        enrollmentBLL-->>frm: Rechaza: "Tiene traslape de horario con el curso '<curso>' (<día> <hora inicio> - <hora fin>)."
-                        frm-->>Coordinador: Muestra "Tiene traslape de horario con el curso '<curso>' (<día> <hora inicio> - <hora fin>)."
-                    else Sin traslape
-                        Note over enrollmentBLL,frm: El alta de la inscripción y la actualización de la grilla continúan en el flujo básico
+                    alt Solapamiento de horario
+                        rect #9c9c9c
+                            enrollmentBLL-->>frm: false
+                            frm-->>Coordinador: "Tiene solapamiento de horario"
+                        end
+                    else Sin Solapamiento
+                        Note over Coordinador, enrollmentBLL: El alta de la inscripción y la actualización de la grilla continúan en el flujo básico
                     end
                 end
             end

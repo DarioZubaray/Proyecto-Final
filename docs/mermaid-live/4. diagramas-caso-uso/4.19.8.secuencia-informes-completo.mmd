@@ -1,4 +1,10 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
 sequenceDiagram
     autonumber
     actor Director
@@ -8,68 +14,91 @@ sequenceDiagram
     participant reportBLL as reportBLL : ReportBLL
     participant reportMPP as reportMPP : ReportMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Director,bd: CU-19 Consultar Informe Personalizado - flujos básicos y alternativos
+    Note over Director,bd: CU-19 Consultar Informe Personalizado - Diagrama de Secuencia Detallado
 
-    Director->>frm: Elige "Informes Personalizados" en el menú "Reportes"
-    frm->>frm: _courseBLL = ServiceLocatorBLL.CreateCourseBLL()
-    frm->>frm: _reportBLL = ServiceLocatorBLL.CreateReportBLL()
-    frm->>courseBLL: FindAll(): List<CourseBE>
-    courseBLL->>courseMPP: FindAll(): List<CourseBE>
-    courseMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+    Director->>frm: Elige "Informes Personalizados"
+    frm->>courseBLL: FindAll()
+    activate frm
+    courseBLL->>courseMPP: FindAll()
+    courseMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta parametrizada de cursos
     bd-->>dal: Filas resultantes
     dal-->>courseMPP: DataTable
     courseMPP-->>courseBLL: List<CourseBE>
     courseBLL-->>frm: List<CourseBE>
-    frm-->>Director: Muestra el formulario "Informes Personalizados" con la lista de tipos, la lista de cursos y los botones "Generar" y "Exportar"
+    deactivate frm
+    frm-->>Director: Muestra el formulario "Informes Personalizados"
 
-    Director->>frm: Selecciona el campo "Tipo de informe"
-    Director->>frm: Selecciona el campo "Curso"
-    Director->>frm: Presiona el botón "Generar"
+    rect #9c9c9c
+        Director->>frm: Selecciona "Tipo de informe"
+        Director->>frm: Selecciona "Curso"
+        Director->>frm: Presiona el botón "Generar"
+    end
     alt Tipo de informe sin seleccionar
-        frm->>frm: ValidateInputs(): bool
-        frm-->>Director: Muestra "Seleccione el tipo de informe. (Código: VAL-005)"
+        rect #9c9c9c
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Director: "Seleccione el tipo de informe(VAL-005)"
+        end
     else Curso sin seleccionado
-        frm->>frm: ValidateInputs(): bool
-        frm-->>Director: Muestra "Seleccione un curso de la lista. (Código: VAL-005)"
+        rect #9c9c9c
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Director: "Seleccione un curso de la lista(VAL-005)"
+        end
     else Tipo y curso seleccionados
         alt Tipo de informe = Asistencia por curso
-            frm->>reportBLL: GetAttendanceReport(courseId: int): List<AttendanceReportLineBE>
-            reportBLL->>reportMPP: GetAttendanceReport(courseId: int): List<AttendanceReportLineBE>
-            reportMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-            dal->>bd: Consulta que cruza inscripciones y asistencia del curso
+            frm->>reportBLL: GetAttendanceReport(courseId)
+            activate frm
+            reportBLL->>reportMPP: GetAttendanceReport(courseId)
+            reportMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta inscripciones y asistencia
             bd-->>dal: Filas resultantes
             dal-->>reportMPP: DataTable
             reportMPP-->>reportBLL: List<AttendanceReportLineBE>
             reportBLL-->>frm: List<AttendanceReportLineBE>
+            deactivate frm
         else Tipo de informe = Notas por curso
-            frm->>reportBLL: GetGradesReport(courseId: int): List<GradeReportLineBE>
-            reportBLL->>reportMPP: GetGradesReport(courseId: int): List<GradeReportLineBE>
-            reportMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-            dal->>bd: Consulta que cruza inscripciones, evaluaciones y notas del curso
+            frm->>reportBLL: GetGradesReport(courseId)
+            activate frm
+            reportBLL->>reportMPP: GetGradesReport(courseId)
+            reportMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta inscripciones, evaluaciones y notas
             bd-->>dal: Filas resultantes
             dal-->>reportMPP: DataTable
             reportMPP-->>reportBLL: List<GradeReportLineBE>
             reportBLL-->>frm: List<GradeReportLineBE>
+            deactivate frm
         end
+
         alt El curso no tiene datos para el tipo de informe seleccionado
-            frm-->>Director: Muestra "No hay datos para los criterios seleccionados."
+            rect #9c9c9c
+                frm-->>Director: "No hay datos para los criterios seleccionados"
+            end
         else Hay datos
-            frm-->>Director: Muestra la grilla con el informe del tipo y el curso seleccionados
+            rect rgba(200, 255, 200, 0.5)
+                frm-->>Director: Muestra informe del tipo y el curso seleccionados
+            end
         end
     end
 
-    Director->>frm: Presiona el botón "Exportar"
-    alt Exportar sin informe generado
-        frm->>frm: ExportReport()
-        frm-->>Director: Muestra "Genere el informe antes de exportarlo."
-    else Hay informe generado
-        frm-->>Director: Muestra el diálogo "Guardar como" en formato CSV
-        alt El usuario cancela el diálogo "Guardar como"
-            frm-->>Director: No exporta ningún archivo y mantiene el informe en pantalla
-        else El usuario confirma el nombre y la ubicación del archivo
-            frm-->>Director: Muestra "Informe exportado correctamente."
+    opt Exportación
+        Director->>frm: Presiona el botón "Exportar"
+        alt Exportar sin informe generado
+            rect #9c9c9c
+                frm->>frm: ExportReport()
+                frm-->>Director: "Genere el informe antes de exportarlo"
+            end
+        else Hay informe generado
+            frm-->>Director: Muestra "Guardar como" en formato CSV
+            alt cancela el diálogo "Guardar como"
+                rect #9c9c9c
+                    frm-->>Director: No exporta ningún archivo
+                end
+            else confirma el nombre y la ubicación
+                rect rgba(200, 255, 200, 0.5)
+                    frm-->>Director: "Informe exportado correctamente"
+                end
+            end
         end
     end

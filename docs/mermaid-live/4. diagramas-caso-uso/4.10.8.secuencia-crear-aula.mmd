@@ -1,29 +1,42 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : ClassroomForm
+    participant classroom as classroom : ClassroomBE
     participant classroomBLL as classroomBLL : ClassroomBLL
     participant classroomMPP as classroomMPP : ClassroomMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Coordinador,bd: CU-10 Crear Aula - flujo básico (pasos 1 a 7)
+    Note over Coordinador,bd: CU-10 Crear Aula - Diagrama Secuencia Simple
 
-    Coordinador->>frm: Accede a "Aulas" del menú "Administración" y presiona "Nuevo"
-    frm->>frm: _classroomBLL = ServiceLocatorBLL.CreateClassroomBLL()
-    create participant classroom as classroom : ClassroomBE
+    Coordinador->>frm: Ingresa a "Aulas" y presiona "Nuevo"
     frm->>classroom: new ClassroomBE()
-    frm-->>Coordinador: Muestra el formulario de alta de aula con sus campos
-    Coordinador->>frm: Completa el campo "Nombre"
-    Coordinador->>frm: Completa el campo "Capacidad"
-    Coordinador->>frm: Presiona el botón "Guardar"
-    frm->>classroomBLL: Save(classroom: ClassroomBE): bool
-    classroomBLL->>classroomMPP: Save(classroom: ClassroomBE): bool
-    classroomMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Alta del aula y retorno del identificador generado
+    classroom-->>frm: aula creada
+    frm-->>Coordinador: Muestra el formulario de alta de aula
+    rect #ffabab
+        Coordinador->>frm: Completa el campo "Nombre"
+        Coordinador->>frm: Completa el campo "Capacidad"
+        Coordinador->>frm: Presiona el botón "Guardar"
+    end
+    
+    frm->>classroomBLL: Save(classroom)
+    activate frm
+    classroomBLL->>classroomMPP: Save(classroom)
+    classroomMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Alta del aula
     bd-->>dal: Identidad de la fila
     dal-->>classroomMPP: int
     classroomMPP-->>classroomBLL: true
     classroomBLL-->>frm: true
-    frm-->>Coordinador: Muestra "Aula creada exitosamente." y cierra el formulario
+    deactivate frm
+    frm-->>Coordinador: "Aula creada exitosamente"
+
+    Note over Coordinador,bd: CU-10 Crear Aula - Diagrama Secuencia Simple

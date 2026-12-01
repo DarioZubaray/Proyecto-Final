@@ -1,84 +1,107 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : LoginForm
+    participant loginResult as loginResult : LoginResultBE
     participant authBLL as authBLL : AuthBLL
     participant integrityBLL as integrityBLL : IntegrityBLL
     participant userBLL as userBLL : UserBLL
+    participant user as user : UserBE
     participant userMPP as userMPP : UserMPP
     participant activityBLL as activityBLL : ActivityBLL
     participant activityMPP as activityMPP : ActivityMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Usuario,bd: CU-01 Login - flujo básico
+    Note over Usuario,bd: CU-01 Login - Diagrama de Secuencia Detallado
 
-    frm->>frm: _authBLL = ServiceLocatorBLL.CreateAuthBLL()
-    frm->>frm: _integrityBLL = ServiceLocatorBLL.CreateIntegrityBLL()
     Usuario->>frm: Completa "Usuario" y "Contraseña" y presiona "Ingresar"
-    frm->>integrityBLL: Scan(): List<IntegrityViolationBE>
-    integrityBLL->>integrityBLL: foreach verifier: FindViolations()
-    integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
-    integrityBLL-->>frm: List<IntegrityViolationBE>
-    frm->>authBLL: Login(userName: string, password: string): LoginResultBE
-    authBLL->>authBLL: if IntegrityStateBLL.LastScanHasFailures && !IsAdminName(userName)
-    authBLL->>userMPP: GetByUserName(userName: string): UserBE
-    userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+
+    rect #9c9c9c
+        frm->>integrityBLL: Scan()
+        loop 
+            integrityBLL->>integrityBLL: verifier: FindViolations()
+        end
+        integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
+        integrityBLL-->>frm: List<IntegrityViolationBE>
+    end
+
+    frm->>authBLL: Login(userName, password)
+    activate frm
+    authBLL->>userMPP: GetByUserName(userName)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta parametrizada de usuarios
     bd-->>dal: Filas resultantes
     dal-->>userMPP: DataTable
-    create participant user as user : UserBE
+
     userMPP->>user: new UserBE()
+    user-->>userMPP: usuario creado
     userMPP-->>authBLL: user : UserBE
-    authBLL->>authBLL: VerifyPassword(password: string, passwordHash: string): bool
-    authBLL->>userMPP: UpdateLastUpdate(userId: int, lastUpdate: DateTime): bool
+    deactivate authBLL
+
+    rect #9c9c9c
+        authBLL->>authBLL: VerifyPassword(password, passwordHash): bool
+    end
+    
+    authBLL->>userMPP: UpdateLastUpdate(userId, lastUpdate)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+
     alt Cuenta con reintentos acumulados
-        authBLL->>userMPP: UpdateRetries(userId: int, retriesCount: 0): bool
+        rect #9c9c9c
+            authBLL->>userMPP: UpdateRetries(userId, retriesCount)
+            activate authBLL
+            userMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta parametrizada de usuarios
+            bd-->>dal: Filas resultantes
+            dal-->>userMPP: DataTable
+            userMPP-->>authBLL: true
+            deactivate authBLL
+        end
     end
-    authBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
-    Note over authBLL,bd: El DVH se regenera porque cambió una columna cubierta del hash (last_update y/o retries_count)
-    create participant loginResult as loginResult : LoginResultBE
+    
+    authBLL->>userMPP: UpdateDvh(userId, dvh)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+    
     authBLL->>loginResult: LoginSuccessful(user: UserBE): LoginResultBE
+    loginResult-->>authBLL: DTO creado
     authBLL-->>frm: loginResult (Success = true)
+    deactivate frm
 
-    alt Violaciones de integridad pendientes (solo Administrador)
-        frm->>integrityBLL: GetViolations(): List<IntegrityViolationBE>
-        integrityBLL-->>frm: List<IntegrityViolationBE>
-        frm-->>Usuario: Muestra la pantalla "Auditoría de Integridad (DVH)" con las violaciones detectadas
-        Usuario->>frm: Selecciona una fila y presiona "Aceptar y regenerar hash"
-        frm->>integrityBLL: AcceptAndRegenerate(violation: IntegrityViolationBE): bool
-        Note over integrityBLL,userBLL: Delegado en UserDvhVerifierBLL (verificador de la tabla users)
-        integrityBLL->>userBLL: FindById(user: UserBE): UserBE
-        userBLL->>userMPP: FindById(user: UserBE): UserBE
-        userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-        dal->>bd: Consulta parametrizada de usuarios
-        bd-->>dal: Filas resultantes
-        dal-->>userMPP: DataTable
-        userMPP-->>userBLL: UserBE
-        userBLL-->>integrityBLL: UserBE
-        integrityBLL->>userBLL: Save(user: UserBE): bool
-        userBLL->>userMPP: Save(user: UserBE): bool
-        userMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-        dal->>bd: Actualización de la fila afectada
+    rect #9c9c9c
+        frm->>activityBLL: LogLogin(userId, description)
+        activate frm
+        activityBLL->>activityMPP: Save(log)
+        activityMPP->>dal: Save(operacion, parameters)
+        dal->>bd: Registro de auditoría de acceso
         bd-->>dal: 1 fila afectada
-        dal-->>userMPP: true
-        userMPP-->>userBLL: true
-        userBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
-        userBLL-->>integrityBLL: true
-        integrityBLL->>integrityBLL: Scan(): List<IntegrityViolationBE>
-        integrityBLL-->>frm: true
-        frm-->>Usuario: Muestra "Hash regenerado correctamente."
-        Note over frm,Usuario: Mientras queden violaciones el Administrador puede repararlas o elegir continuar igual
+        dal-->>activityMPP: true
+        activityMPP-->>activityBLL: true
+        activityBLL-->>frm: void
+        deactivate frm
     end
 
-    frm->>activityBLL: LogLogin(userId: int, description: string): void
-    activityBLL->>activityMPP: Save(log: ActivityLogBE): bool
-    activityMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-    dal->>bd: Registro de auditoría de acceso
-    bd-->>dal: 1 fila afectada
-    dal-->>activityMPP: true
-    activityMPP-->>activityBLL: true
-    frm->>frm: SessionManagerBLL.CreateSession(user: UserBE): SessionManagerBLL
-    frm->>frm: AppPreferencesBLL.SavePreferences(language: string, theme: string): void
+    rect #9c9c9c
+        frm->>frm: SessionManagerBLL.CreateSession(user)
+        frm->>frm: AppPreferencesBLL.SavePreferences(language, theme)
+    end
     frm-->>Usuario: Muestra la pantalla principal con las opciones de su rol

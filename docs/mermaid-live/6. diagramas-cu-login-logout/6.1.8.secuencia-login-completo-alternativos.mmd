@@ -1,87 +1,144 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : LoginForm
+    participant loginResult as loginResult : LoginResultBE
     participant authBLL as authBLL : AuthBLL
     participant integrityBLL as integrityBLL : IntegrityBLL
+    participant user as user : UserBE
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Usuario,bd: CU-01 Login - flujos alternativos
+    Note over Usuario,bd: CU-01 Login - Diagrama de Secuencia Detallado - Flujos Alternativos
 
     Usuario->>frm: Completa "Usuario" y "Contraseña" y presiona "Ingresar"
 
     alt Campos "Usuario" o "Contraseña" vacíos
-        frm-->>Usuario: Muestra "Usuario y contraseña son obligatorios. (AUTH-001)"
+        frm-->>Usuario: "Usuario y contraseña son obligatorios (AUTH-001)"
     else Campos completos
-        frm->>integrityBLL: Scan(): List<IntegrityViolationBE>
-        integrityBLL->>integrityBLL: foreach verifier: FindViolations()
-        integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
-        integrityBLL-->>frm: List<IntegrityViolationBE>
 
-        frm->>authBLL: Login(userName: string, password: string): LoginResultBE
-        authBLL->>authBLL: if IntegrityStateBLL.LastScanHasFailures && !IsAdminName(userName)
+        rect #9c9c9c
+            frm->>integrityBLL: Scan()
+            loop 
+                integrityBLL->>integrityBLL: verifier: FindViolations()
+            end
+            integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
+            integrityBLL-->>frm: List<IntegrityViolationBE>
+        end
+
+        frm->>authBLL: Login(userName, password)
+        rect #9c9c9c
+            authBLL->>authBLL: if IntegrityStateBLL.LastScanHasFailures && !IsAdminName(userName)
+        end
 
         alt Integridad violada y userName no es el Administrador
-            create participant loginResult as loginResult : LoginResultBE
-            authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-            authBLL-->>frm: loginResult (Success = false, ErrorCode = INT-001)
-            frm-->>Usuario: Muestra "Acceso bloqueado: se detectaron inconsistencias en la base de datos. Solo el administrador del sistema puede ingresar. (INT-001)"
+            rect #9c9c9c
+                authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                loginResult-->>authBLL: LoginResultBE creado
+                authBLL-->>frm: loginResult (Success=false, ErrorCode=INT-001)
+                frm-->>Usuario: "Acceso bloqueado: inconsistencias en BD(INT-001)"
+            end
         else userName válido o integridad correcta
-            authBLL->>userMPP: GetByUserName(userName: string): UserBE
-            userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+            authBLL->>userMPP: GetByUserName(userName)
+            activate authBLL
+            userMPP->>dal: Read(consulta, parameters)
             dal->>bd: Consulta parametrizada de usuarios
             bd-->>dal: Filas resultantes
             dal-->>userMPP: DataTable
-            create participant user as user : UserBE
             userMPP->>user: new UserBE()
+            user-->>userMPP: usuario creado
             userMPP-->>authBLL: user : UserBE
+            deactivate authBLL
 
             alt Usuario inexistente
-                authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-                authBLL-->>frm: loginResult (Success = false, ErrorCode = AUTH-002)
-                frm-->>Usuario: Muestra "Usuario o contraseña incorrectos. (AUTH-002)"
+                rect #9c9c9c
+                    authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                    loginResult-->>authBLL: LoginResultBE creado
+                    authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-002)
+                    frm-->>Usuario: "Usuario o contraseña incorrectos(AUTH-002)"
+                end
             else Integridad violada y el usuario recuperado no es el sysadmin
-                authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-                authBLL-->>frm: loginResult (Success = false, ErrorCode = INT-001)
-                frm-->>Usuario: Muestra "Acceso bloqueado: se detectaron inconsistencias en la base de datos. Solo el administrador del sistema puede ingresar. (INT-001)"
+                rect #9c9c9c
+                    authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                    loginResult-->>authBLL: LoginResultBE creado
+                    authBLL-->>frm: loginResult (Success=false, ErrorCode=INT-001)
+                    frm-->>Usuario: "Acceso bloqueado: inconsistencias en BD(INT-001)"
+                end
             else Cuenta inactiva (distinta del Administrador)
-                authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-                authBLL-->>frm: loginResult (Success = false, ErrorCode = AUTH-003)
-                frm-->>Usuario: Muestra "Usuario bloqueado. Contacte al administrador. (AUTH-003)"
+                rect #9c9c9c
+                    authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                    loginResult-->>authBLL: LoginResultBE creado
+                    authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-003)
+                    frm-->>Usuario: "Usuario bloqueado. Contacte al administrador(AUTH-003)"
+                end
             else Cuenta activa
-                authBLL->>authBLL: VerifyPassword(password: string, passwordHash: string): bool
+                rect #9c9c9c
+                    authBLL->>authBLL: VerifyPassword(password, passwordHash): bool
+                end
 
                 alt Contraseña inválida y el usuario es el Administrador
-                    authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-                    authBLL-->>frm: loginResult (Success = false, ErrorCode = AUTH-002)
-                    frm-->>Usuario: Muestra "Usuario o contraseña incorrectos. (AUTH-002)"
+                    rect #9c9c9c
+                        authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                        loginResult-->>authBLL: LoginResultBE creado
+                        authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-002)
+                        frm-->>Usuario: "Usuario o contraseña incorrectos(AUTH-002)"
+                    end
                 else Contraseña inválida con reintentos disponibles
-                    authBLL->>userMPP: UpdateRetries(userId: int, retriesCount: int): bool
-                    userMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
+                    authBLL->>userMPP: UpdateRetries(userId, retriesCount)
+                    activate authBLL
+                    userMPP->>dal: Save(operacion, parameters)
                     dal->>bd: Actualización del contador de reintentos
                     bd-->>dal: 1 fila afectada
                     dal-->>userMPP: true
                     userMPP-->>authBLL: true
-                    authBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
-                    Note over authBLL,bd: El DVH se regenera porque cambió una columna cubierta del hash (retries_count)
-                    authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-                    authBLL-->>frm: loginResult (Success = false, ErrorCode = AUTH-005)
-                    frm-->>Usuario: Muestra "Usuario o contraseña incorrectos. Intentos restantes: N. (AUTH-005)"
+                    deactivate authBLL
+
+                    authBLL->>userMPP: UpdateDvh(userId, dvh)
+                    activate authBLL
+                    userMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de usuarios
+                    bd-->>dal: Filas resultantes
+                    dal-->>userMPP: DataTable
+                    userMPP-->>authBLL: true
+                    deactivate authBLL
+                    
+                    rect #9c9c9c
+                        authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                        authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-005)
+                        frm-->>Usuario: "Usuario o contraseña incorrectos. Intentos restantes: N(AUTH-005)"
+                    end
                 else Tercer intento fallido (la cuenta queda desactivada)
-                    authBLL->>userMPP: Deactivate(userId: int): bool
-                    userMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
+                    authBLL->>userMPP: Deactivate(userId)
+                    activate authBLL
+                    userMPP->>dal: Save(operacion, parameters)
                     dal->>bd: Desactivación de la cuenta
                     bd-->>dal: 1 fila afectada
                     dal-->>userMPP: true
                     userMPP-->>authBLL: true
-                    authBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
-                    Note over authBLL,bd: El DVH se regenera porque cambió una columna cubierta del hash (is_active)
-                    authBLL->>loginResult: CreateLoginFailed(message: string, errorCode: string): LoginResultBE
-                    authBLL-->>frm: loginResult (Success = false, ErrorCode = AUTH-004)
-                    frm-->>Usuario: Muestra "Usuario bloqueado por exceso de intentos fallidos. Contacte al administrador. (AUTH-004)"
+                    deactivate authBLL
+
+                    authBLL->>userMPP: UpdateDvh(userId, dvh)
+                    activate authBLL
+                    userMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de usuarios
+                    bd-->>dal: Filas resultantes
+                    dal-->>userMPP: DataTable
+                    userMPP-->>authBLL: true
+                    deactivate authBLL
+
+                    rect #9c9c9c
+                        authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                        authBLL-->>frm: loginResult(Success=false, ErrorCode=AUTH-004)
+                        frm-->>Usuario: "Usuario bloqueado por exceso de intentos fallidos(AUTH-004)"
+                    end
                 else Contraseña válida
                     authBLL-->>frm: loginResult (Success = true)
                     Note over authBLL,frm: El flujo exitoso continúa en el diagrama de flujo básico

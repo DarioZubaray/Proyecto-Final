@@ -1,84 +1,100 @@
-%%{init: {"sequence": {"boxMargin": 2, "actorMargin": 30, "noteMargin": 4}}}%%
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
 sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
-    participant role as role : RoleBE
     participant roleBLL as roleBLL : RoleBLL
     participant roleMPP as roleMPP : RoleMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Administrador,bd: CU-08 Editar Rol y Permisos - flujo básico y flujos alternativos
+    Note over Administrador,bd: CU-08 Editar Rol y Permisos - Diagrama de Secuencia Detallado
 
-    Administrador->>frm: Elige "Roles" en el menú "Administración"
-    frm->>frm: _roleBLL = ServiceLocatorBLL.CreateRoleBLL()
-    frm->>roleBLL: GetAllPermissions(): List<PermissionBE>
-    roleBLL->>roleMPP: GetAllPermissions(): List<PermissionBE>
-    roleMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+    Administrador->>frm: Elige "Roles" en menú "Administración"
+    frm->>roleBLL: GetAllPermissions()
+    roleBLL->>roleMPP: GetAllPermissions()
+    roleMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta del catálogo de permisos
     bd-->>dal: Filas resultantes
     dal-->>roleMPP: DataTable
     roleMPP-->>roleBLL: List<PermissionBE>
     roleBLL-->>frm: List<PermissionBE>
-    frm->>roleBLL: FindAll(): List<RoleBE>
-    roleBLL->>roleMPP: FindAll(): List<RoleBE>
-    roleMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+    frm->>roleBLL: FindAll()
+    roleBLL->>roleMPP: FindAll()
+    roleMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta parametrizada de roles
     bd-->>dal: Filas resultantes
     dal-->>roleMPP: DataTable
     roleMPP-->>roleBLL: List<RoleBE>
     roleBLL-->>frm: List<RoleBE>
-    frm-->>Administrador: Muestra la ventana "Gestión de Roles" con la lista de roles y los botones
+    frm-->>Administrador: Muestra "Gestión de Roles"
 
     Administrador->>frm: Presiona el botón "Guardar" sin haber seleccionado un rol
     alt Sin rol seleccionado
-        frm-->>Administrador: Muestra "Seleccione un rol para guardar sus permisos. (Código: VAL-005)"
+        rect #FFABAB
+            frm-->>Administrador: "Seleccione un rol para guardar sus permisos (Código: VAL-005)"
+            end
     else Rol seleccionado
         Administrador->>frm: Selecciona un rol de la lista
-        frm->>roleBLL: FindById(roleId: int): RoleBE
-        roleBLL->>roleMPP: FindById(roleId: int): RoleBE
-        roleMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+        frm->>roleBLL: FindById(roleId)
+        activate frm
+        roleBLL->>roleMPP: FindById(roleId)
+        roleMPP->>dal: Read(consulta, parameters)
         dal->>bd: Consulta del rol por id
         bd-->>dal: Fila resultante
         dal-->>roleMPP: DataTable
         roleMPP-->>roleBLL: RoleBE
         roleBLL-->>frm: RoleBE
-        frm-->>Administrador: Muestra en "Asignados" los permisos del rol y en "Disponibles" los permisos faltantes (sin permisos de sistema)
-        Note over frm: Los permisos de sistema no se listan en "Disponibles" y siempre se conservan al guardar los permisos del rol
+        deactivate frm
+        frm-->>Administrador: Muestra roles "Asignados" y "Disponibles" 
 
-        Administrador->>frm: Selecciona un permiso en "Disponibles" y presiona ">>"
-        frm-->>Administrador: Mueve el permiso a la lista "Asignados"
-
-        Administrador->>frm: Selecciona un permiso en "Asignados" y presiona "<<"
-        alt Permiso de sistema en "Asignados"
-            frm-->>Administrador: Deja deshabilitado el botón "<<" para los permisos de sistema y no permite quitarlos del rol
-        else Permiso no de sistema
-            frm-->>Administrador: Mueve el permiso a la lista "Disponibles"
+        loop Gestión de permisos
+            opt Agregar permiso
+                rect #FFABAB
+                    Administrador->>frm: Selecciona en "Disponibles" y presiona ">>"
+                    frm-->>Administrador: Mueve el permiso a "Asignados"
+                end
+            end
+            opt Quitar permiso
+                rect #FFABAB
+                    Administrador->>frm: Selecciona en "Asignados" y presiona "<<"
+                    alt Permiso de sistema en "Asignados"
+                        frm-->>Administrador: Botón "<<" deshabilitado para los permisos de sistema
+                    else Permiso no de sistema
+                        frm-->>Administrador: Mueve el permiso a la lista "Disponibles"
+                    end
+                end
+            end
         end
 
-        Administrador->>frm: Presiona el botón "Guardar"
-        frm->>roleBLL: SavePermissions(roleId: int, permissionIds: List<int>)
-        roleBLL->>roleMPP: GetPermissionsByRoleId(roleId: int): List<PermissionBE>
-        roleMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-        dal->>bd: Consulta de los permisos del rol
-        bd-->>dal: Filas resultantes
-        dal-->>roleMPP: DataTable
-        roleMPP-->>roleBLL: List<PermissionBE>
-        roleBLL->>roleBLL: Re-agrega los permisos de sistema a la lista antes de guardar
-        roleBLL->>roleMPP: SavePermissions(roleId: int, permissionIds: List<int>)
-        roleMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-        dal->>bd: Reemplazo de los permisos asignados del rol
-        bd-->>dal: Filas afectadas
-        dal-->>roleMPP: true
-        roleBLL-->>frm: void
-        frm-->>Administrador: Muestra "Los permisos del rol se guardaron correctamente."
-        frm->>roleBLL: FindAll(): List<RoleBE>
-        roleBLL->>roleMPP: FindAll(): List<RoleBE>
-        roleMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-        dal->>bd: Consulta parametrizada de roles
-        bd-->>dal: Filas resultantes
-        dal-->>roleMPP: DataTable
-        roleMPP-->>roleBLL: List<RoleBE>
-        roleBLL-->>frm: List<RoleBE>
+        alt Guardado exitoso
+            rect rgba(200, 255, 200, 0.5)
+                roleBLL->>roleMPP: GetPermissionsByRoleId(roleId)
+                roleMPP->>dal: Read(consulta, parameters)
+                dal->>bd: Consulta de los permisos del rol
+                bd-->>dal: Filas resultantes
+                dal-->>roleMPP: DataTable
+                roleMPP-->>roleBLL: List<PermissionBE>
+                roleBLL->>roleBLL: Re-agrega los permisos a la lista antes de guardar
+                roleBLL->>roleMPP: SavePermissions(roleId, permissionIds)
+                roleMPP->>dal: Save(operacion, parameters)
+                dal->>bd: Reemplazo de los permisos asignados del rol
+                bd-->>dal: Filas afectadas
+                dal-->>roleMPP: true
+                roleMPP-->>roleBLL: void
+                roleBLL-->>frm: void
+                frm-->>Administrador: "Los permisos del rol se guardaron correctamente."
+            end
+        else Se lanza Exception en cualquier capa
+            rect #ffabab
+                dal--x frm: Exception
+                frm-->>Administrador: Muestra mensaje de error
+            end
+        end
     end
