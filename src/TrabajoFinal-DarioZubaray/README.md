@@ -45,7 +45,7 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 
 | Clase | Responsabilidad |
 |-------|-----------------|
-| `UserBE` | Entidad *Usuario*. Modela datos de cuenta: nombre de usuario, hash de contraseña, estado activo, reintentos, fechas, idioma y rol asignado. Expone `GetDvhValues()` con la **composición de la fila** (qué valores y en qué orden entran) para el **Dígito Verificador Horizontal** (`Dvh`); la serialización canónica y el hasheo viven en `BLL.DVHHelperBLL`. |
+| `UserBE` | Entidad *Usuario*. Modela datos de cuenta: nombre de usuario, hash de contraseña, estado activo (`IsActive`, baja lógica del ABM), estado bloqueado (`IsBlocked`, bloqueo por 3 intentos fallidos), reintentos, fechas, idioma y rol asignado. Expone `GetDvhValues()` con la **composición de la fila** (qué valores y en qué orden entran, con `IsBlocked` al final) para el **Dígito Verificador Horizontal** (`Dvh`); la serialización canónica y el hasheo viven en `BLL.DVHHelperBLL`. |
 | `RoleBE` | Entidad *Rol*. Posee la lista de permisos y el método `ToComposite(...)` que convierte el rol (y sus roles hijos) en un árbol **Composite**. |
 | `PermissionBE` | Entidad *Permiso*. Identifica un formulario/acción concreta (`Name`, `Label`, `Description`, `IsSystem`). `IsSystem` marca permisos que no pueden quitarse. |
 | `LoginResultBE` (DTO) | Resultado del inicio de sesión: `Success`, `Message` y `User` autenticado. |
@@ -71,7 +71,7 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 
 | Clase | Responsabilidad |
 |-------|-----------------|
-| `IUserMPP` / `UserMPP` | Mapeo de usuarios: transforma filas (`DataRow`) en `UserBE` y viceversa, y persiste las operaciones de login (último acceso, reintentos, desactivación), CRUD, idioma y contraseña. **No calcula el `dvh`**: escribe, relee la fila persistida (para que BLL calcule el hash sobre los valores guardados, evitando el redondeo de `DATETIME`) y expone `UpdateDvh(id, dvh)` para persistir el hash que calcula BLL. |
+| `IUserMPP` / `UserMPP` | Mapeo de usuarios: transforma filas (`DataRow`) en `UserBE` y viceversa, y persiste las operaciones de login (último acceso, reintentos, bloqueo), CRUD (incluida la columna `is_blocked`), idioma y contraseña. **No calcula el `dvh`**: escribe, relee la fila persistida (para que BLL calcule el hash sobre los valores guardados, evitando el redondeo de `DATETIME`) y expone `UpdateDvh(id, dvh)` para persistir el hash que calcula BLL. |
 | `IRoleMPP` / `RoleMPP` | Mapeo de roles y permisos: transforma filas en `RoleBE`/`PermissionBE`, CRUD de roles, permisos por rol, jerarquía padre-hijo (`RoleHierarchy`) y asignación de permisos. |
 | `IActivityMPP` / `ActivityMPP` | Mapeo del historial de actividad: transforma filas en `ActivityLogBE`, inserta registros y consulta **paginada** (con `OFFSET`/`FETCH`) filtrando por usuario. |
 | `IClassroomMPP` / `ClassroomMPP` | Mapeo de aulas: CRUD de aulas físicas con búsqueda por nombre y conteo. |
@@ -83,8 +83,8 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 
 | Clase | Responsabilidad |
 |-------|-----------------|
-| `IAuthBLL` / `AuthBLL` | Autenticación. Valida credenciales, maneja hasta **3 reintentos**, desactiva el usuario superado el máximo y registra el último acceso; tras cada mutación **regenera el `dvh`** de la fila (`DVHHelperBLL.Regenerate`). El usuario **`admin`** está **exento** del bloqueo (no cuenta reintentos ni se desactiva). Antes de validar las credenciales verifica el estado de integridad (`IntegrityStateBLL.LastScanHasFailures`): con filas alteradas solo el sysadmin pasa a la auditoría (`INT-001`). |
-| `IUserBLL` / `UserBLL` | Lógica de gestión de usuarios: CRUD, búsqueda, cambio de idioma y cambio de contraseña (verificando la actual). Tras **cada escritura regenera el `dvh`** (`DVHHelperBLL.Regenerate`: recalcula el hash sobre la fila releída y lo persiste vía `IUserMPP.UpdateDvh`). **Protege al usuario `admin`** (`UserBLL.ADMIN_USERNAME`, identificación por nombre case-insensitive): no se puede eliminar, desactivar, renombrar ni cambiarle el rol (`Delete`/`Save`); el rol es lo que define los permisos y por ende el menú de administración. En la UI, nombre/rol/estado quedan bloqueados al editar al admin (`UserForm`). |
+| `IAuthBLL` / `AuthBLL` | Autenticación. Valida credenciales, maneja hasta **3 reintentos** y al superar el máximo **bloquea** la cuenta (`is_blocked = 1`, sin tocar `is_active`) y registra el último acceso; un usuario con `is_blocked` no puede entrar (AUTH-006) y uno inactivo tampoco (AUTH-003); tras cada mutación **regenera el `dvh`** de la fila (`DVHHelperBLL.Regenerate`). El usuario **`admin`** está **exento** (no cuenta reintentos, no se bloquea ni se desactiva). Antes de validar las credenciales verifica el estado de integridad (`IntegrityStateBLL.LastScanHasFailures`): con filas alteradas solo el sysadmin pasa a la auditoría (`INT-001`). |
+| `IUserBLL` / `UserBLL` | Lógica de gestión de usuarios: CRUD, búsqueda, cambio de idioma y cambio de contraseña (verificando la actual). Tras **cada escritura regenera el `dvh`** (`DVHHelperBLL.Regenerate`: recalcula el hash sobre la fila releída y lo persiste vía `IUserMPP.UpdateDvh`). **Protege al usuario `admin`** (`UserBLL.ADMIN_USERNAME`, identificación por nombre case-insensitive): no se puede eliminar, desactivar, bloquear, renombrar ni cambiarle el rol (`Delete`/`Save`, que además le fuerza `IsActive = true`, `IsBlocked = false` y `RetriesCount = 0`); el rol es lo que define los permisos y por ende el menú de administración. Al desbloquear o reactivar un usuario se pone `RetriesCount` en `0`. En la UI, nombre/rol/activo/bloqueado quedan bloqueados al editar al admin (`UserForm`). |
 | `IRoleBLL` / `RoleBLL` | Lógica de gestión de roles: CRUD, permisos por rol (protegiendo los de sistema) y jerarquía de roles. |
 | `PermissionBLL` | Construye el árbol **Composite** de un rol mediante `BuildRoleTree(roleId)` y consulta permisos sobre el árbol (`HasPermission`). |
 | `IActivityBLL` / `ActivityBLL` | Servicio del **Historial de Actividad**. Registra accesos a formularios y el inicio/cierre de sesión (usando el **Decorator**) y consulta el historial de forma paginada. |
@@ -116,7 +116,7 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `LoginForm` | Autenticación. Crea la sesión (`SessionManagerBLL.CreateSession`), abre el menú principal y la limpia al cerrar (`RemoveSession`). Al iniciar y al cerrar sesión aplica el idioma y tema "último usado" (`AppPreferencesBLL`). Al conectar con la base y en **cada intento de login** ejecuta el **escaneo de integridad (DVH)** en segundo plano; si al lanzar hay filas alteradas muestra un aviso modal. Con filas alteradas, los usuarios no-sysadmin quedan bloqueados (`INT-001`) y el sysadmin pasa por la auditoría antes de entrar. |
 | `RegisterForm` | **Alta de la cuenta administradora (CU-03)**, mostrada por el arranque cuando la base no tiene usuarios. Valida usuario/contraseña/reingreso (`VAL-001`, `VAL-002`, `VAL-003`, `VAL-008`), asigna el rol Admin, guarda con hash y abre `MainForm` con la sesión creada; al cerrar la sesión vuelve a `LoginForm`. |
 | `MainForm` | Menú principal (MDI). Muestra el usuario/rol en el pie y **oculta o muestra opciones según los permisos** del árbol Composite de la sesión. |
-| `UserManagementForm` / `UserForm` | ABM de usuarios: listado, búsqueda, alta, edición y baja lógica. |
+| `UserManagementForm` / `UserForm` | ABM de usuarios: listado (columna **Estado** con Activo/Inactivo/Bloqueado, oculta inactivos por defecto tras el checkbox «Mostrar inactivos»), búsqueda, alta, edición (checkboxes «Activo» y «Bloqueado»; desbloqueo solo desde aquí) y baja lógica. |
 | `RoleManagementForm` | ABM de roles y asignación de permisos (manteniendo los de sistema). |
 | `ClassroomManagementForm` / `ClassroomForm` | ABM de aulas: listado, búsqueda, alta, edición y baja lógica. |
 | `CourseManagementForm` / `CourseForm` | ABM de cursos: listado, búsqueda, alta, edición y baja lógica. Incluye selección de docentes (N:N) y validación de disponibilidad de aula. Si no hay aulas creadas, muestra un mensaje inline. |
@@ -315,7 +315,7 @@ Los códigos se agrupan en **clases anidadas por dominio**, siguiendo el patrón
 | Prefijo | Dominio | Códigos |
 |---------|---------|---------|
 | `DB-` | `Database` | `Unavailable DB-001`, `Configuration DB-002`, `QueryFailed DB-003` |
-| `AUTH-` | `Auth` | `RequiredFields AUTH-001`, `InvalidCredentials AUTH-002`, `UserBlocked AUTH-003`, `MaxRetriesExceeded AUTH-004`, `RetryAttemptsLeft AUTH-005` |
+| `AUTH-` | `Auth` | `RequiredFields AUTH-001`, `InvalidCredentials AUTH-002`, `UserBlocked AUTH-003`, `MaxRetriesExceeded AUTH-004`, `RetryAttemptsLeft AUTH-005`, `BlockedByRetries AUTH-006` |
 | `VAL-` | `Validation` | `UsernameRequired VAL-001`, `PasswordRequired VAL-002`, `PasswordsMismatch VAL-003`, `NameRequired VAL-004`, `NoSelection VAL-005`, `LanguageThemeRequired VAL-006`, `AdminUsernameLocked VAL-007`, `UsernameTaken VAL-008` |
 | `BIZ-` | `Business` | `RoleHasUsers BIZ-001`, `InvalidCurrentPassword BIZ-002`, `TraslapeHorario BIZ-003`, `YaInscripto BIZ-004`, `AdminProtected BIZ-005`, `TicketSubjectRequired BIZ-006`, `TicketDescriptionRequired BIZ-007`, `TicketAlreadyClosed BIZ-008`, `StudentFirstNameRequired BIZ-009`, `StudentLastNameRequired BIZ-010`, `StudentDocumentRequired BIZ-011`, `StudentDocumentDuplicated BIZ-012`, `EvaluationNameRequired BIZ-013`, `CourseNotOwnedByTeacher BIZ-014`, `GradeOutOfRange BIZ-015`, `EvaluationDateOutOfRange BIZ-016`, `AttendanceDateOutOfRange BIZ-017` |
 | `INT-` | `Integrity` | `Blocked INT-001`, `ResolveFailed INT-002`, `ScanFailed INT-003` |
@@ -331,7 +331,7 @@ Los códigos se agrupan en **clases anidadas por dominio**, siguiendo el patrón
 
 | Formulario / Servicio | Código usado |
 |-----------------------|--------------|
-| `LoginForm` / `AuthBLL` | `DB-001`, `AUTH-001` a `AUTH-005`, `INT-001` |
+| `LoginForm` / `AuthBLL` | `DB-001`, `AUTH-001` a `AUTH-006`, `INT-001` |
 | `ChangePasswordForm` / `UserBLL.ChangePassword` | `VAL-002`, `VAL-003`, `BIZ-002` |
 | `UserForm` | `VAL-001`, `VAL-002` |
 | `UserManagementForm` | `VAL-005`, `BIZ-005` (+ título `Common_Confirm`) |
@@ -363,7 +363,7 @@ La aplicación protege las tablas `users`, `evaluations` y `grades` con un **Dí
 
 ### Escritura regenerativa (BLL)
 
-Toda escritura de la fila **regenera su `dvh`**: `UserBLL` y `AuthBLL` invocan `DVHHelperBLL.Regenerate(...)` tras cada mutación (`Save`, `Delete`, idioma, tema, contraseña, reintentos, último acceso, desactivación). La helper recalcula el hash sobre la fila **releída** desde la base (no sobre los valores en memoria, porque `DATETIME` redondea a 1/300 s al escribir) y lo persiste con `IUserMPP.UpdateDvh(id, dvh)`. `UserMPP` solo escribe y relee la fila: no calcula hashes.
+Toda escritura de la fila **regenera su `dvh`**: `UserBLL` y `AuthBLL` invocan `DVHHelperBLL.Regenerate(...)` tras cada mutación (`Save`, `Delete`, idioma, tema, contraseña, reintentos, último acceso, bloqueo). La helper recalcula el hash sobre la fila **releída** desde la base (no sobre los valores en memoria, porque `DATETIME` redondea a 1/300 s al escribir) y lo persiste con `IUserMPP.UpdateDvh(id, dvh)`. `UserMPP` solo escribe y relee la fila: no calcula hashes.
 
 `EvaluationBLL.Save` hace lo propio con evaluaciones y notas: tras insertar/actualizar, relee la evaluación (`RegenerateEvaluation`) y cada nota (`Regenerate`) y persiste los hashes vía `IEvaluationMPP.UpdateDvh` / `UpdateGradeDvh`. `EvaluationMPP` tampoco calcula hashes.
 
@@ -374,7 +374,7 @@ Toda escritura de la fila **regenera su `dvh`**: `UserBLL` y `AuthBLL` invocan `
 3. El sysadmin abre el formulario **Auditoría de Integridad** (`IntegrityAuditForm`), donde puede *Editar* la fila o *Aceptar y regenerar* su hash; el sistema vuelve a escanear y solo ingresa cuando no quedan discrepancias (o si el sysadmin confirma continuar con alertas). También puede reabrirla desde el menú principal.
 4. Diseño **multi-tabla**: `ServiceLocatorBLL.CreateIntegrityBLL()` registra un `IDvhTableVerifierBLL` por tabla (`UserDvhVerifierBLL` para `users`, `EvaluationDvhVerifierBLL` para `evaluations` y `GradeDvhVerifierBLL` para `grades`); agregar una tabla nueva consiste en sumar un verificador.
 
-La migración `sql/03_v1.3.0_Incremental.sql` agrega la columna `users.dvh` y calcula el backfill con la misma expresión T-SQL (verificada contra la app por el test `Dvh_BackfillExpression_MatchesApplicationHash`); `sql/06_v1.4.0_DVHGradesEvaluations.sql` hace lo propio con `evaluations.dvh` y `grades.dvh` (mismo contrato de serialización, con `CAST(date AS DATETIME)` antes del estilo `126` para igualar a la app), verificado por los tests `EvaluationDvhIntegrationTests` y `GradeDvhVerifierBLLTests`.
+La expresión T-SQL del backfill vive en `sql/01_v1.5.0_CreateTables.sql` (verificada contra la app por el test `Dvh_BackfillExpression_MatchesApplicationHash`: `users` incluye `is_blocked` al final del payload; `evaluations` y `grades` usan `CAST(date AS DATETIME)` antes del estilo `126` para igualar a la app), con paridad verificada también por los tests `EvaluationDvhIntegrationTests` y `GradeDvhVerifierBLLTests`.
 
 ## Cómo ejecutar
 
