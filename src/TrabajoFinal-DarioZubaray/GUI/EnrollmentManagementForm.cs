@@ -12,6 +12,18 @@ namespace TrabajoFinal_DarioZubaray
 {
     public partial class EnrollmentManagementForm : Form
     {
+        #region Clases Auxiliares
+        private sealed class CourseGridRow
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Day { get; set; }
+            public string StartTime { get; set; }
+            public string EndTime { get; set; }
+            public string Classroom { get; set; }
+        }
+        #endregion
+
         #region Propiedades
         private readonly UserBE _currentUser;
         private readonly IEnrollmentBLL _enrollmentBLL;
@@ -28,7 +40,8 @@ namespace TrabajoFinal_DarioZubaray
             _courseBLL = ServiceLocatorBLL.CreateCourseBLL();
             _studentBLL = ServiceLocatorBLL.CreateStudentBLL();
             ApplyResources();
-            LoadEnrollmentOptions();
+            LoadStudents();
+            LoadCourses();
             LoadEnrollments();
             ThemeHelper.ApplyTheme(this, _currentUser.Theme ?? ThemeHelper.DefaultTheme);
         }
@@ -38,26 +51,16 @@ namespace TrabajoFinal_DarioZubaray
         private void ApplyResources()
         {
             this.Text = Resources.EnrollmentManagementForm_Title;
-            lblSearch.Text = Resources.EnrollmentManagementForm_SearchLabel;
-            btnSearch.Text = Resources.EnrollmentManagementForm_SearchButton;
-            lblStudent.Text = Resources.EnrollmentManagementForm_StudentLabel;
-            lblCourse.Text = Resources.AttendanceForm_CourseLabel;
+            lblStudentsTitle.Text = Resources.EnrollmentManagementForm_StudentsTitle;
+            lblCoursesTitle.Text = Resources.EnrollmentManagementForm_CoursesTitle;
+            lblSelectionHint.Text = Resources.EnrollmentManagementForm_SelectionHint;
+            lblStudentSearch.Text = Resources.EnrollmentManagementForm_StudentSearchLabel;
+            lblCourseSearch.Text = Resources.EnrollmentManagementForm_CourseSearchLabel;
+            lblEnrollmentSearch.Text = Resources.EnrollmentManagementForm_EnrollmentSearchLabel;
+            btnStudentSearch.Text = Resources.EnrollmentManagementForm_SearchButton;
+            btnCourseSearch.Text = Resources.EnrollmentManagementForm_SearchButton;
+            btnEnrollmentSearch.Text = Resources.EnrollmentManagementForm_SearchButton;
             btnEnroll.Text = Resources.EnrollmentManagementForm_EnrollButton;
-        }
-
-        private void LoadEnrollmentOptions()
-        {
-            List<StudentBE> students = _studentBLL.FindAllActive();
-
-            cboStudent.DisplayMember = "FullNameWithDocument";
-            cboStudent.ValueMember = "Id";
-            cboStudent.DataSource = students;
-
-            List<CourseBE> courses = _courseBLL.FindAll();
-
-            cboCourse.DisplayMember = "Name";
-            cboCourse.ValueMember = "Id";
-            cboCourse.DataSource = courses;
         }
 
         private string GetDayOfWeekName(int? dia)
@@ -80,11 +83,103 @@ namespace TrabajoFinal_DarioZubaray
             }
         }
 
+        private void LoadStudents()
+        {
+            dgvStudents.DataSource = null;
+            dgvStudents.DataSource = _studentBLL.FindAllActive();
+            ConfigureStudentsGrid();
+        }
+
+        private void ConfigureStudentsGrid()
+        {
+            if (dgvStudents.Columns.Count == 0)
+            {
+                return;
+            }
+
+            dgvStudents.Columns["Document"].HeaderText = Resources.StudentManagementForm_ColDocument;
+            dgvStudents.Columns["FullName"].HeaderText = Resources.EnrollmentManagementForm_ColStudent;
+            dgvStudents.Columns["Email"].HeaderText = Resources.StudentManagementForm_ColEmail;
+
+            foreach (string columnName in new[] { "Id", "FirstName", "LastName", "Phone", "IsActive", "CreatedAt", "LastUpdate", "FullNameWithDocument" })
+            {
+                if (dgvStudents.Columns.Contains(columnName))
+                {
+                    dgvStudents.Columns[columnName].Visible = false;
+                }
+            }
+
+            dgvStudents.Columns["Document"].DisplayIndex = 0;
+            dgvStudents.Columns["FullName"].DisplayIndex = 1;
+            dgvStudents.Columns["Email"].DisplayIndex = 2;
+
+            foreach (DataGridViewColumn column in dgvStudents.Columns)
+            {
+                column.SortMode = DataGridViewColumnSortMode.Automatic;
+            }
+
+            dgvStudents.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvStudents.MultiSelect = false;
+            dgvStudents.ReadOnly = true;
+            dgvStudents.AllowUserToAddRows = false;
+            dgvStudents.AllowUserToDeleteRows = false;
+        }
+
+        private void LoadCourses()
+        {
+            BindCourses(_courseBLL.FindAll());
+        }
+
+        private void BindCourses(List<CourseBE> courses)
+        {
+            var coursesGrid = courses.Select(c => new CourseGridRow
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Day = GetDayOfWeekName(c.DayOfWeek),
+                StartTime = c.StartTime.HasValue ? c.StartTime.Value.ToString(@"hh\:mm") : "-",
+                EndTime = c.EndTime.HasValue ? c.EndTime.Value.ToString(@"hh\:mm") : "-",
+                Classroom = c.ClassroomName ?? Resources.EnrollmentForm_NoAssignment
+            }).ToList();
+
+            dgvCourses.DataSource = null;
+            dgvCourses.DataSource = coursesGrid;
+            ConfigureCoursesGrid();
+        }
+
+        private void ConfigureCoursesGrid()
+        {
+            if (dgvCourses.Columns.Count == 0)
+            {
+                return;
+            }
+
+            dgvCourses.Columns["Id"].Visible = false;
+            dgvCourses.Columns["Name"].HeaderText = Resources.CourseManagementForm_ColName;
+            dgvCourses.Columns["Day"].HeaderText = Resources.EnrollmentManagementForm_ColDay;
+            dgvCourses.Columns["StartTime"].HeaderText = Resources.EnrollmentManagementForm_ColStartTime;
+            dgvCourses.Columns["EndTime"].HeaderText = Resources.EnrollmentManagementForm_ColEndTime;
+            dgvCourses.Columns["Classroom"].HeaderText = Resources.EnrollmentManagementForm_ColClassroom;
+
+            foreach (DataGridViewColumn column in dgvCourses.Columns)
+            {
+                column.SortMode = DataGridViewColumnSortMode.Automatic;
+            }
+
+            dgvCourses.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCourses.MultiSelect = false;
+            dgvCourses.ReadOnly = true;
+            dgvCourses.AllowUserToAddRows = false;
+            dgvCourses.AllowUserToDeleteRows = false;
+        }
+
         private void LoadEnrollments()
         {
-            dgvEnrollments.DataSource = null;
-            var enrollments = _enrollmentBLL.FindAll();
+            BindEnrollments(_enrollmentBLL.FindAll());
+        }
 
+        private void BindEnrollments(List<EnrollmentBE> enrollments)
+        {
             var inscripcionesGrid = enrollments.Select(i => new
             {
                 Alumno = i.StudentName,
@@ -96,11 +191,12 @@ namespace TrabajoFinal_DarioZubaray
                 Fecha = i.CreatedAt.ToString("dd/MM/yyyy HH:mm")
             }).ToList();
 
+            dgvEnrollments.DataSource = null;
             dgvEnrollments.DataSource = inscripcionesGrid;
-            ConfigureGrid();
+            ConfigureEnrollmentsGrid();
         }
 
-        private void ConfigureGrid()
+        private void ConfigureEnrollmentsGrid()
         {
             if (dgvEnrollments.Columns.Count == 0)
             {
@@ -121,58 +217,111 @@ namespace TrabajoFinal_DarioZubaray
             dgvEnrollments.AllowUserToAddRows = false;
             dgvEnrollments.AllowUserToDeleteRows = false;
         }
+
+        private StudentBE GetSelectedStudent()
+        {
+            if (dgvStudents.CurrentRow == null)
+            {
+                return null;
+            }
+
+            return dgvStudents.CurrentRow.DataBoundItem as StudentBE;
+        }
+
+        private int GetSelectedCourseId()
+        {
+            if (dgvCourses.CurrentRow == null || dgvCourses.CurrentRow.Cells["Id"].Value == null)
+            {
+                return 0;
+            }
+
+            return Convert.ToInt32(dgvCourses.CurrentRow.Cells["Id"].Value);
+        }
+
+        private string GetSelectedCourseName()
+        {
+            if (dgvCourses.CurrentRow == null || dgvCourses.CurrentRow.Cells["Name"].Value == null)
+            {
+                return string.Empty;
+            }
+
+            return Convert.ToString(dgvCourses.CurrentRow.Cells["Name"].Value);
+        }
         #endregion
 
         #region Eventos
-        private void btnRefresh_Click(object sender, EventArgs e)
+        private void btnStudentSearch_Click(object sender, EventArgs e)
         {
-            LoadEnrollments();
+            string searchText = txtStudentSearch.Text.Trim();
+
+            List<StudentBE> students = string.IsNullOrEmpty(searchText)
+                ? _studentBLL.FindAllActive()
+                : _studentBLL.FindByName(searchText).Where(s => s.IsActive).ToList();
+
+            dgvStudents.DataSource = null;
+            dgvStudents.DataSource = students;
+            ConfigureStudentsGrid();
         }
 
-        private void btnSearch_Click(object sender, EventArgs e)
+        private void txtStudentSearch_KeyDown(object sender, KeyEventArgs e)
         {
-            string searchText = txtSearch.Text.Trim();
+            if (e.KeyCode == Keys.Enter)
+            {
+                btnStudentSearch.PerformClick();
+                e.SuppressKeyPress = true;
+            }
+        }
+
+        private void btnCourseSearch_Click(object sender, EventArgs e)
+        {
+            string searchText = txtCourseSearch.Text.Trim();
+
+            List<CourseBE> courses = string.IsNullOrEmpty(searchText)
+                ? _courseBLL.FindAll()
+                : _courseBLL.FindByName(searchText).Where(c => c.IsActive).ToList();
+
+            BindCourses(courses);
+        }
+
+        private void txtCourseSearch_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                btnCourseSearch.PerformClick();
+                e.SuppressKeyPress = true;
+            }
+        }
+
+        private void btnEnrollmentSearch_Click(object sender, EventArgs e)
+        {
+            string searchText = txtEnrollmentSearch.Text.Trim();
             if (string.IsNullOrEmpty(searchText))
             {
                 LoadEnrollments();
                 return;
             }
 
-            dgvEnrollments.DataSource = null;
-            var enrollments = _enrollmentBLL.FindAll();
-
-            var inscripcionesFiltradas = enrollments
+            var filtered = _enrollmentBLL.FindAll()
                 .Where(i => i.StudentName.IndexOf(searchText, StringComparison.OrdinalIgnoreCase) >= 0
                          || i.CourseName.IndexOf(searchText, StringComparison.OrdinalIgnoreCase) >= 0)
                 .ToList();
 
-            var inscripcionesGrid = inscripcionesFiltradas.Select(i => new
-            {
-                Alumno = i.StudentName,
-                Curso = i.CourseName,
-                DiaSemana = GetDayOfWeekName(i.DayOfWeek),
-                HoraInicio = i.StartTime.HasValue ? i.StartTime.Value.ToString(@"hh\:mm") : "-",
-                HoraFin = i.EndTime.HasValue ? i.EndTime.Value.ToString(@"hh\:mm") : "-",
-                Aula = i.ClassroomName ?? Resources.EnrollmentForm_NoAssignment,
-                Fecha = i.CreatedAt.ToString("dd/MM/yyyy HH:mm")
-            }).ToList();
-
-            dgvEnrollments.DataSource = inscripcionesGrid;
-            ConfigureGrid();
+            BindEnrollments(filtered);
         }
 
-        private void txtSearch_KeyDown(object sender, KeyEventArgs e)
+        private void txtEnrollmentSearch_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
-                btnSearch.PerformClick();
+                btnEnrollmentSearch.PerformClick();
                 e.SuppressKeyPress = true;
             }
         }
 
         private void btnEnroll_Click(object sender, EventArgs e)
         {
-            if (cboStudent.SelectedValue == null)
+            StudentBE student = GetSelectedStudent();
+            if (student == null)
             {
                 MessageBox.Show(
                     Resources.EnrollmentManagementForm_SelectStudent,
@@ -182,7 +331,8 @@ namespace TrabajoFinal_DarioZubaray
                 return;
             }
 
-            if (cboCourse.SelectedValue == null)
+            int courseId = GetSelectedCourseId();
+            if (courseId == 0)
             {
                 MessageBox.Show(
                     Resources.AttendanceForm_SelectCourse,
@@ -192,11 +342,10 @@ namespace TrabajoFinal_DarioZubaray
                 return;
             }
 
-            int studentId = (int)cboStudent.SelectedValue;
-            int courseId = (int)cboCourse.SelectedValue;
+            string courseName = GetSelectedCourseName();
 
             DialogResult confirm = MessageBox.Show(
-                string.Format(Resources.EnrollmentManagementForm_ConfirmEnrollMessage, cboStudent.Text, cboCourse.Text),
+                string.Format(Resources.EnrollmentManagementForm_ConfirmEnrollMessage, student.FullNameWithDocument, courseName),
                 Resources.EnrollmentForm_ConfirmEnrollTitle,
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
@@ -208,7 +357,7 @@ namespace TrabajoFinal_DarioZubaray
 
             try
             {
-                _enrollmentBLL.Enroll(courseId, studentId);
+                _enrollmentBLL.Enroll(courseId, student.Id);
 
                 MessageBox.Show(
                     Resources.EnrollmentForm_EnrollSuccess,

@@ -708,8 +708,8 @@
   <data name="EnrollmentManagementForm_Title" xml:space="preserve">
     <value>Gestión de Inscripciones</value>
   </data>
-  <data name="EnrollmentManagementForm_SearchLabel" xml:space="preserve">
-    <value>Buscar alumno/curso:</value>
+  <data name="EnrollmentManagementForm_EnrollmentSearchLabel" xml:space="preserve">
+    <value>Buscar inscripción:</value>
   </data>
   <data name="EnrollmentManagementForm_SearchButton" xml:space="preserve">
     <value>Buscar</value>
@@ -746,6 +746,21 @@
   </data>
   <data name="EnrollmentManagementForm_ConfirmEnrollMessage" xml:space="preserve">
     <value>¿Desea inscribir a '{0}' en el curso '{1}'?</value>
+  </data>
+  <data name="EnrollmentManagementForm_StudentsTitle" xml:space="preserve">
+    <value>Alumnos</value>
+  </data>
+  <data name="EnrollmentManagementForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="EnrollmentManagementForm_SelectionHint" xml:space="preserve">
+    <value>Seleccione un alumno y un curso:</value>
+  </data>
+  <data name="EnrollmentManagementForm_StudentSearchLabel" xml:space="preserve">
+    <value>Buscar alumno:</value>
+  </data>
+  <data name="EnrollmentManagementForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
   </data>
   <data name="CourseManagementForm_Title" xml:space="preserve">
     <value>Gestión de Cursos</value>
@@ -888,6 +903,15 @@
   <data name="AttendanceForm_SchedulePrefix" xml:space="preserve">
     <value>Horario: </value>
   </data>
+  <data name="AttendanceForm_CoursesTitle" xml:space="preserve">
+    <value>Mis cursos</value>
+  </data>
+  <data name="AttendanceForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="AttendanceForm_LoadStudentsButton" xml:space="preserve">
+    <value>Cargar alumnos</value>
+  </data>
   <data name="Main_MenuClassrooms" xml:space="preserve">
     <value>Aulas</value>
   </data>
@@ -974,6 +998,12 @@
   </data>
   <data name="AttendanceViewForm_Title" xml:space="preserve">
     <value>Ver Asistencia</value>
+  </data>
+  <data name="AttendanceViewForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="AttendanceViewForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
   </data>
   <data name="Auth_IntegrityBlocked" xml:space="preserve">
     <value>Acceso bloqueado: se detectaron inconsistencias en la base de datos. Solo el administrador del sistema puede ingresar.</value>
@@ -1245,6 +1275,15 @@
   <data name="EvaluationForm_ValidationTitle" xml:space="preserve">
     <value>Validación</value>
   </data>
+  <data name="EvaluationForm_CoursesTitle" xml:space="preserve">
+    <value>Mis cursos</value>
+  </data>
+  <data name="EvaluationForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="EvaluationForm_SearchButton" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
   <data name="Main_MenuReports" xml:space="preserve">
     <value>Reportes</value>
   </data>
@@ -1253,6 +1292,15 @@
   </data>
   <data name="Main_MenuReportsCustom" xml:space="preserve">
     <value>Informes Personalizados</value>
+  </data>
+  <data name="PerformanceForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="PerformanceForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="PerformanceForm_SearchButton" xml:space="preserve">
+    <value>Buscar</value>
   </data>
   <data name="PerformanceForm_Title" xml:space="preserve">
     <value>Rendimiento Académico</value>
@@ -1301,6 +1349,15 @@
   </data>
   <data name="PerformanceForm_NoGrades" xml:space="preserve">
     <value>Sin notas</value>
+  </data>
+  <data name="ReportForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="ReportForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="ReportForm_SearchButton" xml:space="preserve">
+    <value>Buscar</value>
   </data>
   <data name="ReportForm_Title" xml:space="preserve">
     <value>Informes Personalizados</value>

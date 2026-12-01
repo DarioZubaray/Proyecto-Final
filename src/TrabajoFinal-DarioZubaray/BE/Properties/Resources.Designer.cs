@@ -1618,9 +1618,9 @@ namespace BE.Properties {
             }
         }
         
-        public static string EnrollmentManagementForm_SearchLabel {
+        public static string EnrollmentManagementForm_EnrollmentSearchLabel {
             get {
-                return ResourceManager.GetString("EnrollmentManagementForm_SearchLabel", resourceCulture);
+                return ResourceManager.GetString("EnrollmentManagementForm_EnrollmentSearchLabel", resourceCulture);
             }
         }
         
@@ -1693,6 +1693,36 @@ namespace BE.Properties {
         public static string EnrollmentManagementForm_ConfirmEnrollMessage {
             get {
                 return ResourceManager.GetString("EnrollmentManagementForm_ConfirmEnrollMessage", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_StudentsTitle {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_StudentsTitle", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_SelectionHint {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_SelectionHint", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_StudentSearchLabel {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_StudentSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_CourseSearchLabel", resourceCulture);
             }
         }
         
@@ -1978,9 +2008,39 @@ namespace BE.Properties {
             }
         }
         
+        public static string AttendanceForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("AttendanceForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("AttendanceForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceForm_LoadStudentsButton {
+            get {
+                return ResourceManager.GetString("AttendanceForm_LoadStudentsButton", resourceCulture);
+            }
+        }
+        
         public static string AttendanceViewForm_Title {
             get {
                 return ResourceManager.GetString("AttendanceViewForm_Title", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceViewForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("AttendanceViewForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceViewForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("AttendanceViewForm_CourseSearchLabel", resourceCulture);
             }
         }
         
@@ -2700,6 +2760,24 @@ namespace BE.Properties {
             }
         }
         
+        public static string EvaluationForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("EvaluationForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string EvaluationForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("EvaluationForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string EvaluationForm_SearchButton {
+            get {
+                return ResourceManager.GetString("EvaluationForm_SearchButton", resourceCulture);
+            }
+        }
+        
         public static string Main_MenuReports {
             get {
                 return ResourceManager.GetString("Main_MenuReports", resourceCulture);
@@ -2715,6 +2793,24 @@ namespace BE.Properties {
         public static string Main_MenuReportsCustom {
             get {
                 return ResourceManager.GetString("Main_MenuReportsCustom", resourceCulture);
+            }
+        }
+        
+        public static string PerformanceForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("PerformanceForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string PerformanceForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("PerformanceForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string PerformanceForm_SearchButton {
+            get {
+                return ResourceManager.GetString("PerformanceForm_SearchButton", resourceCulture);
             }
         }
         
@@ -2811,6 +2907,24 @@ namespace BE.Properties {
         public static string PerformanceForm_NoGrades {
             get {
                 return ResourceManager.GetString("PerformanceForm_NoGrades", resourceCulture);
+            }
+        }
+        
+        public static string ReportForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("ReportForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string ReportForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("ReportForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string ReportForm_SearchButton {
+            get {
+                return ResourceManager.GetString("ReportForm_SearchButton", resourceCulture);
             }
         }
         
