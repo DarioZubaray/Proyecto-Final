@@ -30,6 +30,11 @@ namespace TrabajoFinal_DarioZubaray
             this.cboType = new System.Windows.Forms.ComboBox();
             this.btnGenerate = new System.Windows.Forms.Button();
             this.dgvReport = new System.Windows.Forms.DataGridView();
+            this.tabReports = new System.Windows.Forms.TabControl();
+            this.tabData = new System.Windows.Forms.TabPage();
+            this.tabCharts = new System.Windows.Forms.TabPage();
+            this.tableCharts = new System.Windows.Forms.TableLayoutPanel();
+            this.lblChartsNoData = new System.Windows.Forms.Label();
             this.panelBottom = new System.Windows.Forms.Panel();
             this.btnExport = new System.Windows.Forms.Button();
             this.panelCourses.SuspendLayout();
@@ -38,6 +43,10 @@ namespace TrabajoFinal_DarioZubaray
             this.panelTop.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvReport)).BeginInit();
             this.panelBottom.SuspendLayout();
+            this.tabReports.SuspendLayout();
+            this.tabData.SuspendLayout();
+            this.tabCharts.SuspendLayout();
+            this.tableCharts.SuspendLayout();
             this.SuspendLayout();
             //
             // panelCourses
@@ -158,10 +167,68 @@ namespace TrabajoFinal_DarioZubaray
             this.dgvReport.AllowUserToDeleteRows = false;
             this.dgvReport.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvReport.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.dgvReport.Location = new System.Drawing.Point(0, 236);
+            this.dgvReport.Location = new System.Drawing.Point(0, 0);
             this.dgvReport.Name = "dgvReport";
-            this.dgvReport.Size = new System.Drawing.Size(850, 314);
+            this.dgvReport.Size = new System.Drawing.Size(842, 288);
             this.dgvReport.TabIndex = 2;
+            //
+            // tabReports
+            //
+            this.tabReports.Controls.Add(this.tabData);
+            this.tabReports.Controls.Add(this.tabCharts);
+            this.tabReports.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabReports.Location = new System.Drawing.Point(0, 236);
+            this.tabReports.Name = "tabReports";
+            this.tabReports.SelectedIndex = 0;
+            this.tabReports.Size = new System.Drawing.Size(850, 314);
+            this.tabReports.TabIndex = 2;
+            this.tabReports.SelectedIndexChanged += new System.EventHandler(this.tabReports_SelectedIndexChanged);
+            //
+            // tabData
+            //
+            this.tabData.Controls.Add(this.dgvReport);
+            this.tabData.Location = new System.Drawing.Point(4, 22);
+            this.tabData.Name = "tabData";
+            this.tabData.Padding = new System.Windows.Forms.Padding(3);
+            this.tabData.Size = new System.Drawing.Size(842, 288);
+            this.tabData.TabIndex = 0;
+            this.tabData.Text = "Datos";
+            //
+            // tabCharts
+            //
+            this.tabCharts.Controls.Add(this.tableCharts);
+            this.tabCharts.Controls.Add(this.lblChartsNoData);
+            this.tabCharts.Location = new System.Drawing.Point(4, 22);
+            this.tabCharts.Name = "tabCharts";
+            this.tabCharts.Padding = new System.Windows.Forms.Padding(3);
+            this.tabCharts.Size = new System.Drawing.Size(842, 288);
+            this.tabCharts.TabIndex = 1;
+            this.tabCharts.Text = "Gráficos";
+            //
+            // tableCharts
+            //
+            this.tableCharts.ColumnCount = 2;
+            this.tableCharts.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableCharts.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableCharts.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableCharts.Location = new System.Drawing.Point(3, 3);
+            this.tableCharts.Name = "tableCharts";
+            this.tableCharts.RowCount = 2;
+            this.tableCharts.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 45F));
+            this.tableCharts.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 55F));
+            this.tableCharts.Size = new System.Drawing.Size(836, 282);
+            this.tableCharts.TabIndex = 0;
+            //
+            // lblChartsNoData
+            //
+            this.lblChartsNoData.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblChartsNoData.Location = new System.Drawing.Point(3, 3);
+            this.lblChartsNoData.Name = "lblChartsNoData";
+            this.lblChartsNoData.Size = new System.Drawing.Size(836, 282);
+            this.lblChartsNoData.TabIndex = 1;
+            this.lblChartsNoData.Text = "Sin gráficos disponibles";
+            this.lblChartsNoData.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.lblChartsNoData.Visible = false;
             //
             // panelBottom
             //
@@ -188,7 +255,7 @@ namespace TrabajoFinal_DarioZubaray
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(850, 600);
-            this.Controls.Add(this.dgvReport);
+            this.Controls.Add(this.tabReports);
             this.Controls.Add(this.panelBottom);
             this.Controls.Add(this.panelTop);
             this.Controls.Add(this.panelCourses);
@@ -202,6 +269,10 @@ namespace TrabajoFinal_DarioZubaray
             this.panelTop.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvReport)).EndInit();
             this.panelBottom.ResumeLayout(false);
+            this.tabReports.ResumeLayout(false);
+            this.tabData.ResumeLayout(false);
+            this.tabCharts.ResumeLayout(false);
+            this.tableCharts.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -222,5 +293,10 @@ namespace TrabajoFinal_DarioZubaray
         private System.Windows.Forms.DataGridView dgvReport;
         private System.Windows.Forms.Panel panelBottom;
         private System.Windows.Forms.Button btnExport;
+        private System.Windows.Forms.TabControl tabReports;
+        private System.Windows.Forms.TabPage tabData;
+        private System.Windows.Forms.TabPage tabCharts;
+        private System.Windows.Forms.TableLayoutPanel tableCharts;
+        private System.Windows.Forms.Label lblChartsNoData;
     }
 }

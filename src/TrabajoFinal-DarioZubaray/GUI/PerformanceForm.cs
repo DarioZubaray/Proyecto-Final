@@ -42,6 +42,7 @@ namespace TrabajoFinal_DarioZubaray
             ApplyResources();
             LoadCourses();
             ThemeHelper.ApplyTheme(this, _currentUser.Theme ?? ThemeHelper.DefaultTheme);
+            ShowChartMessage(Resources.Chart_GenerateFirst);
         }
         #endregion
 
@@ -53,6 +54,8 @@ namespace TrabajoFinal_DarioZubaray
             lblCourseSearch.Text = Resources.PerformanceForm_CourseSearchLabel;
             btnCourseSearch.Text = Resources.PerformanceForm_SearchButton;
             btnConsult.Text = Resources.PerformanceForm_ConsultButton;
+            tabData.Text = Resources.Chart_TabData;
+            tabCharts.Text = Resources.Chart_TabCharts;
         }
 
         private void LoadCourses()
@@ -168,6 +171,7 @@ namespace TrabajoFinal_DarioZubaray
 
             if (performance.Count == 0)
             {
+                ShowChartMessage(Resources.Chart_GenerateFirst);
                 MessageBox.Show(Resources.PerformanceForm_NoStudents,
                     Resources.PerformanceForm_ValidationTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -197,6 +201,50 @@ namespace TrabajoFinal_DarioZubaray
 
             dgvPerformance.DataSource = dt;
             ConfigureGrid();
+            RenderCharts(performance);
+        }
+
+        private void RenderCharts(List<StudentPerformanceBE> performance)
+        {
+            List<ReportChartHelper.StudentAverage> students = performance
+                .Select(p => new ReportChartHelper.StudentAverage
+                {
+                    StudentName = p.StudentName,
+                    Average = p.Average
+                })
+                .ToList();
+
+            if (!ReportChartHelper.HasGradeData(students))
+            {
+                ShowChartMessage(Resources.Chart_NoGrades);
+                return;
+            }
+
+            ReportStatisticsBE statistics = ReportStatisticsHelper.Compute(performance);
+            int noGrades = statistics.TotalStudents - statistics.StudentsWithGrades;
+
+            ReportChartHelper.Render(
+                tableCharts,
+                _currentUser.Theme,
+                students,
+                statistics.Approved,
+                statistics.Failed,
+                noGrades);
+            ShowCharts();
+        }
+
+        private void ShowChartMessage(string message)
+        {
+            ReportChartHelper.Clear(tableCharts);
+            tableCharts.Visible = false;
+            lblChartsNoData.Text = message;
+            lblChartsNoData.Visible = true;
+        }
+
+        private void ShowCharts()
+        {
+            lblChartsNoData.Visible = false;
+            tableCharts.Visible = true;
         }
 
         private void ShowStatistics(List<StudentPerformanceBE> performance)
@@ -300,6 +348,11 @@ namespace TrabajoFinal_DarioZubaray
             }
 
             LoadPerformance(courseId);
+        }
+
+        private void tabReports_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ReportChartHelper.Refresh(tableCharts);
         }
         #endregion
     }

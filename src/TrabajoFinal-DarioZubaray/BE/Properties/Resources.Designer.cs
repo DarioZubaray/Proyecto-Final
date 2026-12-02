@@ -603,6 +603,150 @@ namespace BE.Properties {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Promedio.
+        /// </summary>
+        public static string Chart_AxisAverage {
+            get {
+                return ResourceManager.GetString("Chart_AxisAverage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Cantidad de alumnos.
+        /// </summary>
+        public static string Chart_AxisFrequency {
+            get {
+                return ResourceManager.GetString("Chart_AxisFrequency", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Nota.
+        /// </summary>
+        public static string Chart_AxisGrade {
+            get {
+                return ResourceManager.GetString("Chart_AxisGrade", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Alumno.
+        /// </summary>
+        public static string Chart_AxisStudent {
+            get {
+                return ResourceManager.GetString("Chart_AxisStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Genere el informe para ver los gráficos..
+        /// </summary>
+        public static string Chart_GenerateFirst {
+            get {
+                return ResourceManager.GetString("Chart_GenerateFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Aprobados.
+        /// </summary>
+        public static string Chart_LegendApproved {
+            get {
+                return ResourceManager.GetString("Chart_LegendApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Reprobados.
+        /// </summary>
+        public static string Chart_LegendFailed {
+            get {
+                return ResourceManager.GetString("Chart_LegendFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Sin notas.
+        /// </summary>
+        public static string Chart_LegendNoGrades {
+            get {
+                return ResourceManager.GetString("Chart_LegendNoGrades", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Promedio general.
+        /// </summary>
+        public static string Chart_LineGeneralAverage {
+            get {
+                return ResourceManager.GetString("Chart_LineGeneralAverage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a No hay promedios cargados para graficar..
+        /// </summary>
+        public static string Chart_NoGrades {
+            get {
+                return ResourceManager.GetString("Chart_NoGrades", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Sin gráficos disponibles para este tipo de informe..
+        /// </summary>
+        public static string Chart_NotAvailable {
+            get {
+                return ResourceManager.GetString("Chart_NotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Gráficos.
+        /// </summary>
+        public static string Chart_TabCharts {
+            get {
+                return ResourceManager.GetString("Chart_TabCharts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Datos.
+        /// </summary>
+        public static string Chart_TabData {
+            get {
+                return ResourceManager.GetString("Chart_TabData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Promedio por alumno.
+        /// </summary>
+        public static string Chart_TitleAverageByStudent {
+            get {
+                return ResourceManager.GetString("Chart_TitleAverageByStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Distribución de promedios.
+        /// </summary>
+        public static string Chart_TitleHistogram {
+            get {
+                return ResourceManager.GetString("Chart_TitleHistogram", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Aprobados y reprobados.
+        /// </summary>
+        public static string Chart_TitlePassFail {
+            get {
+                return ResourceManager.GetString("Chart_TitlePassFail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a Cambiar Contraseña.
         /// </summary>
         public static string ChangePassword_Title {

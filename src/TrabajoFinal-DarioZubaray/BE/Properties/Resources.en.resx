@@ -1493,4 +1493,52 @@ Do you want to configure the connection?</value>
   <data name="Db_InstallingSchema" xml:space="preserve">
     <value>Installing database schema...</value>
   </data>
+  <data name="Chart_TabData" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Chart_TabCharts" xml:space="preserve">
+    <value>Charts</value>
+  </data>
+  <data name="Chart_GenerateFirst" xml:space="preserve">
+    <value>Generate the report to view the charts.</value>
+  </data>
+  <data name="Chart_NoGrades" xml:space="preserve">
+    <value>There are no averages to chart.</value>
+  </data>
+  <data name="Chart_NotAvailable" xml:space="preserve">
+    <value>No charts available for this report type.</value>
+  </data>
+  <data name="Chart_TitlePassFail" xml:space="preserve">
+    <value>Passed and failed</value>
+  </data>
+  <data name="Chart_TitleHistogram" xml:space="preserve">
+    <value>Average distribution</value>
+  </data>
+  <data name="Chart_TitleAverageByStudent" xml:space="preserve">
+    <value>Average by student</value>
+  </data>
+  <data name="Chart_AxisStudent" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Chart_AxisAverage" xml:space="preserve">
+    <value>Average</value>
+  </data>
+  <data name="Chart_AxisGrade" xml:space="preserve">
+    <value>Grade</value>
+  </data>
+  <data name="Chart_AxisFrequency" xml:space="preserve">
+    <value>Number of students</value>
+  </data>
+  <data name="Chart_LegendApproved" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Chart_LegendFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Chart_LegendNoGrades" xml:space="preserve">
+    <value>No grades</value>
+  </data>
+  <data name="Chart_LineGeneralAverage" xml:space="preserve">
+    <value>General average</value>
+  </data>
 </root>

@@ -1493,4 +1493,52 @@ Deseja configurar a conexão?</value>
   <data name="Db_InstallingSchema" xml:space="preserve">
     <value>Instalando esquema do banco de dados...</value>
   </data>
+  <data name="Chart_TabData" xml:space="preserve">
+    <value>Dados</value>
+  </data>
+  <data name="Chart_TabCharts" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="Chart_GenerateFirst" xml:space="preserve">
+    <value>Gere o relatório para ver os gráficos.</value>
+  </data>
+  <data name="Chart_NoGrades" xml:space="preserve">
+    <value>Não há médias carregadas para graficar.</value>
+  </data>
+  <data name="Chart_NotAvailable" xml:space="preserve">
+    <value>Sem gráficos disponíveis para este tipo de relatório.</value>
+  </data>
+  <data name="Chart_TitlePassFail" xml:space="preserve">
+    <value>Aprovados e reprovados</value>
+  </data>
+  <data name="Chart_TitleHistogram" xml:space="preserve">
+    <value>Distribuição de médias</value>
+  </data>
+  <data name="Chart_TitleAverageByStudent" xml:space="preserve">
+    <value>Média por aluno</value>
+  </data>
+  <data name="Chart_AxisStudent" xml:space="preserve">
+    <value>Aluno</value>
+  </data>
+  <data name="Chart_AxisAverage" xml:space="preserve">
+    <value>Média</value>
+  </data>
+  <data name="Chart_AxisGrade" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Chart_AxisFrequency" xml:space="preserve">
+    <value>Quantidade de alunos</value>
+  </data>
+  <data name="Chart_LegendApproved" xml:space="preserve">
+    <value>Aprovados</value>
+  </data>
+  <data name="Chart_LegendFailed" xml:space="preserve">
+    <value>Reprovados</value>
+  </data>
+  <data name="Chart_LegendNoGrades" xml:space="preserve">
+    <value>Sem notas</value>
+  </data>
+  <data name="Chart_LineGeneralAverage" xml:space="preserve">
+    <value>Média geral</value>
+  </data>
 </root>

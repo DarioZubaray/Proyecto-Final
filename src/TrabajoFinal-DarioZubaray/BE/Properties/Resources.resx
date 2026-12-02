@@ -1493,4 +1493,52 @@
   <data name="Db_InstallingSchema" xml:space="preserve">
     <value>Instalando esquema de la base de datos...</value>
   </data>
+  <data name="Chart_TabData" xml:space="preserve">
+    <value>Datos</value>
+  </data>
+  <data name="Chart_TabCharts" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="Chart_GenerateFirst" xml:space="preserve">
+    <value>Genere el informe para ver los gráficos.</value>
+  </data>
+  <data name="Chart_NoGrades" xml:space="preserve">
+    <value>No hay promedios cargados para graficar.</value>
+  </data>
+  <data name="Chart_NotAvailable" xml:space="preserve">
+    <value>Sin gráficos disponibles para este tipo de informe.</value>
+  </data>
+  <data name="Chart_TitlePassFail" xml:space="preserve">
+    <value>Aprobados y reprobados</value>
+  </data>
+  <data name="Chart_TitleHistogram" xml:space="preserve">
+    <value>Distribución de promedios</value>
+  </data>
+  <data name="Chart_TitleAverageByStudent" xml:space="preserve">
+    <value>Promedio por alumno</value>
+  </data>
+  <data name="Chart_AxisStudent" xml:space="preserve">
+    <value>Alumno</value>
+  </data>
+  <data name="Chart_AxisAverage" xml:space="preserve">
+    <value>Promedio</value>
+  </data>
+  <data name="Chart_AxisGrade" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Chart_AxisFrequency" xml:space="preserve">
+    <value>Cantidad de alumnos</value>
+  </data>
+  <data name="Chart_LegendApproved" xml:space="preserve">
+    <value>Aprobados</value>
+  </data>
+  <data name="Chart_LegendFailed" xml:space="preserve">
+    <value>Reprobados</value>
+  </data>
+  <data name="Chart_LegendNoGrades" xml:space="preserve">
+    <value>Sin notas</value>
+  </data>
+  <data name="Chart_LineGeneralAverage" xml:space="preserve">
+    <value>Promedio general</value>
+  </data>
 </root>

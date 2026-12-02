@@ -46,6 +46,7 @@ namespace TrabajoFinal_DarioZubaray
             LoadTypes();
             LoadCourses();
             ThemeHelper.ApplyTheme(this, _currentUser.Theme ?? ThemeHelper.DefaultTheme);
+            ShowChartMessage(Resources.Chart_GenerateFirst);
         }
         #endregion
 
@@ -59,6 +60,8 @@ namespace TrabajoFinal_DarioZubaray
             lblType.Text = Resources.ReportForm_TypeLabel;
             btnGenerate.Text = Resources.ReportForm_GenerateButton;
             btnExport.Text = Resources.ReportForm_ExportButton;
+            tabData.Text = Resources.Chart_TabData;
+            tabCharts.Text = Resources.Chart_TabCharts;
         }
 
         private void LoadTypes()
@@ -227,6 +230,7 @@ namespace TrabajoFinal_DarioZubaray
 
             if (lines.Count == 0)
             {
+                ShowChartMessage(Resources.Chart_GenerateFirst);
                 MessageBox.Show(Resources.ReportForm_NoData,
                     Resources.ReportForm_ValidationTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -267,6 +271,7 @@ namespace TrabajoFinal_DarioZubaray
             dgvReport.Columns["Attendance"].Width = 110;
             ConfigureGrid();
             _reportGenerated = true;
+            ShowChartMessage(Resources.Chart_NotAvailable);
         }
 
         private void LoadGradesReport(int courseId)
@@ -279,6 +284,7 @@ namespace TrabajoFinal_DarioZubaray
 
             if (lines.Count == 0)
             {
+                ShowChartMessage(Resources.Chart_GenerateFirst);
                 MessageBox.Show(Resources.ReportForm_NoData,
                     Resources.ReportForm_ValidationTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -319,6 +325,59 @@ namespace TrabajoFinal_DarioZubaray
             dgvReport.Columns["Average"].Width = 130;
             ConfigureGrid();
             _reportGenerated = true;
+            RenderCharts(lines);
+        }
+
+        private void RenderCharts(List<GradeReportLineBE> lines)
+        {
+            List<ReportChartHelper.StudentAverage> students = lines
+                .Select(l => new ReportChartHelper.StudentAverage
+                {
+                    StudentName = l.StudentName,
+                    Average = l.Average
+                })
+                .ToList();
+
+            if (!ReportChartHelper.HasGradeData(students))
+            {
+                ShowChartMessage(Resources.Chart_NoGrades);
+                return;
+            }
+
+            List<StudentPerformanceBE> performance = lines
+                .Select(l => new StudentPerformanceBE
+                {
+                    StudentId = l.StudentId,
+                    StudentName = l.StudentName,
+                    Average = l.Average
+                })
+                .ToList();
+
+            ReportStatisticsBE statistics = ReportStatisticsHelper.Compute(performance);
+            int noGrades = statistics.TotalStudents - statistics.StudentsWithGrades;
+
+            ReportChartHelper.Render(
+                tableCharts,
+                _currentUser.Theme,
+                students,
+                statistics.Approved,
+                statistics.Failed,
+                noGrades);
+            ShowCharts();
+        }
+
+        private void ShowChartMessage(string message)
+        {
+            ReportChartHelper.Clear(tableCharts);
+            tableCharts.Visible = false;
+            lblChartsNoData.Text = message;
+            lblChartsNoData.Visible = true;
+        }
+
+        private void ShowCharts()
+        {
+            lblChartsNoData.Visible = false;
+            tableCharts.Visible = true;
         }
 
         private void ConfigureGrid()
@@ -416,6 +475,11 @@ namespace TrabajoFinal_DarioZubaray
         private void btnExport_Click(object sender, EventArgs e)
         {
             ExportReport();
+        }
+
+        private void tabReports_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ReportChartHelper.Refresh(tableCharts);
         }
         #endregion
     }
