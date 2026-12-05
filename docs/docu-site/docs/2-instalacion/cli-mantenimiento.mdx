@@ -1,0 +1,121 @@
+---
+title: CLI de mantenimiento
+---
+
+# CLI de mantenimiento
+
+La aplicación acepta argumentos de línea de comandos. Es el mismo `.exe` de siempre, invocado con flags: no hay un ejecutable aparte.
+
+```powershell
+TrabajoFinal-DarioZubaray.exe --test-connection
+TrabajoFinal-DarioZubaray.exe --bootstrap [--sql-dir <ruta>]
+```
+
+:::note
+El instalador **no** llama a esta CLI: está pensada para **mantenimiento** (verificar una instalación, preparar una base manualmente, diagnosticar).
+:::
+
+## Cómo se decide el modo
+
+En `Program.Main` (GUI/Program.cs:33), la primera bifurcación es:
+
+```csharp
+static int Main(string[] args)
+{
+    if (args != null && args.Length > 0)
+    {
+        return RunCommandLine(args);   // modo consola
+    }
+    // ... si no, modo GUI (splash + probe)
+}
+```
+
+`RunCommandLine` solo reconoce dos comandos; cualquier otro produce **exit code 1**.
+
+## `--test-connection`
+
+Prueba abrir una conexión con la cadena vigente.
+
+```csharp
+private static int CliTestConnection()
+{
+    try
+    {
+        bool ok = new AccessDAL().TestConnection();
+        CliLog("--test-connection: " + (ok ? "OK" : "FAIL"));
+        return ok ? ExitOk : ExitConnectionFailed;      // 0 o 2
+    }
+    catch (Exception ex)
+    {
+        CliLog("--test-connection: FAIL - " + ex.Message);
+        return ExitConnectionFailed;                    // 2
+    }
+}
+```
+
+## `--bootstrap`
+
+Crea la base si no existe y ejecuta **todos los scripts** de un directorio `.sql`, en orden alfabético, **excluyendo los que empiezan con `02_`** (el seed demo). Por defecto usa `<directorio de la app>\sql`; se puede redirigir con `--sql-dir`.
+
+```csharp
+private static int CliBootstrap(string sqlDir)
+{
+    try
+    {
+        if (string.IsNullOrWhiteSpace(sqlDir))
+            sqlDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sql");
+
+        var runner = new SqlScriptRunner();
+        runner.RunDirectory(sqlDir, message => CliLog("--bootstrap: " + message));
+        return ExitOk;                                  // 0
+    }
+    catch (Exception ex)
+    {
+        CliLog("--bootstrap: FAIL - " + ex.Message);
+        return ExitBootstrapFailed;                     // 3
+    }
+}
+```
+
+El detalle de `SqlScriptRunner` (creación de base, lotes `GO`, idempotencia) está en [Scripts SQL](../3-arranque-y-bootstrap/scripts-sql.mdx).
+
+## Códigos de salida
+
+| Código | Constante | Significado |
+|--------|-----------|-------------|
+| `0` | `ExitOk` | Operación exitosa. |
+| `1` | `ExitUsage` | Argumento desconocido. |
+| `2` | `ExitConnectionFailed` | Sin conexión a la base. |
+| `3` | `ExitBootstrapFailed` | Error ejecutando los scripts. |
+
+```powershell
+TrabajoFinal-DarioZubaray.exe --test-connection
+switch ($LASTEXITCODE) {
+    0 { "OK" }
+    2 { "Sin conexión" }
+    default { "Error: $LASTEXITCODE" }
+}
+```
+
+## Dónde queda el log
+
+Cada mensaje de la CLI se appendea en:
+
+```
+%TEMP%\TrabajoFinal-DarioZubaray_bootstrap.log
+```
+
+Formato por línea: `yyyy-MM-dd HH:mm:ss <mensaje>`, p. ej.:
+
+```
+2026-12-02 10:15:01 --bootstrap: base verificada
+2026-12-02 10:15:02 --bootstrap: OK 01_v1.5.0_CreateTables.sql (12 lotes)
+```
+
+El escritor es `Program.CliLog` (GUI/Program.cs:285) y **solo se usa en modo consola**: en la GUI no se escribe nada en ese archivo. Más detalles en [Logs y diagnóstico](../7-logging-y-errores/logs-y-diagnostico.mdx).
+
+## Casos de uso
+
+- **Verificar una instalación sin abrir la GUI** (soporte): `--test-connection` → `0` o `2`.
+- **Preparar una base nueva a mano**: `--bootstrap --sql-dir C:\ruta\sql`.
+- **Diagnosticar un arranque fallido**: mirar `bootstrap.log` en `%TEMP%`.

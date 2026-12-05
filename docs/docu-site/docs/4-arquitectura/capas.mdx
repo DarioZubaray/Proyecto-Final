@@ -1,0 +1,117 @@
+---
+title: Capas y responsabilidades
+---
+
+# Capas y responsabilidades
+
+Cada capa es un **proyecto separado** de la solución. Esta página es la referencia rápida de «qué clase va en qué capa» y cómo se cablean entre sí.
+
+## Regla de dependencias
+
+```
+GUI ──► BLL ──► MPP ──► DAL
+ │       │       │
+ └───────┴───────┴──────► BE   (todos referencian BE; BE no referencia a nadie)
+```
+
+- Las dependencias apuntan **siempre hacia abajo**.
+- `BLL` **nunca** referencia `DAL` directamente (lo usa por intermedio de MPP).
+- `BE` es la raíz: entidades, DTOs y recursos `.resx`.
+
+## BE — Business Entities
+
+Entidades puras de dominio, sin lógica de persistencia.
+
+| Clase | Rol |
+|-------|-----|
+| `UserBE` | Cuenta de usuario: credenciales, `IsActive` (baja lógica), `IsBlocked` (bloqueo por 3 intentos), reintentos, idioma, tema, rol. Expone `GetDvhValues()` para el DVH. |
+| `RoleBE` / `PermissionBE` | Rol con permisos; `RoleBE.ToComposite(...)` construye el árbol. |
+| `RoleComponentBE` / `RoleCompositeBE` / `PermissionLeafBE` | Jerarquía **Composite** de permisos. |
+| `LoginResultBE` | DTO del login: `Success`, `Message`, `ErrorCode`, `User`. |
+| `ActivityLogBE` | Registro del historial: usuario, acción, formulario, detalle y fecha/hora. |
+| `IActivityLogEntryBE` / `ActivityLogEntryBE` | DTOs del componente/concreto del **Decorator** de actividad. |
+| `StudentPerformanceBE` / `GradeReportLineBE` / `AttendanceReportLineBE` / `ReportStatisticsBE` | DTOs de filas de grilla y estadísticas de los reportes. |
+| `ClassroomBE`, `CourseBE`, `EnrollmentBE`, `AttendanceBE`, `StudentBE`, `TicketBE`, `EvaluationBE`, `GradeBE`… | Entidades académicas. |
+| `IntegrityViolationBE` | DTO de fila alterada para la auditoría DVH. |
+| `BE/Properties/Resources.resx` (+ `.en`, `.pt-BR`) | **478 claves** de texto localizado (ver [i18n](../6-ui-transversal/internacionalizacion.mdx)). |
+
+## DAL — Data Access Layer
+
+| Clase | Rol |
+|-------|-----|
+| `AccessDAL` | Único punto de acceso a SQL Server: `Read` (DataTable), `ReadScalar` (int), `Save` (ExecuteNonQuery), `TestConnection`. Siempre con **parámetros** y `using`. |
+| `ConnectionConfigDAL` | Leer/construir/probar/**guardar** la cadena `cadenaConexion` en el `.dll.config`. |
+| `SqlScriptRunner` | Crear la base si falta y ejecutar scripts `.sql` por lotes `GO` (excluye `02_`). |
+
+```csharp
+// AccessDAL — el punto final de toda escritura (DAL/AccessDAL.cs:84)
+public bool Save(string query, SqlParameter[] parameters)
+{
+    using (var connection = new SqlConnection(_connectionString))
+    using (var command = new SqlCommand(query, connection))
+    {
+        command.CommandType = CommandType.Text;
+        if (parameters != null)
+            command.Parameters.AddRange(parameters);
+
+        connection.Open();
+        return command.ExecuteNonQuery() > 0;
+    }
+}
+```
+
+## MPP — Mapper
+
+Un mapper por entidad, **siempre con interfaz** (para inyectar mocks en tests):
+
+| Interfaz / clase | Mapea |
+|------------------|-------|
+| `IUserMPP` / `UserMPP` | `users`: CRUD, login (reintentos/bloqueo/último acceso), `UpdateDvh`. |
+| `IRoleMPP` / `RoleMPP` | `roles`, `permissions`, jerarquía padre-hijo. |
+| `IActivityMPP` / `ActivityMPP` | `activity_logs`: insert + consulta paginada (`OFFSET/FETCH`). |
+| `IClassroomMPP`, `ICourseMPP`, `IEnrollmentMPP`, `IAttendanceMPP`, `IEvaluationMPP`, `IStudentMPP`, `ITicketMPP`, `IReportMPP`, `IBackupMPP` | Entidades académicas. |
+
+**Convención clave**: los MPP **no calculan el DVH**. Escriben, releen la fila (`WriteAndReload` con `SCOPE_IDENTITY()`) y exponen `UpdateDvh(id, dvh)` para que BLL persista el hash que calculó. Ver [Integridad DVH](../5-datos/integridad-dvh.mdx).
+
+## BLL — Business Logic Layer
+
+| Grupo | Clases |
+|-------|--------|
+| **Servicios** | `AuthBLL`, `UserBLL`, `RoleBLL`, `PermissionBLL`, `ActivityBLL`, `ClassroomBLL`, `CourseBLL`, `EnrollmentBLL`, `AttendanceBLL`, `EvaluationBLL`, `StudentBLL`, `TicketBLL`, `IntegrityBLL`… |
+| **Helpers** | `ServiceLocatorBLL` (singleton), `SessionManagerBLL` (multiton), `CultureHelperBLL`, `AppPreferencesBLL`, `EncryptionBLL`, `PasswordHasherBLL` + estrategias, `DVHHelperBLL`, `ErrorCodesBLL`, `IntegrityStateBLL`. |
+| **Decorator** | `ActivityLoggingDecoratorBLL`. |
+
+Inyección típica por constructor:
+
+```csharp
+public UserBLL() : this(ServiceLocatorBLL.GetUserMPP()) { }
+
+public UserBLL(IUserMPP userMPP)
+{
+    _userMPP = userMPP;   // abstracción: en tests se pasa un mock de Moq
+}
+```
+
+## GUI
+
+- Formularios WinForms; el punto de entrada es `Program.cs`.
+- Los servicios se obtienen de `ServiceLocatorBLL` (no se instancian MPP a mano).
+- Cada form tiene `ApplyResources()` (i18n) y aplica tema con `ThemeHelper`.
+- `MainForm` es MDI y **oculta/muestra menús** según `session.HasPermission(...)` (árbol Composite).
+
+## Checklist: agregar una entidad nueva
+
+1. **BE**: crear `XxxBE` (con `GetDvhValues()` si va a llevar DVH).
+2. **DAL**: nada nuevo (usar `AccessDAL`).
+3. **MPP**: crear `IXxxMPP` + `XxxMPP` (SQL parametrizado, `WriteAndReload` si aplica).
+4. **BLL**: crear `XxxBLL` con validaciones, códigos de error (`ErrorCodesBLL`) y, si aplica, regeneración de DVH.
+5. **ServiceLocator**: agregar `GetXxxMPP()` lazy + `CreateXxxBLL()`.
+6. **GUI**: formularios; registrar accesos al historial con `ActivityBLL.LogFormAccess`.
+7. **BE/Resources**: agregar claves de texto en los 3 `.resx` (es, en, pt-BR).
+8. **Tests**: `XxxBLLTests` (mocks) y, si corresponde, `XxxMPP` de integración.
+
+## Relacionado
+
+- [Patrones de diseño](./patrones.mdx)
+- [SOLID](./solid.mdx)
+- [Guardar datos](../5-datos/guardar-datos.mdx)

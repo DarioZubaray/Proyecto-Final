@@ -1,0 +1,142 @@
+---
+title: Scripts SQL y SqlScriptRunner
+---
+
+# Scripts SQL y `SqlScriptRunner`
+
+La base no se migra con un tool de EF ni con un ORM: se crean con **scripts SQL idempotentes** que la aplicación ejecuta sola cuando hace falta. El motor de ejecución es `DAL/SqlScriptRunner.cs`.
+
+## Los scripts (`src/sql/`)
+
+| Script | Rol | ¿Quién lo corre? |
+|--------|-----|-------------------|
+| `01_v1.5.0_CreateTables.sql` | Esquema completo (16 tablas, columnas `dvh`, `users.is_blocked`) + datos core (roles, matriz de 19 permisos, usuario `admin`, registro `1.5.0` en `schema_versions`). | **La app sola** al arrancar (si la base está vacía o desactualizada) y la CLI `--bootstrap`. |
+| `02_v1.5.0_SeedDemoData.sql` | Datos demo: usuarios de prueba, alumnos, aulas, cursos, asistencia, evaluaciones y notas (con backfill del DVH). | **A mano** (SSMS/`sqlcmd`) cuando se quieren datos de prueba. |
+
+:::important
+`SqlScriptRunner.RunDirectory` **omite todo archivo que empiece con `02_`**. El instalador tampoco lo distribuye. El seed es 100 % opt-in.
+:::
+
+## Qué hace `SqlScriptRunner`
+
+```mermaid
+flowchart TB
+    A[RunDirectory sqlDir] --> B[¿Existe el directorio?]
+    B -->|No| X1[DirectoryNotFoundException]
+    B -->|Sí| C[EnsureDatabase:<br/>conecta a master y crea la base si falta]
+    C --> D[Ordena los .sql alfabéticamente]
+    D --> E{¿Empieza con 02_?}
+    E -->|Sí| F[Lo salta]
+    E -->|No| G[RunFile: lee UTF-8,<br/>parte en lotes GO,<br/>ejecuta cada lote - timeout 300 s]
+    G --> H{¿Falló?}
+    H -->|No| I[log OK: archivo + nº de lotes]
+    H -->|Sí| X2[log FAIL + relanza la excepción]
+    F --> J[Siguiente archivo]
+    I --> J
+    J --> E
+    J -->|fin| K[Devuelve nº de scripts aplicados]
+```
+
+### Fragmentos clave
+
+**Crear la base si no existe** (`EnsureDatabase`, líneas 79–105): conecta a `master` y ejecuta `IF DB_ID(@db) IS NULL EXEC('CREATE DATABASE ' + QUOTENAME(@db))` con `CommandTimeout = 300`.
+
+**Partir en lotes** (`SplitBatches`, líneas 35–65): divide el script por líneas `GO` (case-insensitive) y **omite líneas `USE ...`** — el script `01` trae `USE DarioZubaray_TF;` adentro, y se ignora para que la ejecución use la BD de la cadena de conexión.
+
+**Recorrer el directorio** (`RunDirectory`, líneas 137–182):
+
+```csharp
+public int RunDirectory(string sqlDir, Action<string> log = null)
+{
+    if (string.IsNullOrWhiteSpace(sqlDir) || !Directory.Exists(sqlDir))
+        throw new DirectoryNotFoundException("Directorio SQL inexistente: " + sqlDir);
+
+    EnsureDatabase();                       // crea la base si falta
+    log?.Invoke("base verificada");
+
+    string[] files = Directory.GetFiles(sqlDir, "*.sql");
+    Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+    int applied = 0;
+
+    foreach (string file in files)
+    {
+        string name = Path.GetFileName(file);
+        if (name.StartsWith("02_", StringComparison.OrdinalIgnoreCase))
+            continue;                       // EXCLUYE el seed demo
+
+        try
+        {
+            int batches = RunFile(file);
+            applied++;
+            log?.Invoke($"OK {name} ({batches} lotes)");
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke($"FAIL {name} - {ex.Message}");
+            throw;
+        }
+    }
+
+    if (applied == 0) throw new InvalidOperationException("Sin scripts en " + sqlDir);
+    return applied;
+}
+```
+
+## Idempotencia: la clave de todo
+
+El `01` **puede correrse N veces** sin romper nada. Cada operación lleva su guarda:
+
+```sql
+-- Ejemplos reales de 01_v1.5.0_CreateTables.sql
+IF OBJECT_ID('dbo.roles', 'U') IS NULL
+    CREATE TABLE dbo.roles ( ... );
+
+IF COL_LENGTH('dbo.users', 'is_blocked') IS NULL
+    ALTER TABLE dbo.users ADD is_blocked BIT NOT NULL CONSTRAINT DF_users_is_blocked DEFAULT(0);
+
+IF NOT EXISTS (SELECT 1 FROM dbo.schema_versions WHERE version = '1.5.0')
+    INSERT INTO dbo.schema_versions(version, applied_at) VALUES ('1.5.0', SYSUTCDATETIME());
+```
+
+Esto habilita dos comportamientos:
+
+1. **Primer arranque** con base vacía → instala todo.
+2. **Base de versión anterior** → `IsSchemaOutdated()` detecta columnas faltantes y re-corré el `01`, que agrega columnas y recalcula hashes sin tocar lo existente.
+
+Hasta la v1.4.0 había scripts incrementales `03`–`07` (migraciones y rollbacks); se eliminaron porque el `01` ya alcanza el estado final de forma idempotente.
+
+## Cómo llegan los scripts a la app
+
+El proyecto `GUI.csproj` los empaqueta en el output:
+
+```xml
+<ItemGroup>
+  <None Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)"
+        CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
+```
+
+Quedan en `<directorio de la app>\sql\`, que es justo lo que lee `ProbeDatabase` (`Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sql")`) y la CLI `--bootstrap`.
+
+## Verificación manual
+
+```powershell
+# Correr el 01 a mano contra la base (ejemplo con sqlcmd)
+sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -i src\sql\01_v1.5.0_CreateTables.sql
+
+# O dejar que la app lo haga: borrar la base y arrancar la app
+sqlcmd -S localhost\SQLEXPRESS -Q "DROP DATABASE DarioZubaray_TF"
+dotnet run --project src\TrabajoFinal-DarioZubaray\GUI\GUI.csproj
+```
+
+Para datos demo:
+
+```powershell
+sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -i src\sql\02_v1.5.0_SeedDemoData.sql
+```
+
+## Relacionado
+
+- [Flujo de arranque](./flujo-de-arranque.mdx) — dónde se dispara la auto-instalación.
+- [CLI de mantenimiento](../2-instalacion/cli-mantenimiento.mdx) — `--bootstrap` y su log.
+- [Esquema](../5-datos/esquema.mdx) — las 16 tablas y el modelo ER.

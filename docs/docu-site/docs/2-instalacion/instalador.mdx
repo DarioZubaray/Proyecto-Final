@@ -1,0 +1,80 @@
+---
+title: Instalador (offline / online)
+---
+
+# Instalador (offline / online)
+
+El repositorio incluye un instalador de escritorio hecho con **Inno Setup 6** (script único: `installer/setup.iss`) que **no requiere elevación de privilegios** (instala por usuario).
+
+## Los dos modos
+
+| Instalador | Ubicación | Modo | Requisito en la máquina |
+|------------|-----------|------|-------------------------|
+| `Setup-TrabajoFinal-offline.exe` | `installer/Output/` | **self-contained** (recomendado) | Ninguno: incluye el runtime .NET 10. |
+| `Setup-TrabajoFinal-online.exe` | `installer/Output/` | framework-dependent | Internet la primera vez: descarga e instala *.NET 10 Desktop Runtime*. |
+
+Se compilan desde `installer/build.ps1`, que hace `dotnet publish` (por modo) y luego invoca `ISCC.exe /DMode=<offline|online>`.
+
+## Qué hace el asistente
+
+```mermaid
+flowchart LR
+    A[Página 1:<br/>Autenticación Windows / SQL Server] --> B[Página 2:<br/>Servidor y base de datos]
+    B --> C{¿Auth SQL Server?}
+    C -->|Sí| D[Página 3:<br/>Usuario y contraseña SQL]
+    C -->|No| E[Copia de archivos]
+    D --> E
+    E --> F[Escribe<br/>TrabajoFinal-DarioZubaray.dll.config]
+    F --> G[Fin: ofrece lanzar la app]
+```
+
+1. **Autenticación**: elegís Windows (Integrated Security) o SQL Server (con credenciales).
+2. **Conexión**: servidor (por defecto `localhost\SQLEXPRESS`) y base (por defecto `DarioZubaray_TF`).
+3. **Credenciales SQL**: solo si elegiste autenticación SQL Server.
+4. **Copia de archivos** a `{localappdata}\Programs\TrabajoFinal-DarioZubaray` (sin UAC).
+5. **Escribe la cadena de conexión** en `{app}\TrabajoFinal-DarioZubaray.dll.config` (mismo archivo que lee la app en runtime).
+6. Ofrece **lanzar la aplicación**.
+
+## Qué copia y qué no
+
+- Copia el publish de la app (`publish\offline\*` o `publish\online\*`) **excluyendo** `sql\*`.
+- Luego agrega **solo** `src\sql\01_*.sql` a `{app}\sql`. El seed `02_` **nunca se distribuye** (es opcional y se corre a mano).
+- Los scripts quedan listos para la **auto-instalación en el primer arranque** (ver [Flujo de arranque](../3-arranque-y-bootstrap/flujo-de-arranque.mdx)).
+
+:::important
+**El instalador NO ejecuta `--bootstrap` ni `--test-connection`.** La primera corrida de la app es la que verifica la conexión, crea la base si falta y corre el script `01`. La CLI es solo para mantenimiento (ver [CLI de mantenimiento](./cli-mantenimiento.mdx)).
+:::
+
+## Modo online: instalación del runtime
+
+Si el equipo no tiene .NET 10 Desktop Runtime, el instalador online:
+
+1. Descarga `dotnet-install.ps1` de `dot.net/v1/`.
+2. Instala el runtime en `%LocalAppData%\Microsoft\dotnet`.
+3. Fija `DOTNET_ROOT` en `HKCU\Environment`.
+
+## Errores de instalación
+
+Si falla el post-instalación (p. ej. escribir el config), el instalador guarda el detalle en:
+
+```
+%LocalAppData%\TrabajoFinal-instalacion.log
+```
+
+y lo indica en pantalla. El log interno de Inno (`Log(...)`) también queda disponible para debugging del propio instalador.
+
+## Después de instalar
+
+1. La app arranca y muestra el **splash** mientras verifica la conexión.
+2. Si la base no tiene usuarios → formulario de **registro** (CU-03); crea la cuenta admin.
+3. Si ya hay usuarios → **login**. Por defecto: `admin` / `admin`.
+
+Para reinstalar o cambiar de modo (offline ↔ online), el instalador limpia `{app}` por completo (`[InstallDelete]`/`[UninstallDelete]`), evitando restos de la versión anterior.
+
+## Verificación
+
+```powershell
+# Después de instalar, verificar que la app responde la conexión:
+& "$env:LOCALAPPDATA\Programs\TrabajoFinal-DarioZubaray\TrabajoFinal-DarioZubaray.exe" --test-connection
+echo $LASTEXITCODE   # 0 = OK, 2 = sin conexión
+```

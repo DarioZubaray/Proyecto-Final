@@ -1,0 +1,93 @@
+---
+title: Principios SOLID
+---
+
+# Principios SOLID
+
+El proyecto aplica SOLID en gran medida de la mano de los patrones ya vistos. Esta página es la versión «para la defensa»: qué evidencia hay de cada principio **y** dónde reconocemos limitaciones (la honestidad acá suma).
+
+## S — Single Responsibility
+
+Cada tipo tiene **un único motivo de cambio**:
+
+- **Capas** con responsabilidad única: BE (entidades), DAL (acceso), MPP (mapeo), BLL (negocio), GUI (presentación).
+- En BLL, una clase por responsabilidad: `AuthBLL` (autenticación), `UserBLL` (usuarios), `PermissionBLL` (árbol de permisos), `ActivityBLL` (historial). Helpers como `CultureHelperBLL`, `SessionManagerBLL`, `ErrorCodesBLL` hacen una sola cosa.
+- `ServiceLocatorBLL` tiene la **única** responsabilidad de crear/proveer dependencias.
+- En GUI, cada formulario cumple un rol (login, ABM usuarios, preferencias, auditoría…).
+
+## O — Open/Closed
+
+Abierto a la extensión, cerrado a la modificación:
+
+- **Composite**: se pueden sumar tipos de componente de rol sin tocar `RoleComponentBE` ni el recorrido.
+- **Decorator**: la responsabilidad de «guardar en el historial» vive en `ActivityLoggingDecoratorBLL`, **sin modificar** la actividad base.
+- **Strategy**: un tercer algoritmo (p. ej. Argon2) es una clase nueva `IPasswordStrategyBLL`; ni `PasswordHasherBLL` ni sus consumidores cambian.
+- **Interfaces** (`IUserBLL`, `IUserMPP`…): se puede cambiar la implementación concreta sin alterar a quien las usa.
+
+## L — Liskov Substitution
+
+Los subtipos son intercambiables por su base:
+
+- `RoleCompositeBE` y `PermissionLeafBE` se usan indistintamente como `RoleComponentBE`; el árbol los recorre de forma uniforme.
+- Las implementaciones concretas (`UserMPP`, `RoleBLL`) se **sustituyen por mocks** (Moq) en los tests sin que cambie el comportamiento de sus consumidores.
+
+## I — Interface Segregation
+
+Interfaces **chicas y específicas**; ningún cliente depende de métodos que no usa:
+
+- `IAuthBLL` expone solo `Login`/`Logout`; `IActivityBLL` solo el historial; `IUserBLL` solo usuarios.
+- En MPP, **una interfaz por entidad** (`IUserMPP`, `IRoleMPP`, `IActivityMPP`…) en lugar de una interfaz «gorila» de persistencia total.
+
+## D — Dependency Inversion
+
+Las capas altas dependen de **abstracciones**:
+
+- BLL consume `IUserMPP`, `IRoleMPP`, `IActivityMPP`; GUI consume interfaces de BLL.
+- **Inyección por constructor**: `AuthBLL(IUserMPP)`, `UserBLL(IUserMPP)`, `ActivityBLL(IActivityMPP)` — habilita mocks y desacopla la creación (que queda en `ServiceLocatorBLL`).
+- `PasswordHasherBLL` depende de `IPasswordStrategyBLL`.
+- El dominio (BE) no depende de nada.
+
+```mermaid
+flowchart LR
+    subgraph Altas["Capas altas"]
+        GUI
+        BLL
+    end
+    subgraph Abstracciones
+        IUserMPP["IUserMPP"]
+        IRoleMPP["IRoleMPP"]
+        IStrategy["IPasswordStrategyBLL"]
+    end
+    subgraph Bajas["Implementaciones"]
+        UserMPP
+        RoleMPP
+        BCrypt
+    end
+    GUI --> BLL
+    BLL --> IUserMPP
+    BLL --> IStrategy
+    UserMPP -.implementa.-> IUserMPP
+    RoleMPP -.implementa.-> IRoleMPP
+    BCrypt -.implementa.-> IStrategy
+```
+
+## Limitaciones y puntos de mejora
+
+Para no sobrevender el cumplimiento, estas son las decisiones con margen de mejora (pregunta probable en la defensa: *«¿qué mejorarías?»*):
+
+| Limitación | Por qué | Mejoraría hacia |
+|------------|---------|-----------------|
+| `ServiceLocatorBLL` es un Service Locator **estático** | Aunque los constructores reciben abstracciones (buen DIP), el *cableado* queda oculto y es difícil de sustituir en tests sin el patrón | Contenedor de DI (p. ej. `Microsoft.Extensions.DependencyInjection`) o construcción explícita en composition root |
+| `PermissionBLL` se expone **concreto** | A diferencia del resto de servicios, `CreatePermissionBLL()` devuelve la clase, no una interfaz — inconsistencia menor con DIP | Agregar `IPermissionBLL` |
+| MPP depende de la clase concreta `AccessDAL` | No hay abstracción debajo de DAL | Interfaz `IAccessDAL` (o que DAL exponga `IDbSession`) |
+| `EnrollmentBLL` recibe `ICourseBLL` por constructor (buen DIP), pero `ServiceLocatorBLL` lo crea internamente | Complica el testing aislado | Recibirlo desde afuera (inyección completa) |
+
+:::tip
+En la defensa, reconocer estas limitaciones **con la mejora propuesta** demuestra criterio técnico mucho más que afirmar «todo es perfecto».
+:::
+
+## Relacionado
+
+- [Patrones de diseño](./patrones.mdx)
+- [Capas](./capas.mdx)
+- [FAQ de defensa](../faq-defensa.mdx)

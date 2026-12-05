@@ -1,0 +1,97 @@
+---
+title: Ejecutar desde fuente
+---
+
+# Ejecutar desde fuente
+
+Esta es la ruta de un desarrollador del equipo: clonar, configurar la conexión, compilar y correr.
+
+## 1. Estructura del repositorio
+
+```
+repositorio/
+├── src/
+│   ├── TrabajoFinal-DarioZubaray/   ← solución .NET (GUI, BLL, DAL, MPP, BE + tests)
+│   └── sql/                         ← scripts 01 (esquema) y 02 (seed demo)
+├── installer/                       ← Inno Setup + build.ps1
+├── docs/                            ← material del TP (mermaid, md, drawio) + docu-site
+└── README.md
+```
+
+## 2. Configurar la cadena de conexión
+
+La cadena vive en `src/TrabajoFinal-DarioZubaray/GUI/App.config`:
+
+```xml
+<?xml version="1.0" encoding="utf-8" ?>
+<configuration>
+  <connectionStrings>
+    <add name="cadenaConexion"
+         connectionString="Server=localhost\SQLEXPRESS;Database=DarioZubaray_TF;Integrated Security=True;Encrypt=False;" />
+  </connectionStrings>
+</configuration>
+```
+
+- **Nombre**: `cadenaConexion` (lo leen `AccessDAL`, `SqlScriptRunner` y `ConnectionConfigDAL`).
+- **Defaults**: servidor `localhost\SQLEXPRESS`, base `DarioZubaray_TF`, seguridad integrada.
+- En runtime/publicación el archivo se llama `TrabajoFinal-DarioZubaray.dll.config` (mismo contenido).
+
+:::tip
+Si tu instancia es otra (p. ej. `localhost` con autenticación mixta), editá `App.config` **o** dejá que la propia app te lo configure en el primer arranque con `DB-001` (ver [Conexión a BD](../5-datos/conexion-bd.mdx)).
+:::
+
+## 3. Base de datos
+
+Tres opciones (cualquiera sirve):
+
+1. **Dejar que la app la cree sola**: si la base está vacía o no existe, el arranque ejecuta `01_v1.5.0_CreateTables.sql` automáticamente (ver [Scripts SQL](../3-arranque-y-bootstrap/scripts-sql.mdx)).
+2. **CLI**: `TrabajoFinal-DarioZubaray.exe --bootstrap` (crea la base y corre los scripts del directorio `sql`).
+3. **A mano**: correr `01_...sql` (y opcionalmente `02_...sql` para datos demo) con SSMS o `sqlcmd`.
+
+## 4. Compilar y correr
+
+```powershell
+cd src\TrabajoFinal-DarioZubaray
+
+dotnet build TrabajoFinal-DarioZubaray.sln -c Debug
+dotnet run --project GUI\GUI.csproj
+```
+
+Flujo verificado:
+
+1. Aparece el **splash** (`SplashForm`) y en segundo plano se verifica la conexión.
+2. Si la base no tiene usuarios → `RegisterForm` (creá la cuenta admin).
+3. Si ya hay usuarios → `LoginForm` (`admin`/`admin` en una base recién instalada con el seed).
+
+## 5. Tests
+
+```powershell
+dotnet test TrabajoFinal-DarioZubaray.sln
+```
+
+- `BLL.Tests`: corren **sin base** (mocks de MPP con Moq).
+- `MPP.Tests`: son de **integración** y necesitan SQL Server local (ver [Pruebas](../pruebas.mdx)).
+
+## 6. Diagrama del flujo del desarrollador
+
+```mermaid
+flowchart LR
+    A[Clonar repo] --> B[Revisar App.config]
+    B --> C[dotnet build]
+    C --> D[dotnet run --project GUI]
+    D --> E{¿Base con usuarios?}
+    E -->|No| F[RegisterForm: crear admin]
+    E -->|Sí| G[LoginForm]
+    F --> H[MainForm]
+    G --> H
+    H --> I[dotnet test]
+```
+
+## Problemas frecuentes
+
+| Síntoma | Causa probable | Solución |
+|---------|----------------|----------|
+| `DB-001` al arrancar | SQL Server caído / instancia mal escrita | Ajustar `App.config` o usar el `ConnectionConfigForm` que ofrece la app |
+| `dotnet run` no encuentra el SDK | SDK 10 ausente | Instalar .NET SDK 10 (ver [Requisitos](../1-empezar/requisitos.mdx)) |
+| No abre el diseñador WinForms | Falta workload en VS | Instalar *desarrollo de escritorio .NET* en VS Installer |
+| `MPP.Tests` en rojo | Sin SQL Server local | Levantar la instancia o saltar esos tests en CI |

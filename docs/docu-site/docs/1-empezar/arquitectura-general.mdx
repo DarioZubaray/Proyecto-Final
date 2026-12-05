@@ -1,0 +1,107 @@
+---
+title: Arquitectura general
+---
+
+# Arquitectura general
+
+El proyecto es una aplicación de escritorio **WinForms sobre .NET 10** organizada como **arquitectura en capas clásica**: cada capa es un proyecto separado de la solución y las dependencias van siempre «hacia abajo» (una capa conoce a las que están debajo, nunca al revés).
+
+## Las cinco capas
+
+```
+┌───────────────────────────────────────────────┐
+│  GUI  (Interfaz gráfica - WinForms)           │  -> BE, BLL
+├───────────────────────────────────────────────┤
+│  BLL  (Lógica de negocio y servicios)         │  -> BE, MPP, DAL(indirecto)
+├───────────────────────────────────────────────┤
+│  MPP  (Mapeador)                              │  -> BE, DAL
+├───────────────────────────────────────────────┤
+│  DAL  (Acceso a datos - SQL Server)           │
+├───────────────────────────────────────────────┤
+│  BE   (Entidades de negocio)                  │  (no depende de nada)
+└───────────────────────────────────────────────┘
+```
+
+| Proyecto | Responsabilidad | Ejemplo de clase |
+|----------|-----------------|------------------|
+| **BE** (*Business Entities*) | Entidades del dominio, DTOs y el Composite de roles. No depende de nada. | `UserBE`, `RoleCompositeBE`, `LoginResultBE` |
+| **DAL** (*Data Access Layer*) | Acceso a datos de bajo nivel contra SQL Server con parámetros. | `AccessDAL` (`Read`, `ReadScalar`, `Save`) |
+| **MPP** (*Mapper*) | Transforma `DataTable`/`DataRow` en entidades BE y viceversa; persiste. | `UserMPP`, `CourseMPP`, `ActivityMPP` |
+| **BLL** (*Business Logic Layer*) | Reglas de negocio, servicios, helpers y localizador de servicios. | `AuthBLL`, `UserBLL`, `SessionManagerBLL` |
+| **GUI** | Formularios WinForms. Punto de entrada: `Program.cs`. | `LoginForm`, `MainForm`, `PreferencesForm` |
+
+Además hay dos proyectos de prueba: **BLL.Tests** (con mocks, sin base) y **MPP.Tests** (integración contra SQL Server).
+
+## Dependencias entre proyectos
+
+```mermaid
+flowchart TB
+    GUI["GUI (WinForms)"] --> BLL["BLL (lógica de negocio)"]
+    GUI --> BE["BE (entidades)"]
+    BLL --> MPP["MPP (mapeo)"]
+    BLL --> BE
+    MPP --> DAL["DAL (SQL Server)"]
+    MPP --> BE
+    DAL --> SQL[("SQL Server")]
+    Tests["BLL.Tests / MPP.Tests"] -.-> BLL
+    Tests -.-> MPP
+```
+
+:::note
+`BLL` **no** referencia `DAL` directamente: lo usa de forma indirecta a través de los MPP. `DAL` queda abajo de todo y no conoce a nadie por encima.
+:::
+
+## Qué vive en cada capa (resumen)
+
+- **GUI** → formularios; consumen servicios de BLL vía `ServiceLocatorBLL`; aplican idioma (`ApplyResources()`) y tema (`ThemeHelper`).
+- **BLL** → servicios (`AuthBLL`, `UserBLL`, `CourseBLL`…), helpers (`CultureHelperBLL`, `SessionManagerBLL`, `AppPreferencesBLL`, `DVHHelperBLL`, `ErrorCodesBLL`) y `ServiceLocatorBLL` (singleton).
+- **MPP** → un mapper por entidad, con interfaz (`IUserMPP`…) para poder inyectar mocks.
+- **DAL** → `AccessDAL` (consulta/escalar/escritura), `ConnectionConfigDAL` (cadena de conexión), `SqlScriptRunner` (ejecución de scripts).
+- **BE** → entidades + recursos de texto (`.resx` con las 478 claves i18n).
+
+## Los cuatro patrones de diseño
+
+| Patrón | Dónde | Qué resuelve |
+|--------|-------|--------------|
+| **Composite** | `RoleComponentBE` / `RoleCompositeBE` / `PermissionLeafBE` | Modelar permisos como árbol: un rol compuesto y un permiso simple se consultan igual (`HasPermission`). |
+| **Singleton** | `ServiceLocatorBLL` | Una única instancia por servicio de persistencia en toda la vida de la app. |
+| **Multiton** | `SessionManagerBLL` | Una sesión por `userId` (constructor privado + diccionario estático). |
+| **Decorator** | `ActivityLoggingDecoratorBLL` | Envolver una actividad y, al ejecutarla, guardar el registro en el historial sin tocar la actividad base. |
+| **Strategy** | `PasswordHasherBLL` + `IPasswordStrategyBLL` | Intercambiar algoritmos de hash (BCrypt actual, SHA-256 legacy) sin tocar a los consumidores. |
+
+El detalle de cada uno está en [Patrones de diseño](../4-arquitectura/patrones.mdx) y su justificación SOLID en [SOLID](../4-arquitectura/solid.mdx).
+
+## Recorrido típico de una operación
+
+Cuando el usuario guarda algo (p. ej. un usuario), la llamada atraviesa las capas:
+
+```mermaid
+sequenceDiagram
+    participant GUI as GUI (UserForm)
+    participant BLL as BLL (UserBLL)
+    participant MPP as MPP (UserMPP)
+    participant DAL as DAL (AccessDAL)
+    participant DB as SQL Server
+
+    GUI->>BLL: Save(userBE)
+    Note over BLL: validaciones (protege admin, etc.)
+    BLL->>MPP: Save(userBE)
+    MPP->>DAL: Save(SQL parametrizado)
+    DAL->>DB: ExecuteNonQuery()
+    DB-->>DAL: filas afectadas
+    DAL-->>MPP: true
+    MPP-->>BLL: true
+    Note over BLL: DVHHelperBLL.Regenerate()<br/>relee la fila y guarda el hash
+    BLL-->>GUI: true
+```
+
+Este flujo completo, con código real, está en [Guardar datos](../5-datos/guardar-datos.mdx).
+
+## Dónde mirar primero
+
+| Quiero... | Ir a |
+|-----------|------|
+| Correr el proyecto | [Desde fuente](../2-instalacion/desde-fuente.mdx) |
+| Entender por qué arranca así | [Flujo de arranque](../3-arranque-y-bootstrap/flujo-de-arranque.mdx) |
+| Agregar una entidad nueva | [Capas](../4-arquitectura/capas.mdx) + [Guardar datos](../5-datos/guardar-datos.mdx) |
+| Entender los permisos de menú | [Patrones → Composite](../4-arquitectura/patrones.mdx#composite--jerarquía-de-roles-y-permisos) |
