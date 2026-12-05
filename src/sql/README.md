@@ -92,7 +92,7 @@ Se regeneran en cada alta/modificación de evaluación y notas (`EvaluationBLL.S
 | Profesor | `FORM_ASISTENCIA_MGMT`, `FORM_EVAL_MGMT`, `FORM_TICKET_CREATE` + los 5 base (8) |
 | Director | `FORM_REPORTS`, `FORM_REPORT_DETAIL` + los 5 base (7) |
 
-Los 5 permisos base (menú Archivo y Ayuda, `is_system = 0`, otorgados a **todos** los roles): `FORM_PREFERENCES`, `FORM_CHANGE_PASS`, `FORM_ACTIVITY_HISTORY`, `FORM_LOGOUT`, `FORM_ABOUT`.
+Los 5 permisos base (menú Archivo y Ayuda, `is_system = 1`, aplicados **siempre a todos los roles**): `FORM_PREFERENCES`, `FORM_CHANGE_PASS`, `FORM_ACTIVITY_HISTORY`, `FORM_LOGOUT`, `FORM_ABOUT`.
 
 ## Usuarios de prueba (seed de `02`)
 

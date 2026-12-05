@@ -323,10 +323,10 @@ SET IDENTITY_INSERT [dbo].[roles] OFF;
 INSERT INTO [dbo].[permissions] (name, label, description, is_system)
 SELECT v.name, v.label, v.description, v.is_system
 FROM (VALUES
-	('FORM_PREFERENCES',      'Preferencias',            'Formulario de idioma/tema',                                   0),
-	('FORM_CHANGE_PASS',      'Cambiar Contraseña',      'Formulario de cambio de contraseña',                          0),
-	('FORM_ACTIVITY_HISTORY', 'Historial de Actividad',  'Bitacora de actividad del usuario',                           0),
-	('FORM_LOGOUT',           'Cerrar Sesion',           'Cierre de sesion desde el menu principal',                    0),
+	('FORM_PREFERENCES',      'Preferencias',            'Formulario de idioma/tema',                                   1),
+	('FORM_CHANGE_PASS',      'Cambiar Contraseña',      'Formulario de cambio de contraseña',                          1),
+	('FORM_ACTIVITY_HISTORY', 'Historial de Actividad',  'Bitacora de actividad del usuario',                           1),
+	('FORM_LOGOUT',           'Cerrar Sesion',           'Cierre de sesion desde el menu principal',                    1),
 
 	('FORM_USER_MGMT',        'ABM Usuarios',            'Formulario de gestion de usuarios',                           0),
 	('FORM_ROLE_MGMT',        'ABM Roles',               'Formulario de gestion de roles',                              0),
@@ -346,11 +346,16 @@ FROM (VALUES
 	('FORM_REPORTS',          'Reportes',                'Formulario de reportes',                                      0),
 	('FORM_REPORT_DETAIL',    'Informes Personalizados', 'Generacion y exportacion de informes academicos por curso',   0),
 
-	('FORM_ABOUT',            'Acerca de',               'Ventana acerca de la aplicacion',                             0)
+	('FORM_ABOUT',            'Acerca de',               'Ventana acerca de la aplicacion',                             1)
 ) AS v(name, label, description, is_system)
 WHERE NOT EXISTS (
 	SELECT 1 FROM [dbo].[permissions] p WHERE p.[name] = v.name
 );
+
+-- Los 5 permisos base son de sistema: se aplican siempre a todo rol
+UPDATE [dbo].[permissions]
+SET [is_system] = 1
+WHERE [name] IN ('FORM_PREFERENCES', 'FORM_CHANGE_PASS', 'FORM_ACTIVITY_HISTORY', 'FORM_LOGOUT', 'FORM_ABOUT');
 
 -- Admin (1): todos los permisos
 INSERT INTO [dbo].[role_permissions] (role_id, permission_id)

@@ -107,7 +107,7 @@ Leyenda: "sin CU" = funcionalidad auxiliar sin caso de uso propio; "-" = sin per
 
 Notas:
 - Un ítem de menú puede tener varios permisos (formularios con caminos alternativos): Tickets y Asistencia son los dos casos.
-- Los 5 permisos base (Preferencias, Cambiar contraseña, Historial de actividad, Cerrar sesión, Acerca de) son `is_system=0` y se otorgan a todos los roles; se verifican con `EnsurePermission` igual que el resto.
+- Los 5 permisos base (Preferencias, Cambiar contraseña, Historial de actividad, Cerrar sesión, Acerca de) son `is_system=1` y se aplican siempre a todos los roles (no se listan en "Disponibles" ni se pueden quitar del ABM de roles); se verifican con `EnsurePermission` igual que el resto.
 - CU-01 Login y CU-03 Register no tienen ítem de menú (se resuelven en el `LoginForm`); Preferencias, Cambiar contraseña, Historial de actividad y Acerca de sí tienen ítem de menú pero no CU.
 - Orden de Administración y shortcuts coinciden con `MainForm.Designer.cs`.
 - La renumeración a 21 CUs atómicos (un flujo básico por CU) dividió los antiguos CU-04, CU-05, CU-10 y CU-15 en Crear/Editar/Eliminar, Crear/Cerrar Ticket y Crear/Restaurar Respaldo.
