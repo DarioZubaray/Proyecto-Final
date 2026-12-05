@@ -1,0 +1,226 @@
+---
+title: Patrones de diseño
+---
+
+# Patrones de diseño
+
+El proyecto usa **cinco** patrones concretos (cuatro "destacados" + el Service Locator como singleton). Esta página explica **dónde está cada uno, qué problema resuelve y cómo se usa**.
+
+```mermaid
+flowchart TB
+    subgraph Composite["Composite — permisos"]
+        RC[RoleComponentBE] --> RC1[RoleCompositeBE]
+        RC --> RC2[PermissionLeafBE]
+    end
+    subgraph Singleton["Singleton / Multiton"]
+        SL[ServiceLocatorBLL<br/>1 instancia global] --> SM[SessionManagerBLL<br/>1 sesión por userId]
+    end
+    subgraph Decorator["Decorator — historial"]
+        IE[IActivityLogEntryBE] --> DE[ActivityLoggingDecoratorBLL]
+        IE --> EN[ActivityLogEntryBE]
+    end
+    subgraph Strategy["Strategy — contraseñas"]
+        IS[IPasswordStrategyBLL] --> BC[BcryptPasswordStrategy]
+        IS --> SH[LegacySha256PasswordStrategy]
+        IS --> PH[PasswordHasherBLL<br/>contexto]
+    end
+```
+
+---
+
+## Composite — jerarquía de roles y permisos
+
+**Problema**: los permisos de un usuario deben consultarse igual sea un rol completo o un permiso suelto, y los roles pueden anidarse (jerarquía padre-hijo).
+
+**Solución**: modelar todo como un **árbol** con una interfaz común.
+
+```
+RoleComponentBE  (entidad genérica abstracta: Name, HasPermission, GetAllPermissions)
+   ├─ RoleCompositeBE  (compuesto: lista de hijos, AddChild/RemoveChild)
+   └─ PermissionLeafBE (hoja: envuelve un PermissionBE concreto)
+```
+
+### Construcción del árbol
+
+1. `SessionManagerBLL.CreateSession(user)` invoca `PermissionBLL.BuildRoleTree(user.RoleId)`.
+2. `RoleMPP.FindById(roleId)` trae el rol con permisos; `GetChildRoleIds` trae roles hijos.
+3. `RoleBE.ToComposite(childRoles)` crea el `RoleCompositeBE` y agrega una hoja por permiso + los hijos recursivamente.
+
+```mermaid
+sequenceDiagram
+    participant L as LoginForm
+    participant S as SessionManagerBLL
+    participant P as PermissionBLL
+    participant M as RoleMPP
+    participant DB as SQL Server
+
+    L->>S: CreateSession(user)
+    S->>P: BuildRoleTree(user.RoleId)
+    P->>M: FindById(roleId)
+    M->>DB: SELECT rol + permisos
+    DB-->>M: filas
+    M-->>P: RoleBE con permisos
+    P->>M: GetChildRoleIds(roleId)
+    M-->>P: roles hijos
+    P-->>S: RoleCompositeBE (árbol)
+    Note over S: la sesión guarda el árbol
+    S-->>L: sesión con HasPermission()
+```
+
+### Uso en runtime
+
+```csharp
+// MainForm: el menú se pinta según los permisos del árbol
+if (_session.HasPermission("FORM_USER_MGMT"))
+    usuariosToolStripMenuItem.Visible = true;
+```
+
+`SessionManagerBLL.HasPermission` delega en el árbol; el árbol recorre hijos de forma uniforme (**Liskov**: compuesto y hoja son intercambiables).
+
+---
+
+## Singleton — `ServiceLocatorBLL`
+
+**Problema**: cada formulario necesita los mismos mappers, y sin control se duplicarían instancias (y estado).
+
+**Solución**: clase **estática** con instancias *lazy* por servicio:
+
+```csharp
+public static class ServiceLocatorBLL
+{
+    private static IUserMPP _userMPP;       // única instancia
+
+    public static IUserMPP GetUserMPP()
+    {
+        if (_userMPP == null) _userMPP = new UserMPP();  // lazy singleton
+        return _userMPP;
+    }
+    // GetRoleMPP(), GetActivityMPP()... y CreateUserBLL(), CreateAuthBLL()...
+}
+```
+
+- La GUI **nunca** hace `new UserMPP()`: pide `ServiceLocatorBLL.GetUserMPP()` / `CreateUserBLL()`.
+- `ServiceLocatorBLL.Reset()` descarta todo lo cacheado — se usa **después de cambiar la cadena de conexión** (ver [Flujo de arranque](../3-arranque-y-bootstrap/flujo-de-arranque.mdx)).
+
+:::note
+Es un *Service Locator* clásico: el cableado queda oculto. Es una de las limitaciones reconocidas en [SOLID](./solid.mdx#limitaciones-y-puntos-de-mejora).
+:::
+
+---
+
+## Multiton — `SessionManagerBLL`
+
+**Problema**: mantener **estado por usuario** (árbol de permisos, idioma, tema) sin un singleton global único ni instancias libres sin control.
+
+**Solución**: **una instancia por clave** (`userId`), constructor privado:
+
+```csharp
+public class SessionManagerBLL
+{
+    private static Dictionary<int, SessionManagerBLL> _instances;  // una por userId
+
+    private SessionManagerBLL(UserBE user, RoleCompositeBE roleTree) { ... }  // ctor privado
+
+    public static SessionManagerBLL GetInstance(int userId) { ... }   // null si no existe
+    public static SessionManagerBLL CreateSession(UserBE user) { ... }
+    public static void RemoveSession(int userId) { ... }
+}
+```
+
+Ciclo de vida:
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinSesión
+    SinSesión --> ConSesión: CreateSession(user)<br/>(LoginForm tras autenticar)
+    ConSesión --> SinSesión: RemoveSession(userId)<br/>(logout / cerrar MainForm)
+    ConSesión --> ConSesión: UpdateLanguage / UpdateTheme<br/>HasPermission
+```
+
+---
+
+## Decorator — Historial de Actividad
+
+**Problema**: registrar en la base cada actividad (login, logout, apertura de formularios) **sin ensuciar** el código que la realiza.
+
+**Solución**: envolver la actividad en un decorador que, *después* de ejecutarla, guarda el registro.
+
+```
+IActivityLogEntryBE   (interfaz: UserId, Action, FormName, Description, Execute())
+   ├─ ActivityLogEntryBE              (componente concreto: Execute() sin efectos)
+   └─ ActivityLoggingDecoratorBLL     (decorador: ejecuta + guarda en BD)
+```
+
+Código real (`BLL/Services/ActivityLoggingDecoratorBLL.cs:29`):
+
+```csharp
+public bool Execute()
+{
+    bool result = _activity.Execute();          // 1) ejecuta la actividad envuelta
+
+    var log = new ActivityLogBE(
+        _activity.UserId,
+        _activity.Action,
+        _activity.FormName,
+        _activity.Description);
+
+    _activityMPP.Save(log);                     // 2) persiste el registro
+
+    return result;
+}
+```
+
+`ActivityBLL` lo usa así:
+
+```csharp
+public void LogLogin(UserBE user) =>
+    new ActivityLoggingDecoratorBLL(
+        new ActivityLogEntryBE(user.Id, "LOGIN", "LoginForm", "..."),
+        _activityMPP).Execute();
+```
+
+**Puntos de registro**: `LoginForm` (login/logout), `RegisterForm` (registro), `MainForm.LogFormAccess` (cada menú que abre un form). `ActivityHistoryForm` consulta paginada y **no** se registra a sí misma.
+
+Detalle completo en [Historial de actividad](../7-logging-y-errores/historial-de-actividad.mdx).
+
+---
+
+## Strategy — hash de contraseñas
+
+**Problema**: conviven dos algoritmos (BCrypt actual y SHA-256 legacy de datos viejos) y elegirlos con `if/else` acoplaba el contexto a cada algoritmo.
+
+**Solución**: estrategias intercambiables detrás de una interfaz:
+
+```
+IPasswordStrategyBLL   (Matches(storedHash), Hash(plain), Verify(plain, stored))
+   ├─ BcryptPasswordStrategyBLL         (algoritmo actual)
+   └─ LegacySha256PasswordStrategyBLL   (64 hex, datos existentes)
+PasswordHasherBLL      (contexto: recorre estrategias y delega en la que Matches)
+```
+
+```mermaid
+flowchart LR
+    C[AuthBLL / UserBLL] --> E[EncryptionBLL<br/>fachada]
+    E --> H[PasswordHasherBLL.Default]
+    H -->|"¿el hash es bcrypt?"| B[BcryptPasswordStrategy]
+    H -->|"¿es 64 hex?"| S[LegacySha256Strategy]
+    H -->|ninguna coincide| B2[Bcrypt por defecto]
+```
+
+**Uso**: `EncryptionBLL.HashPassword/VerifyPassword` delega en `PasswordHasherBLL.Default`; `AuthBLL`, `UserBLL` y `UserForm` no cambiaron su API.
+
+**Extensibilidad (Open/Closed)**: agregar Argon2 = una clase nueva que implemente `IPasswordStrategyBLL` y sumarla a la lista del contexto. Sin tocar consumidores.
+
+---
+
+## Tabla resumen
+
+| Patrón | Participantes | Pregunta de defensa típica |
+|--------|---------------|----------------------------|
+| Composite | `RoleComponentBE`, `RoleCompositeBE`, `PermissionLeafBE` | ¿Cómo se oculta un menú según permisos? |
+| Singleton | `ServiceLocatorBLL` | ¿Por qué una única instancia de los MPP? |
+| Multiton | `SessionManagerBLL` | ¿Cuál es la diferencia con Singleton? |
+| Decorator | `ActivityLogEntryBE` + `ActivityLoggingDecoratorBLL` | ¿Cómo se registra la actividad sin modificar la actividad? |
+| Strategy | `IPasswordStrategyBLL`, `PasswordHasherBLL` | ¿Cómo se migró de SHA-256 a BCrypt sin romper usuarios viejos? |
+
+Más preguntas en el [FAQ de defensa](../faq-defensa.mdx).

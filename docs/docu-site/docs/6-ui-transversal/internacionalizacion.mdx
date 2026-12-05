@@ -1,0 +1,161 @@
+---
+title: Internacionalización (es / en / pt-BR)
+---
+
+# Internacionalización (i18n)
+
+La aplicación soporta **tres idiomas**: `es` (por defecto), `en` y `pt-BR`. No hay un framework de localización externo: se usa el mecanismo estándar de .NET (**`.resx` + `ResourceManager`**) con una capa propia para cambiar en runtime.
+
+## Piezas involucradas
+
+| Pieza | Ubicación | Rol |
+|-------|-----------|-----|
+| Recursos | `BE/Properties/Resources.resx` (neutral = **español**), `Resources.en.resx`, `Resources.pt-BR.resx` | **478 claves** sincronizadas en los 3 archivos. |
+| Wrapper | `BE/Properties/Resources.Designer.cs` | Clase fuertemente tipada `BE.Properties.Resources`. |
+| Cultura | `BLL/Helpers/CultureHelperBLL.cs` | Define idiomas soportados y aplica la cultura al hilo. |
+| Preferencias | `BLL/Helpers/AppPreferencesBLL.cs` | Persiste el «último usado» en `%LocalAppData%`. |
+| Por usuario | columnas `users.language` / `users.theme` | Idioma guardado en la cuenta. |
+| Aplicación | `ApplyResources()` en cada formulario | Reasigna `Resources.X` a los controles. |
+
+## Cómo funciona la resolución de idioma
+
+```mermaid
+flowchart LR
+    A[Program.Main] -->|SetCulture LastLanguage| B[Thread.CurrentUICulture = es/en/pt-BR]
+    B --> C[ResourceManager resuelve<br/>satellite assembly correspondiente]
+    C --> D[Resources.Login_Title →<br/>'Iniciar Sesión' | 'Sign In' | 'Iniciar Sessão']
+    D --> E[ApplyResources() en cada Form:<br/>control.Text = Resources.X]
+```
+
+### `CultureHelperBLL` — el núcleo
+
+```csharp
+// BLL/Helpers/CultureHelperBLL.cs:10
+private static readonly Dictionary<string, CultureInfo> _cultures =
+    new Dictionary<string, CultureInfo>
+    {
+        { "es", new CultureInfo("es") },
+        { "en", new CultureInfo("en") },
+        { "pt-BR", new CultureInfo("pt-BR") }
+    };
+
+public const string DefaultLanguage = "es";
+
+public static void SetCulture(string languageCode)
+{
+    if (string.IsNullOrEmpty(languageCode) || !_cultures.ContainsKey(languageCode))
+        languageCode = DefaultLanguage;          // fallback a español
+
+    CultureInfo culture = _cultures[languageCode];
+    Thread.CurrentThread.CurrentCulture = culture;
+    Thread.CurrentThread.CurrentUICulture = culture;   // <- esto resuelve los .resx
+}
+```
+
+No hay recarga manual de recursos: al cambiar `CurrentUICulture`, el `ResourceManager` estándar resuelve el satellite assembly correcto (y si falta una clave, cae al neutral = español).
+
+### Convención de claves
+
+Claves `Modulo_Tipo`, por ejemplo:
+
+| Clave | es | en | pt-BR |
+|-------|----|----|-------|
+| `Login_Title` | Iniciar Sesión | Sign In | Iniciar Sessão |
+| `Login_PasswordLabel` | Contraseña | Password | Senha |
+| `Main_MenuFile` | Archivo | File | Arquivo |
+| `Theme_Light` | (etiqueta de tema) | traducida | traducida |
+
+Uso en un form:
+
+```csharp
+this.Text = Resources.Login_Title;
+lblPassword.Text = Resources.Login_PasswordLabel;
+```
+
+## El patrón `ApplyResources()` por formulario
+
+**Cada** formulario (~25) tiene un método `ApplyResources()` llamado desde el constructor: asigna los recursos a los controles *después* de `InitializeComponent()` (el diseñador deja los textos en español hardcodeados).
+
+```csharp
+public LoginForm()
+{
+    InitializeComponent();
+    CultureHelperBLL.SetCulture(AppPreferencesBLL.LastLanguage);
+    ApplyResources();                                   // traduce este form
+    ThemeHelper.ApplyTheme(this, AppPreferencesBLL.LastTheme);
+}
+
+private void ApplyResources()
+{
+    this.Text = Resources.Login_Title;
+    lblUser.Text = Resources.Login_UserLabel;
+    lblPassword.Text = Resources.Login_PasswordLabel;
+    btnLogin.Text = Resources.Login_Accept;
+    // ...
+}
+```
+
+:::note
+No se usan `.resx` por formulario con `Localizable=true`: los `.resx` de los forms son solo metadata del diseñador. La localización es **manual y centralizada** en `BE/Properties/Resources*.resx`.
+:::
+
+## Dónde se guarda el idioma
+
+**Dos lugares** (con distinto propósito):
+
+1. **`%LocalAppData%\TrabajoFinal-DarioZubaray\preferences.json`** — para el arranque *sin sesión* (splash, login). Lo escribe `AppPreferencesBLL.SavePreferences(language, theme)`.
+2. **Columna `users.language`** — la preferencia de la cuenta, actualizada desde Preferencias con `UserBLL.UpdateLanguage`.
+
+Al hacer login, `LoginForm` sincroniza el JSON con lo que trae el usuario:
+
+```csharp
+AppPreferencesBLL.SavePreferences(result.User.Language, result.User.Theme);
+```
+
+## Cambio de idioma en runtime (`PreferencesForm`)
+
+```mermaid
+sequenceDiagram
+    participant P as PreferencesForm
+    participant UB as UserBLL (BD)
+    participant S as SessionManagerBLL
+    participant AP as AppPreferencesBLL (JSON)
+    participant M as MainForm
+
+    P->>UB: UpdateLanguage(id, lang)
+    P->>UB: UpdateTheme(id, theme)
+    Note over P: si ambos true ↓
+    P->>S: UpdateLanguage(lang)
+    Note over S: CultureHelperBLL.SetCulture(lang)
+    P->>AP: SavePreferences(lang, theme)
+    P->>M: ApplyResources() + ApplyTheme()
+    P->>P: ThemeHelper.ApplyThemeToAllOpenForms(theme)
+    P->>P: ApplyResources() + ApplyTheme() (este form)
+    P-->>P: MessageBox «guardado»
+```
+
+Detalles clave:
+
+- `SessionManagerBLL.UpdateLanguage` es quien realmente invoca `CultureHelperBLL.SetCulture`.
+- `MainForm.ApplyResources()` es **público** justamente para que `PreferencesForm` lo re-invogue (mismo motivo `ApplyTheme()`).
+- Los forms **cerrados** se traducen solos al reabrirse (su constructor llama `ApplyResources()`).
+
+## Checklist: agregar un texto nuevo
+
+1. Agregar la clave en **los 3** `.resx` (`Resources.resx`, `.en`, `.pt-BR`) — mantener sincronización (478 claves en cada uno).
+2. Usar `Resources.NuevaClave` en el form, dentro de `ApplyResources()`.
+3. Si es un menú de `MainForm`, recordá que `MainForm.ApplyResources()` tiene ~25 asignaciones.
+4. Correr `CultureHelperBLLTests` si tocás el helper.
+
+## Verificación
+
+```powershell
+dotnet test --filter FullyQualifiedName~CultureHelper
+```
+
+Y manualmente: **Preferencias → cambiar idioma → guardar** (la UI cambia sin reiniciar) y cerrar/abrir la app (debe recordar el idioma).
+
+## Relacionado
+
+- [Temas de color](./temas-de-color.mdx) — misma mecánica de persistencia, distinto mecanismo visual.
+- [Primer registro](../3-arranque-y-bootstrap/primer-registro.mdx)

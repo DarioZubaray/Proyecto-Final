@@ -1,0 +1,159 @@
+---
+title: Flujo de arranque
+---
+
+# Flujo de arranque
+
+Todo el arranque vive en `GUI/Program.cs` (325 líneas). Entenderlo es clave para la defensa: es donde se resuelve **conexión → esquema → primera pantalla**, con splash en medio.
+
+## Diagrama general
+
+```mermaid
+flowchart TB
+    Main["Main(args)"] --> Args{"¿Hay argumentos?"}
+    Args -->|Sí| CLI["RunCommandLine()<br/>--test-connection | --bootstrap"]
+    Args -->|No| Init["EnableVisualStyles + handlers de excepción<br/>CultureHelperBLL.SetCulture(LastLanguage)"]
+    Init --> Loop["while(true)"]
+    Loop --> Splash["RunStartupWithSplash()<br/>SplashForm + Task.Run(ProbeDatabase)"]
+    Splash --> Probe{"Resultado de ProbeDatabase"}
+    Probe -->|"Ready (hay usuarios)"| Login["LoginForm"]
+    Probe -->|"NeedRegister (sin usuarios)"| Register["RegisterForm"]
+    Probe -->|"Unavailable (falló)"| Ask["MessageBox DB-001:<br/>¿Reintentar configuración?"]
+    Ask -->|No| Exit2["exit code 2"]
+    Ask -->|Sí| Config["ConnectionConfigForm"]
+    Config -->|Cancelar| Exit2
+    Config -->|Guardar| Save["ConnectionConfigDAL.Save()<br/>ServiceLocatorBLL.Reset()"]
+    Save --> Loop
+    Login --> Run["Application.Run(form) → exit 0"]
+    Register --> Run
+```
+
+## Paso a paso
+
+### 1. `Main` — modo GUI o CLI (líneas 33–47)
+
+```csharp
+[STAThread]
+static int Main(string[] args)
+{
+    if (args != null && args.Length > 0)
+        return RunCommandLine(args);          // --test-connection | --bootstrap
+
+    Application.EnableVisualStyles();
+    Application.SetCompatibleTextRenderingDefault(false);
+
+    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+    Application.ThreadException += Application_ThreadException;                        // hilo UI
+    AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;    // resto
+
+    CultureHelperBLL.SetCulture(AppPreferencesBLL.LastLanguage);   // idioma último usado
+
+    while (true) { ... }
+}
+```
+
+Línea por línea, **antes** de que exista cualquier pantalla:
+
+| Línea | Qué hace |
+|-------|----------|
+| `if (args.Length > 0) return RunCommandLine(args)` | Si hay argumentos, la app es una **CLI** (`--test-connection` / `--bootstrap`) y nunca entra al modo gráfico. |
+| `Application.EnableVisualStyles()` | Activa el aspecto visual de WinForms (temas de controles del SO, colores, fuentes). Sin esto los formularios se ven «planos» y fuera de estilo. |
+| `Application.SetCompatibleTextRenderingDefault(false)` | Los controles usan GDI+ en lugar de GDI para el texto (más nítido y coherente con `EnableVisualStyles`). Debe ir **antes** de crear cualquier control. |
+| `Application.SetUnhandledExceptionMode(CatchException)` | Le dice a WinForms que **capture** las excepciones del hilo de UI y las derive al handler en vez de propagarlas y cerrar el proceso. |
+| `Application.ThreadException += ...` | Registra el handler de excepciones del **hilo de UI** (errores dentro de eventos de formularios). |
+| `AppDomain.CurrentDomain.UnhandledException += ...` | Registra el handler de **todo lo demás** (hilos de fondo, errores antes del cierre). Ambos muestran el mensaje con `GEN-001` (ver [Códigos de error](../7-logging-y-errores/codigos-de-error.mdx)). |
+| `CultureHelperBLL.SetCulture(AppPreferencesBLL.LastLanguage)` | **Aplica el idioma «último usado»** antes de construir el splash y el login, para que ya salgan traducidos. `AppPreferencesBLL.LastLanguage` lee `preferences.json` de `%LocalAppData%` (lo guardó la sesión anterior; si no existe, cae a `es`). `SetCulture` setea `Thread.CurrentThread.CurrentUICulture`, que es lo que hace que el `ResourceManager` resuelva los `.resx` en el idioma correcto. Detalle en [Internacionalización](../6-ui-transversal/internacionalizacion.mdx). |
+
+Después de estas líneas recién comienza el `while(true)` con el splash.
+
+### 2. Splash + sonda en segundo plano (líneas 100–146)
+
+`RunStartupWithSplash` muestra el `SplashForm` y, en el evento `Shown`, lanza `ProbeDatabase` en un hilo de fondo (`Task.Run`) para no bloquear la animación. Al terminar:
+
+- construye la primera pantalla **en el hilo de UI** (`LoginForm` o `RegisterForm`),
+- respeta un splash **mínimo de 700 ms** (`EnsureMinimumSplashTimeAsync`),
+- cierra el splash y devuelve el form (o `null` si falló).
+
+### 3. `ProbeDatabase` — el corazón (líneas 152–186)
+
+```csharp
+private static ProbeOutcome ProbeDatabase(SplashForm splash)
+{
+    try
+    {
+        if (!new AccessDAL().TestConnection())
+            return ProbeOutcome.Unavailable;
+
+        int tables = new AccessDAL().ReadScalar(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES " +
+            "WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo'");
+
+        if (tables == 0 || IsSchemaOutdated())
+        {
+            splash.SetStatus(Resources.Db_InstallingSchema);
+            string sqlDir = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory, "sql");
+            new SqlScriptRunner().RunDirectory(sqlDir);      // auto-instalación
+        }
+
+        return ServiceLocatorBLL.CreateUserBLL().HasRegisteredUsers()
+            ? ProbeOutcome.Ready
+            : ProbeOutcome.NeedRegister;
+    }
+    catch
+    {
+        return ProbeOutcome.Unavailable;   // → DB-001
+    }
+}
+```
+
+Tres chequeos en orden:
+
+| # | Chequeo | Si falla / se cumple |
+|---|---------|----------------------|
+| 1 | `TestConnection()` | `Unavailable` → mensaje `DB-001` |
+| 2 | ¿Hay tablas? / ¿Faltan columnas (`IsSchemaOutdated`)? | Ejecuta `SqlScriptRunner.RunDirectory(<app>\sql)` |
+| 3 | ¿Hay usuarios registrados? | `Ready` → Login / `NeedRegister` → Registro |
+
+`IsSchemaOutdated` (líneas 194–205) consulta `COL_LENGTH` de `users.is_blocked`, `users.dvh`, `evaluations.dvh` y `grades.dvh`: si falta alguna (base de versión anterior), vuelve a correr el `01` — que es idempotente — y así **migra sola**.
+
+### 4. Fallback `DB-001` (líneas 49–91)
+
+Si la sonda devuelve `Unavailable`, el `while(true)` muestra un `MessageBox` con el código **DB-001** y pregunta si querés reconfigurar:
+
+- **No** → sale con exit code `2`.
+- **Sí** → abre `ConnectionConfigForm`; si guardás, `ConnectionConfigDAL.Save()` escribe el `.dll.config` y **`ServiceLocatorBLL.Reset()`** descarta los MPP cacheados (que tenían la cadena vieja), volviendo a empezar el ciclo.
+
+## Versión ASCII (para copiar rápido)
+
+```
+Main(args)
+  ├─ args > 0 ──► RunCommandLine()  → exit 0/1/2/3
+  └─ sin args
+       ├─ handlers de excepción global (ThreadException + UnhandledException)
+       ├─ SetCulture(LastLanguage)
+       └─ while(true)
+            └─ SplashForm ── async ──► ProbeDatabase()
+                 ├─ ¿conecta?        ──No──► Unavailable
+                 ├─ ¿tablas / columnas? ──Sí──► RunDirectory(sql/)   [auto-instala 01]
+                 ├─ ¿hay usuarios?   ──Sí──► LoginForm      (Ready)
+                 │                  ──No──► RegisterForm    (NeedRegister)
+                 └─ excepción        ─────► Unavailable
+            ├─ form != null ──► Application.Run(form) → exit 0
+            └─ form == null ──► MessageBox DB-001
+                 ├─ No ──► exit 2
+                 └─ Sí ──► ConnectionConfigForm ──OK──► Save + Reset() ──► repite
+```
+
+## Puntos de atención
+
+- **`ProbeDatabase` no tiene `log`**: en modo GUI el `SqlScriptRunner` se invoca sin callback, así que **no escribe** `bootstrap.log` (eso es exclusivo de la CLI).
+- **El splash no es decorativo**: mientras está visible corre la sonda; si la base tarda, la barra/estado muestra «Instalando esquema…» (`Resources.Db_InstallingSchema`).
+- **`ServiceLocatorBLL.Reset()`** es obligatorio después de cambiar la cadena: los MPP cacheados conservarían la conexión vieja.
+- **Registro vs Login** se decide por `HasRegisteredUsers()`; ver [Primer registro](./primer-registro.mdx).
+
+## Relacionado
+
+- [Scripts SQL](./scripts-sql.mdx) — qué corre `RunDirectory`.
+- [Conexión a BD](../5-datos/conexion-bd.mdx) — de dónde sale la cadena.
+- [CLI de mantenimiento](../2-instalacion/cli-mantenimiento.mdx) — el mismo probe en modo consola.

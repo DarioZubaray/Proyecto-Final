@@ -1,0 +1,89 @@
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+erDiagram
+    users {
+        int id PK
+    }
+    classrooms {
+        int id PK
+        string name
+        int capacity
+        bool is_active
+        datetime created_at
+        datetime last_update
+    }
+    courses {
+        int id PK
+        string name
+        string description
+        datetime start_date
+        datetime end_date
+        int classroom_id FK
+        int day_of_week
+        time start_time
+        time end_time
+        bool is_active
+        datetime created_at
+        datetime last_update
+    }
+    course_teachers {
+        int id PK
+        int course_id FK
+        int teacher_id FK
+        bool is_active
+        datetime created_at
+    }
+    students {
+        int id PK
+        string first_name
+        string last_name
+        string document UK
+        string email
+        string phone
+        bool is_active
+        datetime created_at
+        datetime last_update
+    }
+    course_students {
+        int id PK
+        int course_id FK
+        int student_id FK
+        bool is_active
+        datetime created_at
+    }
+    attendance {
+        int id PK
+        int course_id FK
+        int student_id FK
+        date date
+        bool is_present
+        datetime created_at
+    }
+    evaluations {
+        int id PK
+        int course_id FK
+        string name
+        date date
+        int created_by FK
+        datetime created_at
+        datetime last_update
+        string dvh
+    }
+    grades {
+        int id PK
+        int evaluation_id FK
+        int student_id FK
+        decimal grade
+        string dvh
+    }
+
+    classrooms ||--o{ courses : "classroom"
+    courses ||--o{ course_teachers : "teachers"
+    users ||--o{ course_teachers : "teaches"
+    courses ||--o{ course_students : "students"
+    students ||--o{ course_students : "enrolled in"
+    courses ||--o{ attendance : "classes"
+    students ||--o{ attendance : "attendance"
+    courses ||--o{ evaluations : "evaluations"
+    users ||--o{ evaluations : "created by"
+    evaluations ||--o{ grades : "grades"
+    students ||--o{ grades : "grades of"

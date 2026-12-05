@@ -1,0 +1,175 @@
+---
+title: Historial de actividad (la bitácora / "log manager")
+---
+
+# Historial de actividad (la bitácora / «log manager»)
+
+Cuando en el equipo se habla del **log manager** o de la **bitácora**, se refiere a esto: la tabla **`activity_logs`** en la base de datos, que registra **cada acción** que hace un usuario — **quién**, **qué** hizo, **cuándo** y **por qué/detalle** — y que se consulta desde el formulario *Archivo → Historial de Actividad*. Está implementada con el patrón **Decorator** y consultada con paginación.
+
+Qué queda registrado por cada fila:
+
+| Campo | Responde | Ejemplo |
+|-------|----------|---------|
+| `user_id` | **quién** | `5` (se resuelve a `user_name` al mostrar) |
+| `action` | **qué** | `LOGIN`, `LOGOUT`, `FORM_ACCESS` |
+| `form_name` | **dónde** | `LoginForm`, `UserManagementForm` |
+| `description` | **por qué / detalle** | descripción legible de la acción |
+| `created_at` | **cuándo** | fecha/hora del evento |
+
+:::note
+**No hay un logger de archivo general** (serilog/log4net/ILogger) en la app. Además de esta bitácora en BD existen dos logs físicos de diagnóstico (`bootstrap.log` y el log del instalador) — ver [Logs y diagnóstico](./logs-y-diagnostico.mdx).
+:::
+
+## Arquitectura del registro
+
+```mermaid
+flowchart LR
+    subgraph Origenes["Puntos de registro"]
+        L[LoginForm<br/>LOGOUT / LOGIN]
+        R[RegisterForm<br/>REGISTER]
+        M[MainForm<br/>FORM_ACCESS por menú]
+    end
+    L --> B[ActivityBLL<br/>LogLogin / LogLogout / LogFormAccess]
+    R --> B
+    M --> B
+    B --> D[ActivityLoggingDecoratorBLL<br/>Decorator]
+    D -->|Execute: 1) actividad 2) Save| MPP[ActivityMPP]
+    MPP --> DB[(activity_logs)]
+    DB --> Q[ActivityMPP<br/>GetByUserPaginated]
+    Q --> F[ActivityHistoryForm<br/>grilla paginada]
+```
+
+### Piezas
+
+| Pieza | Archivo | Rol |
+|-------|---------|-----|
+| `IActivityLogEntryBE` | `BE/DTOs/` | **Interfaz componente**: `UserId`, `Action`, `FormName`, `Description`, `Execute()`. |
+| `ActivityLogEntryBE` | `BE/DTOs/` | Componente concreto; `Execute()` es un no-op (no tiene efectos). |
+| `ActivityLoggingDecoratorBLL` | `BLL/Services/` | **Decorator**: ejecuta la actividad y luego guarda el registro. |
+| `ActivityBLL` | `BLL/Services/` | Fachada: `LogFormAccess`, `LogLogin`, `LogLogout`, consultas paginadas. |
+| `ActivityMPP` | `MPP/` | `INSERT` + consulta `OFFSET/FETCH` + `COUNT`. |
+| `ActivityHistoryForm` | `GUI/` | Grilla paginada del usuario autenticado. |
+
+## El Decorator en código
+
+```csharp
+// BLL/Services/ActivityLoggingDecoratorBLL.cs:29
+public bool Execute()
+{
+    bool result = _activity.Execute();          // 1) ejecuta la actividad envuelta
+
+    var log = new ActivityLogBE(
+        _activity.UserId,
+        _activity.Action,
+        _activity.FormName,
+        _activity.Description);
+
+    _activityMPP.Save(log);                     // 2) persiste el registro
+
+    return result;
+}
+```
+
+Y cómo lo usa `ActivityBLL`:
+
+```csharp
+// BLL/Services/ActivityBLL.cs (extracto)
+public void LogLogin(UserBE user) =>
+    new ActivityLoggingDecoratorBLL(
+        new ActivityLogEntryBE(user.Id, ActionLogin, "LoginForm", "..."),
+        _activityMPP).Execute();
+
+public void LogFormAccess(int userId, string formName) =>
+    new ActivityLoggingDecoratorBLL(
+        new ActivityLogEntryBE(userId, ActionFormAccess, formName, "..."),
+        _activityMPP).Execute();
+```
+
+Acciones conocidas: `LOGIN`, `LOGOUT`, `FORM_ACCESS` (constantes en `ActivityBLL`).
+
+## Puntos de registro en la UI
+
+| Dónde | Cuándo |
+|-------|--------|
+| `LoginForm` | tras autenticar (`LogLogin`) y al cerrar sesión (`LogLogout`) |
+| `RegisterForm` | al crear la cuenta administradora |
+| `MainForm.ShowChildForm<T>` | cada opción de menú que abre un formulario (Preferencias, Usuarios, Roles, Cambiar Contraseña, Auditoría…) |
+| `ActivityHistoryForm` | **no** se registra a sí misma (evita ruido) |
+
+## Persistencia: tabla `activity_logs`
+
+```sql
+activity_logs (
+    id          int PK,
+    user_id     int FK → users,
+    action      varchar,     -- LOGIN / LOGOUT / FORM_ACCESS
+    form_name   varchar,
+    description varchar,
+    created_at  datetime
+)
+-- índice: (user_id, created_at DESC)
+```
+
+`ActivityMPP.Save` hace un `INSERT` simple con parámetros. La consulta es **paginada con `OFFSET/FETCH`**:
+
+```csharp
+// MPP/ActivityMPP.cs (extracto de GetByUserPaginated)
+string query = @"SELECT ... FROM activity_logs
+                 WHERE user_id = @userId
+                 ORDER BY created_at DESC
+                 OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY";
+// offset = (page - 1) * pageSize
+```
+
+## La vista: `ActivityHistoryForm`
+
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant F as ActivityHistoryForm
+    participant B as ActivityBLL
+    participant M as ActivityMPP
+    participant DB as SQL Server
+
+    U->>F: abrir (menú Archivo → Historial)
+    F->>B: TotalPages(userId, pageSize)
+    B->>M: CountByUser(userId)
+    M->>DB: SELECT COUNT(*)
+    DB-->>F: total → nº de páginas
+    F->>B: GetByUserPaginated(userId, page, pageSize)
+    B->>M: OFFSET/FETCH
+    M-->>F: filas → ActivityLogBE
+    F->>F: TranslateAction (acción → texto localizado)
+    U->>F: cambiar página / page-size
+```
+
+- `ActivityBLL.TotalPages` usa `Math.Ceiling(count / pageSize)` con mínimo 1.
+- Se puede elegir el page-size en la UI.
+- La acción se traduce a texto localizado al mostrarla.
+
+## Por qué Decorator (y no un `if` en cada llamada)
+
+- **Open/Closed**: sumar el registro no toca la actividad base.
+- **Reutilizable**: el mismo decorador envuelve login, logout y apertura de formularios.
+- **Testeable**: `ActivityBLL` recibe `IActivityMPP` por constructor → se mockea en `BLL.Tests`.
+
+## Verificación
+
+```powershell
+# Tests del decorador y de paginación
+dotnet test --filter FullyQualifiedName~ActivityBLLTests
+```
+
+Manual: hacer login → abrir un par de formularios → *Archivo → Historial de Actividad* → verificar registros y paginación.
+
+```sql
+-- Ver los últimos registros
+SELECT TOP 20 action, form_name, created_at
+FROM activity_logs ORDER BY created_at DESC;
+```
+
+## Relacionado
+
+- [Patrones → Decorator](../4-arquitectura/patrones.mdx#decorator--historial-de-actividad)
+- [Logs y diagnóstico](./logs-y-diagnostico.mdx) — los otros mecanismos de log
+- [FAQ de defensa](../faq-defensa.mdx)

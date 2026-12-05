@@ -1,42 +1,94 @@
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : LoginForm
+    participant loginResult as loginResult : LoginResultBE
     participant authBLL as authBLL : AuthBLL
     participant integrityBLL as integrityBLL : IntegrityBLL
+    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant activityBLL as activityBLL : ActivityBLL
     participant activityMPP as activityMPP : ActivityMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Usuario,bd: CU-01 Login - flujo básico (pasos 1 a 5)
+    Note over Usuario,bd: CU-01 Login - Diagrama de secuencia Simple
 
-    frm->>frm: _authBLL = ServiceLocatorBLL.CreateAuthBLL()
-    frm->>frm: _integrityBLL = ServiceLocatorBLL.CreateIntegrityBLL()
-    Usuario->>frm: Completa "Usuario" y "Contraseña" y presiona "Ingresar"
-    frm->>integrityBLL: Scan(): List<IntegrityViolationBE>
-    integrityBLL-->>frm: List<IntegrityViolationBE>
-    frm->>authBLL: Login(userName: string, password: string): LoginResultBE
-    authBLL->>userMPP: GetByUserName(userName: string): UserBE
-    userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
+    Usuario->>frm: Completa login y click "Ingresar"
+
+    rect #9c9c9c
+        frm->>integrityBLL: Scan()
+        loop 
+            integrityBLL->>integrityBLL: verifier: FindViolations()
+        end
+        integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
+        integrityBLL-->>frm: List<IntegrityViolationBE>
+    end
+
+    frm->>authBLL: Login(userName, password)
+    activate frm
+    authBLL->>userMPP: GetByUserName(userName)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
     dal->>bd: Consulta parametrizada de usuarios
     bd-->>dal: Filas resultantes
     dal-->>userMPP: DataTable
-    userMPP-->>authBLL: UserBE
-    authBLL->>authBLL: VerifyPassword(password: string, passwordHash: string): bool
-    authBLL->>userMPP: UpdateLastUpdate(userId: int, lastUpdate: DateTime): bool
-    authBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
-    authBLL->>userBLL: IsAdminName(userName: string): bool
-    authBLL-->>frm: LoginResultBE (Success = true)
-    frm->>activityBLL: LogLogin(userId: int, description: string): void
-    activityBLL->>activityMPP: Save(log: ActivityLogBE): bool
-    activityMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
+    userMPP->>user: new UserBE()
+    user-->>userMPP: usuario creado
+    userMPP-->>authBLL: user : UserBE
+    deactivate authBLL
+
+    rect #9c9c9c
+        authBLL->>authBLL: VerifyPassword(password, passwordHash)
+    end
+
+    authBLL->>userMPP: UpdateLastUpdate(userId, lastUpdate)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+
+    authBLL->>userMPP: UpdateDvh(userId, dvh)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+    
+    authBLL->>loginResult: LoginSuccessful(user)
+    loginResult-->>authBLL: DTO creado
+    authBLL-->>frm: loginResult (Success = true)
+    deactivate frm
+
+    frm->>activityBLL: LogLogin(userId, description)
+    activate frm
+    activityBLL->>activityMPP: Save(log)
+    activityMPP->>dal: Save(operacion, parameters)bool
     dal->>bd: Registro de auditoría de acceso
     bd-->>dal: 1 fila afectada
     dal-->>activityMPP: true
     activityMPP-->>activityBLL: true
-    frm->>frm: SessionManagerBLL.CreateSession(user: UserBE): SessionManagerBLL
-    frm->>frm: AppPreferencesBLL.SavePreferences(language: string, theme: string): void
-    frm-->>Usuario: Muestra la pantalla principal con las opciones de su rol
+    activityBLL-->>frm: void
+    deactivate frm
+
+    rect #9c9c9c
+        frm->>frm: SessionManagerBLL.CreateSession(user)
+        frm->>frm: AppPreferencesBLL.SavePreferences(language, theme)
+    end
+
+    frm-->>Usuario: Muestra la pantalla principal
+
+    Note over Usuario,bd: CU-01 Login - Diagrama de secuencia Simple

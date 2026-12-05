@@ -1,0 +1,112 @@
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Coordinador
+    participant frm as frm : EnrollmentManagementForm
+    participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
+    participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Coordinador,bd: CU-13 Crear Inscripción - Diagrama de Secuencia Detallado
+
+    Coordinador->>frm: Accede a "Alumnos" y click "Nuevo"
+    frm-->>Coordinador: Muestra el formulario de inscripciones
+    rect #9c9c9c
+        Coordinador->>frm: Selecciona un Alumno
+        Coordinador->>frm: Selecciona un Curso
+        Coordinador->>frm: Presiona el botón "Inscribir alumno"
+    end
+
+    alt Alumno no seleccionado
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "Seleccione un alumno para inscribir"
+        end
+    else Curso no seleccionado
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "Debe seleccionar un curso"
+        end
+    else Alumno y curso seleccionados
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "¿Desea inscribir a 'alumno' en el curso 'curso'?"
+        end
+
+        alt El usuario presiona "No"
+            frm-->>Coordinador: No realiza ningún cambio y permanece en el formulario
+        else El usuario presiona "Sí"
+            rect rgba(200, 255, 200, 0.5)
+                frm->>enrollmentBLL: Enroll(courseId, studentId)
+                enrollmentBLL->>enrollmentMPP: ExistsActiveEnrollment(courseId, studentId)
+                enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+                dal->>bd: Consulta de inscripción activa
+                bd-->>dal: Cantidad de coincidencias
+                dal-->>enrollmentMPP: int
+                enrollmentMPP-->>enrollmentBLL: false
+            end
+
+            alt Alumno ya inscripto en el curso
+                rect #9c9c9c
+                    enrollmentBLL-->>frm: false
+                    frm-->>Coordinador: "Ya está inscripto en este curso."
+                end
+            else Sin inscripción previa
+                enrollmentBLL->>courseBLL: FindById(courseId)
+                activate enrollmentBLL
+                courseBLL->>courseMPP: FindById(courseId)
+                courseMPP->>dal: Read(consulta, parameters)
+                dal->>bd: Consulta parametrizada del curso
+                bd-->>dal: Filas resultantes
+                dal-->>courseMPP: DataTable
+                courseMPP-->>courseBLL: CourseBE
+                courseBLL-->>enrollmentBLL: CourseBE
+                deactivate enrollmentBLL
+
+                alt Curso inexistente o inactivo
+                    rect #9c9c9c
+                        enrollmentBLL-->>frm: false
+                        frm-->>Coordinador: "El curso seleccionado no existe"
+                    end
+                else Curso sin horario definido
+                    rect #9c9c9c
+                        enrollmentBLL-->>frm: false
+                        frm-->>Coordinador: "El curso seleccionado no tiene horario definido"
+                    end
+                else Curso con horario definido
+                    enrollmentBLL->>enrollmentMPP: FindByStudentId(studentId)
+                    activate enrollmentBLL
+                    enrollmentMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de inscripciones del alumno
+                    bd-->>dal: Filas resultantes
+                    dal-->>enrollmentMPP: DataTable
+                    enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
+                    deactivate enrollmentBLL
+
+                    enrollmentBLL->>enrollmentMPP: ExistsScheduleOverlap(studentId:, ...)
+                    activate enrollmentBLL
+                    enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+                    dal->>bd: Consulta de traslape de horario
+                    bd-->>dal: Cantidad de coincidencias
+                    dal-->>enrollmentMPP: int
+                    enrollmentMPP-->>enrollmentBLL: false
+                    deactivate enrollmentBLL
+
+                    alt Solapamiento de horario
+                        rect #9c9c9c
+                            enrollmentBLL-->>frm: false
+                            frm-->>Coordinador: "Tiene solapamiento de horario"
+                        end
+                    else Sin Solapamiento
+                        Note over Coordinador, enrollmentBLL: El alta de la inscripción y la actualización de la grilla continúan en el flujo básico
+                    end
+                end
+            end
+        end
+    end

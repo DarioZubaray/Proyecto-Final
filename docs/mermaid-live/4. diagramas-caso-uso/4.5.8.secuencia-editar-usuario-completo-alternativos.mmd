@@ -1,0 +1,90 @@
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Administrador
+    participant mgmtForm as mgmtForm : UserManagementForm
+    participant frm as frm : UserForm
+    participant userBLL as userBLL : UserBLL
+    participant userMPP as userMPP : UserMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Administrador,bd: CU-05 Editar Usuario - Diagrama de Secuencia Detallado
+
+    Administrador->>mgmtForm: Completa "Nombre de usuario" y click "Buscar"
+
+    mgmtForm->>userBLL: FindAll()
+    activate mgmtForm
+    userBLL->>userMPP: FindAll()
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>userBLL: List<UserBE>
+    userBLL-->>mgmtForm: List<UserBE>
+    deactivate mgmtForm
+    mgmtForm-->>Administrador: Muestra grilla de usuarios
+
+    Administrador->>frm: Presiona "Editar" sin usuario seleccionado
+
+    alt Ningún usuario seleccionado
+        rect #FFABAB
+            frm-->>Administrador: "Seleccione un usuario de la grilla (Código: VAL-005)"
+        end
+    else Usuario seleccionado
+        Administrador->>mgmtForm: Selecciona usuario de grilla y click "Editar"
+        mgmtForm-->>frm: ShowDialog()
+        frm-->>Administrador: Muestra "Editar Usuario" (sin contraseña)
+        
+        opt edición de usuario
+            rect #ffabab
+                Administrador->>frm: Modifica campos que correspondan
+            end
+        end
+        Administrador->>frm: Presiona botón "Guardar"
+
+        alt Nombre de usuario vacío
+            rect #FFABAB
+                frm->>frm: ValidateInputs(): bool
+                frm-->>Administrador: "El nombre de usuario es obligatorio(Código: VAL-001)"
+            end
+        else Intento de renombrar al usuario admin
+            rect #FFABAB
+                frm->>frm: ValidateInputs(): bool
+                frm-->>Administrador: "El nombre del usuario administrador no puede modificarse(Código: VAL-007)"
+            end
+        else Nombre de usuario ya utilizado
+            rect #FFABAB
+                frm->>frm: ValidateInputs(): bool
+                frm-->>Administrador: "El nombre de usuario no se encuentra disponible(Código: VAL-008)"
+            end
+        else Datos válidos
+            rect rgba(200, 255, 200, 0.5)
+                frm->>userBLL: Save(user)
+                userBLL->>userMPP: Save(user)
+                activate userBLL
+                userMPP->>dal: Read(consulta, parameters)
+                dal->>bd: Actualización usuario con retorno de la fila
+                bd-->>dal: Filas resultantes
+                dal-->>userMPP: DataTable
+                userMPP-->>userBLL: true
+                deactivate userBLL
+                userBLL->>userMPP: UpdateDvh(userId, dvh)
+                activate userBLL
+                userMPP->>dal: Save(operacion, parameters)
+                dal->>bd: Registro dígito verificador (DVH)
+                bd-->>dal: 1 fila afectada
+                dal-->>userMPP: true
+                userMPP-->>userBLL: true
+                deactivate userBLL
+                userBLL-->>frm: true
+                frm-->>Administrador: Muestra "Usuario guardado correctamente"
+            end
+        end
+    end

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
+using BE.DTOs;
 using BE.Entities;
 using BE.Properties;
 using BLL.Helpers;
@@ -14,10 +16,23 @@ namespace TrabajoFinal_DarioZubaray
 {
     public partial class ReportForm : Form
     {
+        #region Clases Auxiliares
+        private sealed class CourseGridRow
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Day { get; set; }
+            public string StartTime { get; set; }
+            public string EndTime { get; set; }
+            public string Classroom { get; set; }
+        }
+        #endregion
+
         #region Propiedades
         private readonly UserBE _currentUser;
         private readonly ICourseBLL _courseBLL;
         private readonly IReportBLL _reportBLL;
+        private List<CourseBE> _courses = new List<CourseBE>();
         private bool _reportGenerated;
         #endregion
 
@@ -32,6 +47,7 @@ namespace TrabajoFinal_DarioZubaray
             LoadTypes();
             LoadCourses();
             ThemeHelper.ApplyTheme(this, _currentUser.Theme ?? ThemeHelper.DefaultTheme);
+            ShowChartMessage(Resources.Chart_GenerateFirst);
         }
         #endregion
 
@@ -39,10 +55,14 @@ namespace TrabajoFinal_DarioZubaray
         private void ApplyResources()
         {
             this.Text = Resources.ReportForm_Title;
+            lblCoursesTitle.Text = Resources.ReportForm_CoursesTitle;
+            lblCourseSearch.Text = Resources.ReportForm_CourseSearchLabel;
+            btnCourseSearch.Text = Resources.ReportForm_SearchButton;
             lblType.Text = Resources.ReportForm_TypeLabel;
-            lblCourse.Text = Resources.ReportForm_CourseLabel;
             btnGenerate.Text = Resources.ReportForm_GenerateButton;
             btnExport.Text = Resources.ReportForm_ExportButton;
+            tabData.Text = Resources.Chart_TabData;
+            tabCharts.Text = Resources.Chart_TabCharts;
         }
 
         private void LoadTypes()
@@ -55,14 +75,10 @@ namespace TrabajoFinal_DarioZubaray
 
         private void LoadCourses()
         {
-            List<CourseBE> courses = _courseBLL.FindAll();
+            _courses = _courseBLL.FindAll().Where(c => c.IsActive).ToList();
+            BindCourses(_courses);
 
-            cboCourse.DataSource = null;
-            cboCourse.DataSource = courses;
-            cboCourse.DisplayMember = "Name";
-            cboCourse.ValueMember = "Id";
-
-            if (courses.Count == 0)
+            if (_courses.Count == 0)
             {
                 btnGenerate.Enabled = false;
                 btnExport.Enabled = false;
@@ -70,6 +86,95 @@ namespace TrabajoFinal_DarioZubaray
                     Resources.ReportForm_ValidationTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+        }
+
+        private void BindCourses(List<CourseBE> courses)
+        {
+            var coursesGrid = courses.Select(c => new CourseGridRow
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Day = GetDayOfWeekName(c.DayOfWeek),
+                StartTime = c.StartTime.HasValue ? c.StartTime.Value.ToString(@"hh\:mm") : "-",
+                EndTime = c.EndTime.HasValue ? c.EndTime.Value.ToString(@"hh\:mm") : "-",
+                Classroom = c.ClassroomName ?? "-"
+            }).ToList();
+
+            dgvCourses.DataSource = null;
+            dgvCourses.DataSource = coursesGrid;
+            ConfigureCoursesGrid();
+        }
+
+        private void ConfigureCoursesGrid()
+        {
+            if (dgvCourses.Columns.Count == 0)
+            {
+                return;
+            }
+
+            dgvCourses.Columns["Id"].Visible = false;
+            dgvCourses.Columns["Name"].HeaderText = Resources.CourseManagementForm_ColName;
+            dgvCourses.Columns["Day"].HeaderText = Resources.CourseManagementForm_ColDay;
+            dgvCourses.Columns["StartTime"].HeaderText = Resources.CourseManagementForm_ColStartTime;
+            dgvCourses.Columns["EndTime"].HeaderText = Resources.CourseManagementForm_ColEndTime;
+            dgvCourses.Columns["Classroom"].HeaderText = Resources.CourseManagementForm_ColClassroom;
+
+            foreach (DataGridViewColumn column in dgvCourses.Columns)
+            {
+                column.SortMode = DataGridViewColumnSortMode.Automatic;
+            }
+
+            dgvCourses.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCourses.MultiSelect = false;
+            dgvCourses.ReadOnly = true;
+            dgvCourses.AllowUserToAddRows = false;
+            dgvCourses.AllowUserToDeleteRows = false;
+
+            if (dgvCourses.Rows.Count > 0)
+            {
+                dgvCourses.CurrentCell = dgvCourses.Rows[0].Cells[1];
+                dgvCourses.Rows[0].Selected = true;
+            }
+        }
+
+        private string GetDayOfWeekName(int? dia)
+        {
+            if (!dia.HasValue)
+            {
+                return "-";
+            }
+
+            switch (dia.Value)
+            {
+                case 1: return Resources.Day_Monday;
+                case 2: return Resources.Day_Tuesday;
+                case 3: return Resources.Day_Wednesday;
+                case 4: return Resources.Day_Thursday;
+                case 5: return Resources.Day_Friday;
+                case 6: return Resources.Day_Saturday;
+                case 7: return Resources.Day_Sunday;
+                default: return "-";
+            }
+        }
+
+        private CourseBE GetSelectedCourse()
+        {
+            DataGridViewRow row = dgvCourses.CurrentRow
+                ?? (dgvCourses.SelectedRows.Count > 0 ? dgvCourses.SelectedRows[0] : null);
+
+            if (row == null || row.Cells["Id"].Value == null)
+            {
+                return null;
+            }
+
+            int courseId = Convert.ToInt32(row.Cells["Id"].Value);
+            return _courses.FirstOrDefault(c => c.Id == courseId);
+        }
+
+        private int GetSelectedCourseId()
+        {
+            CourseBE course = GetSelectedCourse();
+            return course == null ? 0 : course.Id;
         }
 
         private bool ValidateInputs()
@@ -84,7 +189,7 @@ namespace TrabajoFinal_DarioZubaray
                 return false;
             }
 
-            if (cboCourse.SelectedValue == null)
+            if (GetSelectedCourseId() == 0)
             {
                 MessageBox.Show(
                     ErrorFormatter.WithCode(Resources.ReportForm_SelectCourse, ErrorCodesBLL.Validation.NoSelection),
@@ -104,7 +209,7 @@ namespace TrabajoFinal_DarioZubaray
                 return;
             }
 
-            int courseId = (int)cboCourse.SelectedValue;
+            int courseId = GetSelectedCourseId();
 
             if (cboType.SelectedIndex == 0)
             {
@@ -126,6 +231,7 @@ namespace TrabajoFinal_DarioZubaray
 
             if (lines.Count == 0)
             {
+                ShowChartMessage(Resources.Chart_GenerateFirst);
                 MessageBox.Show(Resources.ReportForm_NoData,
                     Resources.ReportForm_ValidationTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -166,6 +272,7 @@ namespace TrabajoFinal_DarioZubaray
             dgvReport.Columns["Attendance"].Width = 110;
             ConfigureGrid();
             _reportGenerated = true;
+            ShowChartMessage(Resources.Chart_NotAvailable);
         }
 
         private void LoadGradesReport(int courseId)
@@ -178,6 +285,7 @@ namespace TrabajoFinal_DarioZubaray
 
             if (lines.Count == 0)
             {
+                ShowChartMessage(Resources.Chart_GenerateFirst);
                 MessageBox.Show(Resources.ReportForm_NoData,
                     Resources.ReportForm_ValidationTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -218,6 +326,59 @@ namespace TrabajoFinal_DarioZubaray
             dgvReport.Columns["Average"].Width = 130;
             ConfigureGrid();
             _reportGenerated = true;
+            RenderCharts(lines);
+        }
+
+        private void RenderCharts(List<GradeReportLineBE> lines)
+        {
+            List<ReportChartHelper.StudentAverage> students = lines
+                .Select(l => new ReportChartHelper.StudentAverage
+                {
+                    StudentName = l.StudentName,
+                    Average = l.Average
+                })
+                .ToList();
+
+            if (!ReportChartHelper.HasGradeData(students))
+            {
+                ShowChartMessage(Resources.Chart_NoGrades);
+                return;
+            }
+
+            List<StudentPerformanceBE> performance = lines
+                .Select(l => new StudentPerformanceBE
+                {
+                    StudentId = l.StudentId,
+                    StudentName = l.StudentName,
+                    Average = l.Average
+                })
+                .ToList();
+
+            ReportStatisticsBE statistics = ReportStatisticsHelper.Compute(performance);
+            int noGrades = statistics.TotalStudents - statistics.StudentsWithGrades;
+
+            ReportChartHelper.Render(
+                tableCharts,
+                _currentUser.Theme,
+                students,
+                statistics.Approved,
+                statistics.Failed,
+                noGrades);
+            ShowCharts();
+        }
+
+        private void ShowChartMessage(string message)
+        {
+            ReportChartHelper.Clear(tableCharts);
+            tableCharts.Visible = false;
+            lblChartsNoData.Text = message;
+            lblChartsNoData.Visible = true;
+        }
+
+        private void ShowCharts()
+        {
+            lblChartsNoData.Visible = false;
+            tableCharts.Visible = true;
         }
 
         private void ConfigureGrid()
@@ -287,6 +448,26 @@ namespace TrabajoFinal_DarioZubaray
         #endregion
 
         #region Eventos
+        private void btnCourseSearch_Click(object sender, EventArgs e)
+        {
+            string searchText = txtCourseSearch.Text.Trim();
+
+            List<CourseBE> courses = string.IsNullOrEmpty(searchText)
+                ? _courses
+                : _courses.Where(c => c.Name.IndexOf(searchText, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+            BindCourses(courses);
+        }
+
+        private void txtCourseSearch_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                btnCourseSearch.PerformClick();
+                e.SuppressKeyPress = true;
+            }
+        }
+
         private void btnGenerate_Click(object sender, EventArgs e)
         {
             GenerateReport();
@@ -295,6 +476,11 @@ namespace TrabajoFinal_DarioZubaray
         private void btnExport_Click(object sender, EventArgs e)
         {
             ExportReport();
+        }
+
+        private void tabReports_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ReportChartHelper.Refresh(tableCharts);
         }
         #endregion
     }

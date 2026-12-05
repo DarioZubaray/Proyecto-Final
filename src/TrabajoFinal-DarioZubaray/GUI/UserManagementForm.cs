@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 
 using BE.Entities;
@@ -14,6 +16,7 @@ namespace TrabajoFinal_DarioZubaray
         #region Propiedades
         private readonly UserBE _currentUser;
         private readonly IUserBLL _userBLL;
+        private readonly IRoleBLL _roleBLL;
         #endregion
 
         #region Constructores
@@ -22,6 +25,7 @@ namespace TrabajoFinal_DarioZubaray
             InitializeComponent();
             _currentUser = user;
             _userBLL = ServiceLocatorBLL.CreateUserBLL();
+            _roleBLL = ServiceLocatorBLL.CreateRoleBLL();
             ApplyResources();
             LoadUsers();
             ThemeHelper.ApplyTheme(this, _currentUser.Theme ?? ThemeHelper.DefaultTheme);
@@ -37,12 +41,23 @@ namespace TrabajoFinal_DarioZubaray
             btnDelete.Text = Resources.UserManagement_Delete;
             btnSearch.Text = Resources.UserManagement_Search;
             lblSearch.Text = Resources.UserManagement_SearchLabel;
+            chkShowDeleted.Text = Resources.UserManagement_ShowDeleted;
         }
 
         private void LoadUsers()
         {
+            string searchText = txtSearch.Text.Trim();
+            List<UserBE> users = string.IsNullOrEmpty(searchText)
+                ? _userBLL.FindAll()
+                : _userBLL.FindByUserName(searchText);
+
+            if (!chkShowDeleted.Checked)
+            {
+                users = users.Where(u => u.IsActive).ToList();
+            }
+
             dgvUsers.DataSource = null;
-            dgvUsers.DataSource = _userBLL.FindAll();
+            dgvUsers.DataSource = users;
             ConfigureGrid();
         }
 
@@ -55,11 +70,13 @@ namespace TrabajoFinal_DarioZubaray
 
             dgvUsers.Columns["Id"].HeaderText = "ID";
             dgvUsers.Columns["UserName"].HeaderText = Resources.UserForm_UserNameLabel;
-            dgvUsers.Columns["IsActive"].HeaderText = Resources.UserForm_IsActiveLabel;
+            dgvUsers.Columns["Status"].HeaderText = Resources.UserManagement_StatusColumn;
             dgvUsers.Columns["RoleId"].HeaderText = Resources.UserForm_RoleLabel;
             dgvUsers.Columns["LastUpdate"].HeaderText = "Última Actualización";
 
             dgvUsers.Columns["PasswordHash"].Visible = false;
+            dgvUsers.Columns["IsActive"].Visible = false;
+            dgvUsers.Columns["IsBlocked"].Visible = false;
             dgvUsers.Columns["RetriesCount"].Visible = false;
             dgvUsers.Columns["CreatedAt"].Visible = false;
             dgvUsers.Columns["Language"].Visible = false;
@@ -136,6 +153,12 @@ namespace TrabajoFinal_DarioZubaray
                 return;
             }
 
+            if (!user.IsActive)
+            {
+                MessageBox.Show(Resources.UserManagement_AlreadyDeleted);
+                return;
+            }
+
             string message = string.Format(Resources.UserManagement_DeleteConfirm, user.UserName);
             DialogResult result = MessageBox.Show(message, Resources.Common_Confirm, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
@@ -158,16 +181,12 @@ namespace TrabajoFinal_DarioZubaray
 
         private void btnSearch_Click(object sender, EventArgs e)
         {
-            string searchText = txtSearch.Text.Trim();
-            if (string.IsNullOrEmpty(searchText))
-            {
-                LoadUsers();
-                return;
-            }
+            LoadUsers();
+        }
 
-            dgvUsers.DataSource = null;
-            dgvUsers.DataSource = _userBLL.FindByUserName(searchText);
-            ConfigureGrid();
+        private void chkShowDeleted_CheckedChanged(object sender, EventArgs e)
+        {
+            LoadUsers();
         }
 
         private void txtSearch_KeyDown(object sender, KeyEventArgs e)
@@ -185,24 +204,8 @@ namespace TrabajoFinal_DarioZubaray
             {
                 if (int.TryParse(e.Value.ToString(), out int roleId))
                 {
-                    switch (roleId)
-                    {
-                        case 1:
-                            e.Value = "ADMIN";
-                            break;
-                        case 2:
-                            e.Value = "COOR";
-                            break;
-                        case 3:
-                            e.Value = "PROF";
-                            break;
-                        case 4:
-                            e.Value = "DIR";
-                            break;
-                        default:
-                            e.Value = "UNKOWN";
-                            break;
-                    }
+                    RoleBE role = _roleBLL.FindById(roleId);
+                    e.Value = role.Name;
                     e.FormattingApplied = true;
                 }
             }

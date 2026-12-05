@@ -1,0 +1,163 @@
+---
+title: Conexión a la base de datos
+---
+
+# Conexión a la base de datos
+
+La conexión a SQL Server se resuelve en tres piezas: **dónde vive la cadena**, **quién la lee** y **cómo se cambia en runtime**.
+
+## Dónde vive la cadena
+
+Nombre canónico: **`cadenaConexion`**.
+
+| Contexto | Archivo |
+|----------|---------|
+| Desarrollo (fuente) | `src/TrabajoFinal-DarioZubaray/GUI/App.config` |
+| App compilada / instalada | `{app}\TrabajoFinal-DarioZubaray.dll.config` |
+| Tests de integración | `MPP.Tests\App.config` |
+
+```xml
+<configuration>
+  <connectionStrings>
+    <add name="cadenaConexion"
+         connectionString="Server=localhost\SQLEXPRESS;Database=DarioZubaray_TF;Integrated Security=True;Encrypt=False;" />
+  </connectionStrings>
+</configuration>
+```
+
+Formato: `Server` + `Database` + `Integrated Security=True` (Windows) o `User Id`/`Password` (SQL auth) + `Encrypt=False`.
+
+## Quién la lee
+
+```mermaid
+flowchart LR
+    CFG["App.config /<br/>.dll.config"] --> AL["AccessDAL<br/>(ctor por defecto)"]
+    CFG --> SR["SqlScriptRunner"]
+    CFG --> CC["ConnectionConfigDAL"]
+    AL --> SQL[("SQL Server")]
+    SR --> SQL
+    CC -->|"guarda/lee"| CFG
+```
+
+### `AccessDAL` — el consumidor principal
+
+```csharp
+// DAL/AccessDAL.cs:15
+public AccessDAL()
+    : this(ConfigurationManager.ConnectionStrings["cadenaConexion"].ConnectionString)
+{
+}
+
+public AccessDAL(string connectionString)
+{
+    if (string.IsNullOrWhiteSpace(connectionString))
+        connectionString = ConfigurationManager.ConnectionStrings["cadenaConexion"].ConnectionString;
+
+    _connectionString = connectionString;
+}
+```
+
+- **Constructor por defecto**: lee `cadenaConexion` del config **en cada instancia nueva** (por eso `ProbeDatabase` hace `new AccessDAL()` por cada chequeo y siempre ve la configuración vigente).
+- **Constructor con parámetro**: para tests o inyección de una cadena distinta.
+- Librería: **`Microsoft.Data.SqlClient`**.
+
+## Cómo se cambia en runtime
+
+`DAL/ConnectionConfigDAL.cs` (clase estática) es el administrador de la cadena:
+
+| Método | Qué hace |
+|--------|----------|
+| `Build(server, database)` | Arma la cadena: `Server=...;Database=...;Integrated Security=True;Encrypt=False;` |
+| `GetCurrent(out server, out db)` | Parsea la cadena vigente con `SqlConnectionStringBuilder`. |
+| `TestError(server, db)` | Prueba conectar con `ConnectTimeout=4`; devuelve `null` si conecta o el mensaje de error. |
+| `ListDatabases(server)` | Conecta a `master` y lista `sys.databases` (para el combo del formulario). |
+| `Save(server, database)` | **Escribe** la cadena en el `.dll.config` con `ConfigurationManager`. |
+
+```csharp
+// DAL/ConnectionConfigDAL.cs:143 (simplificado)
+public static void Save(string server, string database)
+{
+    string connectionString = Build(server, database);
+
+    Configuration config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+    ConnectionStringSettings settings = config.ConnectionStrings.ConnectionStrings[ConnectionName];
+
+    if (settings == null)
+        config.ConnectionStrings.ConnectionStrings.Add(
+            new ConnectionStringSettings(ConnectionName, connectionString));
+    else
+        settings.ConnectionString = connectionString;
+
+    config.Save(ConfigurationSaveMode.Modified);
+    ConfigurationManager.RefreshSection("connectionStrings");
+
+    // Verificación: si el valor leído no coincide, falla fuerte
+    if (!string.Equals(CurrentConnectionString, connectionString, StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("No se pudo actualizar el archivo de configuracion de conexion.");
+}
+```
+
+### Quién lo usa: `ConnectionConfigForm`
+
+```mermaid
+flowchart LR
+    A[LoginForm / MainForm<br/>o DB-001 al arrancar] --> B[ConnectionConfigForm]
+    B --> C{Probar conexión<br/>TestError}
+    C -->|Falla| B
+    C -->|OK| D[¿Base sin tablas?<br/>RunDirectory(sql/)]
+    D --> E[Save → .dll.config]
+    E --> F[Program.Main:<br/>ServiceLocatorBLL.Reset()]
+    F --> G[Re-intenta ProbeDatabase]
+```
+
+**`ServiceLocatorBLL.Reset()` es obligatorio** después de guardar: los MPP cacheados (singleton) conservarían la cadena vieja en su `AccessDAL` interno.
+
+## Flujo completo de una conexión
+
+```mermaid
+sequenceDiagram
+    participant P as Program.ProbeDatabase
+    participant A as AccessDAL
+    participant C as ConfigurationManager
+    participant DB as SQL Server
+
+    P->>A: new AccessDAL()
+    A->>C: ConnectionStrings["cadenaConexion"]
+    C-->>A: string
+    P->>A: TestConnection()
+    A->>DB: SqlConnection.Open()
+    alt OK
+        DB-->>A: conectado
+        A-->>P: true
+    else Error (DB-001)
+        A-->>P: excepción capturada → Unavailable
+    end
+```
+
+## Errores típicos
+
+| Código / síntoma | Causa | Dónde se ve |
+|------------------|-------|-------------|
+| **DB-001** | Servidor caído, instancia inexistente o base inexistente | MessageBox al arrancar / en login |
+| **DB-002** | Configuración inválida (cadena ausente o mal formada) | Catálogo `ErrorCodesBLL.Database` |
+| **DB-003** | Falló la query | Catálogo `ErrorCodesBLL.Database` |
+| `No se pudo actualizar el archivo de configuracion` | El `.dll.config` no es escribible (permisos) o no coincide lo leído | `ConnectionConfigDAL.Save` |
+
+Ver [Códigos de error](../7-logging-y-errores/codigos-de-error.mdx) para el catálogo completo.
+
+## Verificación
+
+```powershell
+# 1) La cadena del config
+Get-Content .\TrabajoFinal-DarioZubaray.dll.config
+
+# 2) Probar conexión sin abrir la GUI
+.\TrabajoFinal-DarioZubaray.exe --test-connection
+echo $LASTEXITCODE   # 0 OK / 2 sin conexión
+```
+
+## Relacionado
+
+- [Flujo de arranque](../3-arranque-y-bootstrap/flujo-de-arranque.mdx)
+- [Guardar datos](./guardar-datos.mdx)
+- [CLI de mantenimiento](../2-instalacion/cli-mantenimiento.mdx)

@@ -91,8 +91,8 @@ namespace MPP
         {
             string query = @"SELECT p.id, p.name, p.label, p.description, p.is_system
                             FROM permissions p
-                            INNER JOIN role_permissions rp ON p.id = rp.permission_id
-                            WHERE rp.role_id = @roleId";
+                            LEFT JOIN role_permissions rp ON p.id = rp.permission_id AND rp.role_id = @roleId
+                            WHERE rp.role_id IS NOT NULL OR p.is_system = 1";
             SqlParameter[] parameters = new SqlParameter[]
             {
                 new SqlParameter("@roleId", roleId)

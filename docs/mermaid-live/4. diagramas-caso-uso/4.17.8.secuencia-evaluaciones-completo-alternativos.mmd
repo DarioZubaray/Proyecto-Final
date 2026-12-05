@@ -1,0 +1,79 @@
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Profesor
+    participant frm as frm : EvaluationForm
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant evaluationBLL as evaluationBLL : EvaluationBLL
+    participant evaluationMPP as evaluationMPP : EvaluationMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Profesor,bd: CU-17 Registrar Evaluación y Notas - flujos alternativos
+
+    Profesor->>frm: Accede "Evaluaciones"
+    frm->>courseBLL: FindByTeacherId(teacherId)
+    activate frm
+    courseBLL->>courseMPP: FindByTeacherId(teacherId)
+    courseMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de los cursos del docente
+    bd-->>dal: Filas resultantes
+    dal-->>courseMPP: DataTable
+    courseMPP-->>courseBLL: List<CourseBE>
+    courseBLL-->>frm: List<CourseBE>
+    deactivate frm
+
+    alt El docente no tiene cursos asignados
+        rect #9c9c9c
+            frm-->>Profesor: "No tiene cursos asignados"
+        end
+    else El docente tiene cursos asignados
+        rect #9c9c9c
+            Profesor->>frm: Selecciona "Curso", "Nombre" y "Fecha"
+            Profesor->>frm: Presiona el botón "Cargar alumnos"
+        end
+
+        alt El curso no tiene alumnos inscriptos
+            frm-->>Profesor: "El curso seleccionado no tiene alumnos inscriptos."
+        else Hay alumnos inscriptos
+            Profesor->>frm: Completa "Nota" de alumno y presiona "Guardar"
+
+            alt El nombre de la evaluación está vacío
+                rect #9c9c9c
+                    frm->>frm: ValidateInputs(): bool
+                    frm-->>Profesor: "El nombre de la evaluación es obligatorio (BIZ-013)"
+                end
+            else Una nota está fuera del rango 0 a 10
+                rect #9c9c9c
+                    frm->>frm: CollectGrades(): List<GradeBE>
+                    frm-->>Profesor: "La nota debe estar entre 0 y 10 (BIZ-015)"
+                end
+            else Datos válidos en la interfaz
+                rect rgba(200, 255, 200, 0.5)
+                    frm->>evaluationBLL: Save(evaluation, grades)
+                    evaluationBLL->>evaluationMPP: FindByTeacherId(teacherId)
+                    evaluationMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de los cursos del docente
+         bd-->>dal: Filas resultantes
+                    dal-->>evaluationMPP: DataTable
+                    evaluationMPP-->>evaluationBLL: List<CourseBE>
+                end
+
+                alt El curso no le pertenece al docente
+                    rect #9c9c9c
+                        evaluationBLL-->>frm: false
+                        frm-->>Profesor: "El curso seleccionado no le pertenece (BIZ-014)"
+                    end
+                else Curso propio del docente
+                    Note over evaluationBLL,frm: El alta de la evaluación y las notas continúan en el flujo básico
+                end
+            end
+        end
+    end

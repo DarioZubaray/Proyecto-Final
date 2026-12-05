@@ -1,0 +1,115 @@
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Coordinador
+    participant frm as frm : CourseForm
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Coordinador,bd: CU-11 Crear Curso - Diagrama de Secuencia Detallado
+
+    Coordinador->>frm: Accede a "Cursos" y presiona "Nuevo"
+    frm-->>Coordinador: Muestra el alta de cursos
+    rect #9c9c9c
+        Coordinador->>frm: Completa el campo "Nombre"
+        Coordinador->>frm: Completa el campo "Descripción"
+        Coordinador->>frm: Completa el campo "Fecha de inicio"
+        Coordinador->>frm: Completa el campo "Fecha de fin"
+        Coordinador->>frm: Selecciona el campo "Aula"
+        Coordinador->>frm: Completa el campo "Hora de inicio"
+        Coordinador->>frm: Completa el campo "Hora de fin"
+        opt Asignar uno o más profesores (1..N)
+            loop 1..N veces (mínimo 1, mientras haya disponibles)
+                Coordinador->>frm: Selecciona profesor de "disponibles" y "Agregar"
+                frm-->>Coordinador: Muestra profesor en "asignados"
+            end
+        end
+        Coordinador->>frm: Presiona el botón "Guardar"
+    end
+
+    alt Campos obligatorios incompletos o inválidos
+        rect #ffabab
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Coordinador: Muestra el mensaje del primer campo observado
+        end
+    else Ningún docente asignado
+        rect #ffabab
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Coordinador: Muestra "Debe asignar al menos un profesor"
+        end
+    else Datos correctos
+        frm->>courseBLL: ValidateTeacherOverlap(courseId, ...)
+        activate frm
+        courseBLL->>courseMPP: ExistsTeacherOverlap(teacherId, ...)
+        courseMPP->>dal: Read(consulta, parameters)
+        dal->>bd: Consulta de solapamiento de profesor
+        bd-->>dal: Filas resultantes
+        dal-->>courseMPP: DataTable
+        courseMPP-->>courseBLL: false
+        courseBLL-->>frm: false
+        deactivate frm
+
+        alt Profesor con curso en el mismo día y horario
+            rect #ffabab
+                courseBLL-->>frm: true
+                frm-->>Coordinador: "profesores tienen asignado en el mismo día"
+            end
+        else Sin solapamiento de profesores
+            frm->>courseBLL: Save(course: CourseBE)
+            activate frm
+            courseBLL->>courseMPP: ExistsClassroomOverlap(classroomId, ...)
+            courseMPP->>dal: ReadScalar(consulta, parameters)
+            dal->>bd: Consulta de traslape del aula
+            bd-->>dal: Cantidad de coincidencias
+            dal-->>courseMPP: int
+            courseMPP-->>courseBLL: false
+            courseBLL-->>frm: true
+            deactivate frm
+            
+            alt Aula ocupada en el día y horario
+                rect #ffabab
+                    courseBLL-->>frm: false
+                    frm-->>Coordinador: "El aula ya está ocupada en ese horario."
+                end
+            else Aula libre
+                rect rgba(200, 255, 200, 0.5)
+                    frm->>courseBLL: Save(course)
+                    activate frm
+                    courseBLL->>courseMPP: ExistsClassroomOverlap(classroomId, ...)
+                    courseMPP->>dal: ReadScalar(consulta, parameters)
+                    dal->>bd: Consulta de solapamiento del aula
+                    bd-->>dal: Cantidad de coincidencias
+                    dal-->>courseMPP: int
+                    courseMPP-->>courseBLL: false
+                    courseBLL->>courseMPP: Save(course)
+                    courseMPP->>dal: ReadScalar(consulta, parameters)
+                    dal->>bd: Alta del curso
+                    bd-->>dal: Identidad de la fila
+                    dal-->>courseMPP: int
+                    courseMPP-->>courseBLL: true
+                    courseBLL-->>frm: true
+                    deactivate frm
+
+                    frm->>courseBLL: SaveTeachers(courseId, teacherIds)
+                    activate frm
+                    courseBLL->>courseMPP: SaveTeachers(courseId, teacherIds)
+                    courseMPP->>dal: Save(operacion, parameters)
+                    dal->>bd: Registro de la asignación de profesores
+                    bd-->>dal: 1 fila afectada
+                    dal-->>courseMPP: true
+                    courseMPP-->>courseBLL: true
+                    courseBLL-->>frm: true
+                    deactivate frm
+                    frm-->>Coordinador: "Curso creado exitosamente"
+                end
+            end
+        end
+    end

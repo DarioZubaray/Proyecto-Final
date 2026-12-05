@@ -1,0 +1,89 @@
+---
+title: Pruebas
+sidebar_position: 9
+---
+
+# Pruebas
+
+La solución tiene **dos proyectos de prueba** con distintos niveles de aislamiento:
+
+| Proyecto | Tipo | ¿Necesita SQL Server? | Stack |
+|----------|------|------------------------|-------|
+| **BLL.Tests** | Unitarias con **mocks** | **No** | MSTest + Moq |
+| **MPP.Tests** | **Integración** | **Sí** (instancia local) | MSTest + Moq |
+
+## Cómo correrlas
+
+```powershell
+# Todo
+dotnet test TrabajoFinal-DarioZubaray.sln
+
+# Solo BLL (sin base)
+dotnet test BLL.Tests\BLL.Tests.csproj
+
+# Solo MPP (integración)
+dotnet test MPP.Tests\MPP.Tests.csproj
+
+# Filtrar por nombre
+dotnet test --filter FullyQualifiedName~AuthBLLTests
+dotnet test --filter FullyQualifiedName~Dvh
+```
+
+:::warning
+`MPP.Tests` apunta a una instancia local concreta (configuración en `MPP.Tests\App.config`). Sin SQL Server corriendo, esos tests fallan — no es regressión.
+:::
+
+## Qué cubren
+
+### BLL.Tests (unitarias / mocks)
+
+| Área | Ejemplos de test |
+|------|------------------|
+| Autenticación | login ok/fallido, reintentos, bloqueo al 3.er intento, exención de `admin` |
+| Cifrado de contraseñas | BCrypt hash/verify, detección de SHA-256 legacy, `PasswordHasher` |
+| Usuarios | CRUD, protección del admin, baja lógica, cambio de idioma/contraseña |
+| Roles y permisos | árbol Composite, permisos de sistema, jerarquía |
+| Historial de actividad | Decorator guarda el registro, paginación, `TotalPages` |
+| Preferencias locales | lectura/escritura del `preferences.json`, normalización de idioma |
+| i18n | `CultureHelperBLL.SetCulture` (fallback a `es`) |
+| Académico | aulas, cursos (traslape), inscripciones (duplicado/traslape), asistencia |
+| **DVH** | serialización/normalización, bloqueo de login por INT-001, auditoría, paridad con backfill T-SQL |
+
+Los MPP se mockean con **Moq** (`IUserMPP`, `IRoleMPP`…), lo que es posible gracias a las interfaces por entidad y la inyección por constructor (ver [SOLID](./4-arquitectura/solid.mdx#d--dependency-inversion)).
+
+### MPP.Tests (integración)
+
+Verifican el SQL real contra la base: CRUD de usuarios/roles/actividad/aulas/cursos/inscripciones/asistencia y la **paridad del DVH con el backfill en T-SQL** (`Dvh_BackfillExpression_MatchesApplicationHash`, `EvaluationDvhIntegrationTests`, `GradeDvhVerifierBLLTests`).
+
+Usan un helper de setup (`MPP.Tests/Setup/TestDatabaseHelper.cs`) que crea/limpia tablas de prueba (incluida `activity_logs` con su FK e índice).
+
+## Resultados previos
+
+El repo guarda ejecuciones en `src/TrabajoFinal-DarioZubaray/TestResults/*.trx` (archivos de Test Explorer / `dotnet test --logger trx`).
+
+## Patrones de test en el código
+
+```csharp
+// BLL.Tests — el mpp se inyecta como mock
+var mppMock = new Mock<IUserMPP>();
+mppMock.Setup(m => m.FindById(It.IsAny<UserBE>())).Returns(usuarioExistente);
+
+var bll = new UserBLL(mppMock.Object);   // constructor con abstracción
+var result = bll.Save(user);
+
+Assert.IsFalse(result);   // BIZ-005: admin protegido
+mppMock.Verify(m => m.Save(It.IsAny<UserBE>()), Times.Never);
+```
+
+## CI local: orden recomendado
+
+```powershell
+dotnet build TrabajoFinal-DarioZubaray.sln -c Debug   # 1) debe compilar limpio
+dotnet test BLL.Tests\BLL.Tests.csproj               # 2) rápido, sin base
+dotnet test MPP.Tests\MPP.Tests.csproj               # 3) requiere SQL Server
+```
+
+## Relacionado
+
+- [Capas](./4-arquitectura/capas.mdx) — por qué existen interfaces en MPP
+- [Integridad DVH](./5-datos/integridad-dvh.mdx) — tests de paridad T-SQL

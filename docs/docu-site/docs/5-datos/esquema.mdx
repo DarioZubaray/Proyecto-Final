@@ -1,0 +1,221 @@
+---
+title: Esquema de la base
+---
+
+# Esquema de la base
+
+Base **`DarioZubaray_TF`** con **16 tablas**, creada íntegramente por `01_v1.5.0_CreateTables.sql` (idempotente). El seed opcional es `02_v1.5.0_SeedDemoData.sql`.
+
+## Modelo entidad-relación
+
+```mermaid
+erDiagram
+    roles {
+        int id PK
+        string name UK
+    }
+    permissions {
+        int id PK
+        string name UK
+        string label
+        string description
+        bool is_system
+    }
+    role_permissions {
+        int role_id FK
+        int permission_id FK
+    }
+    role_hierarchy {
+        int parent_role_id FK
+        int child_role_id FK
+    }
+    users {
+        int id PK
+        string user_name UK
+        string password_hash
+        bool is_active
+        bool is_blocked
+        int retries_count
+        datetime last_update
+        datetime created_at
+        int role_id FK
+        string language
+        string theme
+        string dvh
+    }
+    activity_logs {
+        int id PK
+        int user_id FK
+        string action
+        string form_name
+        string description
+        datetime created_at
+    }
+    schema_versions {
+        int id PK
+        string version
+        string script_name
+        datetime applied_at
+    }
+    classrooms {
+        int id PK
+        string name
+        int capacity
+        bool is_active
+        datetime created_at
+        datetime last_update
+    }
+    courses {
+        int id PK
+        string name
+        string description
+        datetime start_date
+        datetime end_date
+        int classroom_id FK
+        int day_of_week
+        time start_time
+        time end_time
+        bool is_active
+        datetime created_at
+        datetime last_update
+    }
+    course_teachers {
+        int id PK
+        int course_id FK
+        int teacher_id FK
+        bool is_active
+        datetime created_at
+    }
+    students {
+        int id PK
+        string first_name
+        string last_name
+        string document UK
+        string email
+        string phone
+        bool is_active
+        datetime created_at
+        datetime last_update
+    }
+    course_students {
+        int id PK
+        int course_id FK
+        int student_id FK
+        bool is_active
+        datetime created_at
+    }
+    attendance {
+        int id PK
+        int course_id FK
+        int student_id FK
+        date date
+        bool is_present
+        datetime created_at
+    }
+    evaluations {
+        int id PK
+        int course_id FK
+        string name
+        date date
+        int created_by FK
+        datetime created_at
+        datetime last_update
+        string dvh
+    }
+    grades {
+        int id PK
+        int evaluation_id FK
+        int student_id FK
+        decimal grade
+        string dvh
+    }
+    tickets {
+        int id PK
+        int user_id FK
+        string subject
+        string description
+        bool is_closed
+        datetime created_at
+        datetime closed_at
+        int closed_by FK
+    }
+
+    users }o--|| roles : "role_id"
+    roles ||--o{ role_permissions : "permissions"
+    permissions ||--o{ role_permissions : "assigned to"
+    roles ||--o{ role_hierarchy : "parent"
+    roles ||--o{ role_hierarchy : "child"
+    users ||--o{ activity_logs : "activity log"
+    classrooms ||--o{ courses : "classroom"
+    courses ||--o{ course_teachers : "teachers"
+    users ||--o{ course_teachers : "teaches"
+    courses ||--o{ course_students : "students"
+    students ||--o{ course_students : "enrolled in"
+    courses ||--o{ attendance : "classes"
+    students ||--o{ attendance : "attendance"
+    courses ||--o{ evaluations : "evaluations"
+    users ||--o{ evaluations : "created by"
+    evaluations ||--o{ grades : "grades"
+    students ||--o{ grades : "grades of"
+    users ||--o{ tickets : "reports"
+    users ||--o{ tickets : "closes"
+```
+
+:::note
+Los archivos fuente son `docs/mermaid-live/8. diagramas-entidad-relacion/8.1.er-seguridad.mmd`, `8.2.er-academico.mmd` y `8.3.er-tickets.mmd` (con sus PNG renderizados al lado). La versión de arriba es el DER global de referencia; `schema_versions` queda fuera de los diagramas por módulo.
+:::
+
+## Grupos de tablas
+
+| Grupo | Tablas | Notas |
+|-------|--------|-------|
+| **Seguridad** | `users`, `roles`, `permissions`, `role_permissions`, `role_hierarchy` | Matriz de 19 permisos; `role_hierarchy` habilita roles padre-hijo (Composite). |
+| **Auditoría** | `activity_logs`, `schema_versions` | Historial de actividad (Decorator) y control de versiones de esquema. |
+| **Académico** | `classrooms`, `courses`, `course_teachers`, `students`, `course_students`, `attendance`, `evaluations`, `grades` | Relaciones N:N con tablas puente (`course_teachers`, `course_students`). |
+| **Soporte** | `tickets` | Alta por Coordinador/Profesor, cierre por Coordinador. |
+| **Integridad** | columnas `dvh` en `users`, `evaluations`, `grades` | Dígito Verificador Horizontal (ver [DVH](./integridad-dvh.mdx)). |
+
+## Estados de usuario (v1.5.0)
+
+Dos columnas distintas con semánticas distintas — pregunta clásica de defensa:
+
+| Columna | Significado | Quién la cambia |
+|---------|-------------|-----------------|
+| `is_active` | **Baja lógica** del ABM: el usuario queda eliminado, oculto de la grilla salvo que se marque «Ver eliminados». | ABM de usuarios (Coordinador/Admin). |
+| `is_blocked` | **Bloqueo automático** por 3 intentos fallidos de login: sigue visible en la grilla con Estado «Bloqueado». | `AuthBLL` al superar reintentos; se desbloquea desde la edición de usuario. |
+
+- El 3.º intento fallido solo pone `is_blocked = 1` **sin tocar** `is_active`.
+- El usuario `admin` está **exento** de ambas cosas.
+- El DVH de `users` incluye `is_blocked` al final del payload.
+
+## Datos core que trae el `01`
+
+- Roles: Admin, Coordinador, Profesor (y Director en la matriz de casos de uso).
+- Matriz de **19 permisos** (`FORM_*`) con sus asignaciones por rol.
+- Usuario `admin` con hash de contraseña.
+- Registro `1.5.0` en `schema_versions`.
+
+## Migraciones
+
+No hay carpeta de migraciones incrementales: hasta la v1.4.0 existían scripts `03`–`07` (migraciones/rollbacks) y se **eliminaron**, porque el `01` alcanza el estado final de forma idempotente. El «mecanismo de migración» es:
+
+1. `IsSchemaOutdated()` detecta columnas faltantes (`COL_LENGTH`).
+2. Se re-corré `01`, que agrega columnas con guardas `IF COL_LENGTH(...) IS NULL ALTER TABLE ...`.
+3. Backfill del DVH donde corresponde.
+
+Ver [Scripts SQL](../3-arranque-y-bootstrap/scripts-sql.mdx).
+
+## Consultas útiles
+
+```sql
+-- Tablas existentes
+SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_TYPE='BASE TABLE' AND TABLE_SCHEMA='dbo' ORDER BY 1;
+
+-- Versión de esquema aplicada
+SELECT * FROM schema_versions ORDER BY applied_at DESC;
+
+-- Usuarios con su rol
+SELECT u.id, u.user_name, r.name AS rol, u.is_active, u.is_blocked
+FROM users u JOIN roles r ON r.id = u.role_id ORDER BY u.id;
+```

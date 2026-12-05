@@ -106,29 +106,11 @@ namespace BE.Properties {
         }
         
         /// <summary>
-        ///   Busca una cadena traducida similar a Código de doble factor inválido..
+        ///   Busca una cadena traducida similar a Usuario eliminado. Contacte al administrador..
         /// </summary>
-        public static string Auth_TwoFactorInvalid {
+        public static string Auth_UserDeleted {
             get {
-                return ResourceManager.GetString("Auth_TwoFactorInvalid", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Ingrese el código de doble factor de autenticación..
-        /// </summary>
-        public static string Auth_TwoFactorPrompt {
-            get {
-                return ResourceManager.GetString("Auth_TwoFactorPrompt", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Usuario bloqueado. Contacte al administrador..
-        /// </summary>
-        public static string Auth_UserBlocked {
-            get {
-                return ResourceManager.GetString("Auth_UserBlocked", resourceCulture);
+                return ResourceManager.GetString("Auth_UserDeleted", resourceCulture);
             }
         }
         
@@ -255,42 +237,6 @@ namespace BE.Properties {
         public static string Theme_System {
             get {
                 return ResourceManager.GetString("Theme_System", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Código de verificación:.
-        /// </summary>
-        public static string TwoFactor_CodeLabel {
-            get {
-                return ResourceManager.GetString("TwoFactor_CodeLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Aceptar.
-        /// </summary>
-        public static string TwoFactor_AcceptButton {
-            get {
-                return ResourceManager.GetString("TwoFactor_AcceptButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Cancelar.
-        /// </summary>
-        public static string TwoFactor_CancelButton {
-            get {
-                return ResourceManager.GetString("TwoFactor_CancelButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Doble Factor de Autenticación.
-        /// </summary>
-        public static string TwoFactor_Title {
-            get {
-                return ResourceManager.GetString("TwoFactor_Title", resourceCulture);
             }
         }
         
@@ -466,6 +412,60 @@ namespace BE.Properties {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Ver eliminados.
+        /// </summary>
+        public static string UserManagement_ShowDeleted {
+            get {
+                return ResourceManager.GetString("UserManagement_ShowDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Estado.
+        /// </summary>
+        public static string UserManagement_StatusColumn {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusColumn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Activo.
+        /// </summary>
+        public static string UserManagement_StatusActive {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Bloqueado.
+        /// </summary>
+        public static string UserManagement_StatusBlocked {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusBlocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Eliminado.
+        /// </summary>
+        public static string UserManagement_StatusDeleted {
+            get {
+                return ResourceManager.GetString("UserManagement_StatusDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a El usuario ya está eliminado..
+        /// </summary>
+        public static string UserManagement_AlreadyDeleted {
+            get {
+                return ResourceManager.GetString("UserManagement_AlreadyDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a Nuevo Usuario.
         /// </summary>
         public static string UserForm_NewTitle {
@@ -502,11 +502,11 @@ namespace BE.Properties {
         }
         
         /// <summary>
-        ///   Busca una cadena traducida similar a Activo.
+        ///   Busca una cadena traducida similar a Bloqueado por intentos.
         /// </summary>
-        public static string UserForm_IsActiveLabel {
+        public static string UserForm_IsBlockedLabel {
             get {
-                return ResourceManager.GetString("UserForm_IsActiveLabel", resourceCulture);
+                return ResourceManager.GetString("UserForm_IsBlockedLabel", resourceCulture);
             }
         }
         
@@ -599,6 +599,150 @@ namespace BE.Properties {
         public static string UserForm_RoleUser {
             get {
                 return ResourceManager.GetString("UserForm_RoleUser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Promedio.
+        /// </summary>
+        public static string Chart_AxisAverage {
+            get {
+                return ResourceManager.GetString("Chart_AxisAverage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Cantidad de alumnos.
+        /// </summary>
+        public static string Chart_AxisFrequency {
+            get {
+                return ResourceManager.GetString("Chart_AxisFrequency", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Nota.
+        /// </summary>
+        public static string Chart_AxisGrade {
+            get {
+                return ResourceManager.GetString("Chart_AxisGrade", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Alumno.
+        /// </summary>
+        public static string Chart_AxisStudent {
+            get {
+                return ResourceManager.GetString("Chart_AxisStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Genere el informe para ver los gráficos..
+        /// </summary>
+        public static string Chart_GenerateFirst {
+            get {
+                return ResourceManager.GetString("Chart_GenerateFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Aprobados.
+        /// </summary>
+        public static string Chart_LegendApproved {
+            get {
+                return ResourceManager.GetString("Chart_LegendApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Reprobados.
+        /// </summary>
+        public static string Chart_LegendFailed {
+            get {
+                return ResourceManager.GetString("Chart_LegendFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Sin notas.
+        /// </summary>
+        public static string Chart_LegendNoGrades {
+            get {
+                return ResourceManager.GetString("Chart_LegendNoGrades", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Promedio general.
+        /// </summary>
+        public static string Chart_LineGeneralAverage {
+            get {
+                return ResourceManager.GetString("Chart_LineGeneralAverage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a No hay promedios cargados para graficar..
+        /// </summary>
+        public static string Chart_NoGrades {
+            get {
+                return ResourceManager.GetString("Chart_NoGrades", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Sin gráficos disponibles para este tipo de informe..
+        /// </summary>
+        public static string Chart_NotAvailable {
+            get {
+                return ResourceManager.GetString("Chart_NotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Gráficos.
+        /// </summary>
+        public static string Chart_TabCharts {
+            get {
+                return ResourceManager.GetString("Chart_TabCharts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Datos.
+        /// </summary>
+        public static string Chart_TabData {
+            get {
+                return ResourceManager.GetString("Chart_TabData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Promedio por alumno.
+        /// </summary>
+        public static string Chart_TitleAverageByStudent {
+            get {
+                return ResourceManager.GetString("Chart_TitleAverageByStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Distribución de promedios.
+        /// </summary>
+        public static string Chart_TitleHistogram {
+            get {
+                return ResourceManager.GetString("Chart_TitleHistogram", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Aprobados y reprobados.
+        /// </summary>
+        public static string Chart_TitlePassFail {
+            get {
+                return ResourceManager.GetString("Chart_TitlePassFail", resourceCulture);
             }
         }
         
@@ -1618,9 +1762,9 @@ namespace BE.Properties {
             }
         }
         
-        public static string EnrollmentManagementForm_SearchLabel {
+        public static string EnrollmentManagementForm_EnrollmentSearchLabel {
             get {
-                return ResourceManager.GetString("EnrollmentManagementForm_SearchLabel", resourceCulture);
+                return ResourceManager.GetString("EnrollmentManagementForm_EnrollmentSearchLabel", resourceCulture);
             }
         }
         
@@ -1693,6 +1837,36 @@ namespace BE.Properties {
         public static string EnrollmentManagementForm_ConfirmEnrollMessage {
             get {
                 return ResourceManager.GetString("EnrollmentManagementForm_ConfirmEnrollMessage", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_StudentsTitle {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_StudentsTitle", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_SelectionHint {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_SelectionHint", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_StudentSearchLabel {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_StudentSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string EnrollmentManagementForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("EnrollmentManagementForm_CourseSearchLabel", resourceCulture);
             }
         }
         
@@ -1978,9 +2152,39 @@ namespace BE.Properties {
             }
         }
         
+        public static string AttendanceForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("AttendanceForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("AttendanceForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceForm_LoadStudentsButton {
+            get {
+                return ResourceManager.GetString("AttendanceForm_LoadStudentsButton", resourceCulture);
+            }
+        }
+        
         public static string AttendanceViewForm_Title {
             get {
                 return ResourceManager.GetString("AttendanceViewForm_Title", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceViewForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("AttendanceViewForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string AttendanceViewForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("AttendanceViewForm_CourseSearchLabel", resourceCulture);
             }
         }
         
@@ -2454,6 +2658,12 @@ namespace BE.Properties {
             }
         }
         
+        public static string StudentForm_ActiveLabel {
+            get {
+                return ResourceManager.GetString("StudentForm_ActiveLabel", resourceCulture);
+            }
+        }
+        
         public static string StudentForm_BtnSave {
             get {
                 return ResourceManager.GetString("StudentForm_BtnSave", resourceCulture);
@@ -2700,6 +2910,24 @@ namespace BE.Properties {
             }
         }
         
+        public static string EvaluationForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("EvaluationForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string EvaluationForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("EvaluationForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string EvaluationForm_SearchButton {
+            get {
+                return ResourceManager.GetString("EvaluationForm_SearchButton", resourceCulture);
+            }
+        }
+        
         public static string Main_MenuReports {
             get {
                 return ResourceManager.GetString("Main_MenuReports", resourceCulture);
@@ -2715,6 +2943,24 @@ namespace BE.Properties {
         public static string Main_MenuReportsCustom {
             get {
                 return ResourceManager.GetString("Main_MenuReportsCustom", resourceCulture);
+            }
+        }
+        
+        public static string PerformanceForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("PerformanceForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string PerformanceForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("PerformanceForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string PerformanceForm_SearchButton {
+            get {
+                return ResourceManager.GetString("PerformanceForm_SearchButton", resourceCulture);
             }
         }
         
@@ -2811,6 +3057,24 @@ namespace BE.Properties {
         public static string PerformanceForm_NoGrades {
             get {
                 return ResourceManager.GetString("PerformanceForm_NoGrades", resourceCulture);
+            }
+        }
+        
+        public static string ReportForm_CoursesTitle {
+            get {
+                return ResourceManager.GetString("ReportForm_CoursesTitle", resourceCulture);
+            }
+        }
+        
+        public static string ReportForm_CourseSearchLabel {
+            get {
+                return ResourceManager.GetString("ReportForm_CourseSearchLabel", resourceCulture);
+            }
+        }
+        
+        public static string ReportForm_SearchButton {
+            get {
+                return ResourceManager.GetString("ReportForm_SearchButton", resourceCulture);
             }
         }
         
@@ -3045,6 +3309,24 @@ namespace BE.Properties {
         public static string Register_Success {
             get {
                 return ResourceManager.GetString("Register_Success", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a No se pudo conectar con la base de datos. (Código: {0}) [resto de la cadena] ¿Desea configurar la conexión?.
+        /// </summary>
+        public static string Auth_DbUnavailableConfigure {
+            get {
+                return ResourceManager.GetString("Auth_DbUnavailableConfigure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Instalando esquema de la base de datos....
+        /// </summary>
+        public static string Db_InstallingSchema {
+            get {
+                return ResourceManager.GetString("Db_InstallingSchema", resourceCulture);
             }
         }
     }

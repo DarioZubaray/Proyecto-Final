@@ -1,0 +1,43 @@
+---
+sidebar_position: 1
+title: Introducción
+---
+
+# Bienvenido a la guía de desarrollo
+
+Esta documentación es el **know-how transfer** del proyecto: todo lo que necesitás saber para incorporarte al equipo y para responder, con fundamento, cómo funciona cada parte del sistema en la defensa del trabajo final.
+
+## Qué encontrás acá
+
+| Sección | Contenido |
+|---------|-----------|
+| [1. Empezar](./1-empezar/requisitos.mdx) | Requisitos del entorno y visión general de la arquitectura. |
+| [2. Instalación](./2-instalacion/instalador.mdx) | Instalador offline/online, ejecución desde fuente y CLI de mantenimiento. |
+| [3. Arranque y bootstrap](./3-arranque-y-bootstrap/flujo-de-arranque.mdx) | Cómo arranca la aplicación, instala el esquema y decide Login vs Registro. |
+| [4. Arquitectura](./4-arquitectura/capas.mdx) | Capas, patrones de diseño (Composite, Multiton, Decorator, Strategy) y SOLID. |
+| [5. Datos](./5-datos/conexion-bd.mdx) | Conexión a SQL Server, guardado de datos, esquema e integridad (DVH). |
+| [6. UI transversal](./6-ui-transversal/internacionalizacion.mdx) | Internacionalización (es/en/pt-BR) y temas de color (System/Light/Dark). |
+| [7. Logging y errores](./7-logging-y-errores/historial-de-actividad.mdx) | Historial de actividad, logs de diagnóstico y catálogo de códigos de error. |
+| [Pruebas](./pruebas.mdx) | Cómo correr y entender la suite (BLL.Tests y MPP.Tests). |
+| [FAQ de defensa](./faq-defensa.mdx) | Preguntas típicas de la defensa con respuestas argumentadas. |
+
+## Cómo usar esta guía
+
+- **Si sos nuevo en el equipo**: empezá por [Requisitos](./1-empezar/requisitos.mdx) → [Arquitectura general](./1-empezar/arquitectura-general.mdx) → [Flujo de arranque](./3-arranque-y-bootstrap/flujo-de-arranque.mdx).
+- **Si vas a tocar código de datos**: leé [Conexión a BD](./5-datos/conexion-bd.mdx) y [Guardar datos](./5-datos/guardar-datos.mdx) antes de escribir un mapper nuevo.
+- **Si te preparás para la defensa**: andá directo al [FAQ de defensa](./faq-defensa.mdx) y usá las páginas de detalle como respaldo.
+
+Cada página how-to sigue el mismo patrón: **qué es → por qué existe → cómo funciona (diagrama) → código real → cómo verificarlo → puntos a tener en cuenta**.
+
+## Stack resumido
+
+- **Escritorio**: WinForms sobre **.NET 10** (`net10.0-windows`), SDK 10.0.400+.
+- **Base de datos**: **SQL Server** (por defecto `localhost\SQLEXPRESS`, base `DarioZubaray_TF`), acceso con `Microsoft.Data.SqlClient`.
+- **Arquitectura en capas**: `GUI` → `BLL` → `MPP` → `DAL` → `BE`.
+- **Patrones**: Composite (permisos), Singleton/Multiton (servicios y sesiones), Decorator (historial de actividad), Strategy (hash de contraseñas).
+- **Pruebas**: MSTest + Moq (`BLL.Tests` con mocks, `MPP.Tests` de integración).
+- **Instalador**: Inno Setup en dos modos (offline self-contained / online con descarga de runtime).
+
+## Diagramas
+
+Los diagramas están en **Mermaid** (se renderizan en cada página) y en **ASCII** (bloques de código) cuando conviene para copiar/pegar en terminal o revisar el diff. Los `.mmd` fuente viven en la carpeta `docs/mermaid-live/` del repositorio, junto con sus PNG renderizados.

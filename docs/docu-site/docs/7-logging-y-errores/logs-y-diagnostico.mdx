@@ -1,0 +1,148 @@
+---
+title: Logs y diagnóstico
+---
+
+# Logs y diagnóstico
+
+La **bitácora de acciones** (el «log manager»: qué hizo cada usuario, cuándo y por qué, guardado en la base) está en [Historial de actividad](./historial-de-actividad.mdx). Esta página cubre el **resto de mecanismos**: **archivos físicos de diagnóstico** y el manejo de excepciones.
+
+Dato a tener en cuenta: **no hay un logger de archivo general** (no se usa `ILogger`, log4net, NLog, Serilog ni `Trace`). Lo que existen son **cuatro mecanismos**, cada uno con su alcance:
+
+## Mapa completo
+
+| # | Mecanismo | Destino | Quién lo escribe | Cuándo |
+|---|-----------|---------|------------------|--------|
+| 1 | **Historial de Actividad** | Tabla `activity_logs` (BD) | `ActivityBLL` → Decorator → `ActivityMPP` | Siempre (login, logout, apertura de formularios) |
+| 2 | **Log de bootstrap (CLI)** | `%TEMP%\TrabajoFinal-DarioZubaray_bootstrap.log` | `Program.CliLog` | Solo con argumentos de consola (`--bootstrap`, `--test-connection`) |
+| 3 | **Log de instalación** | `%LocalAppData%\TrabajoFinal-instalacion.log` | Inno Setup (`setup.iss`) | Solo si falla el post-instalación |
+| 4 | **Handler global de excepciones** | **No persiste**: solo `MessageBox` | `Program.ShowUnhandledError` | Excepciones no capturadas (hilo UI u otros hilos) |
+
+```mermaid
+flowchart TB
+    subgraph App["Aplicación .NET"]
+        H[Historial de Actividad<br/>activity_logs] 
+        C[CliLog → %TEMP%<br/>solo modo consola]
+        G[Handler global → MessageBox<br/>GEN-001, sin archivo]
+        W[Console.WriteLine ad-hoc<br/>invisible en WinForms]
+    end
+    subgraph Instalador["Inno Setup"]
+        I[TrabajoFinal-instalacion.log<br/>solo en error]
+    end
+```
+
+## 1. Historial de Actividad (el «log» real)
+
+Es **auditoría de negocio**, no log técnico: registra *quién hizo qué* (LOGIN, LOGOUT, apertura de formularios), no errores ni stack traces. Detalle completo en [Historial de actividad](./historial-de-actividad.mdx).
+
+## 2. Log de bootstrap (CLI)
+
+Escritor: `Program.CliLog` (GUI/Program.cs:285):
+
+```csharp
+private static void CliLog(string message)
+{
+    try
+    {
+        string path = Path.Combine(
+            Path.GetTempPath(),
+            "TrabajoFinal-DarioZubaray_bootstrap.log");
+
+        File.AppendAllText(path,
+            DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " +
+            message + Environment.NewLine);
+    }
+    catch
+    {
+    }   // falla silenciosa: el log nunca rompe la CLI
+}
+```
+
+- **Solo se invoca en modo consola** (`RunCommandLine`, `CliTestConnection`, `CliBootstrap`): en la GUI **no se escribe nada** en ese archivo.
+- Los mensajes los genera `SqlScriptRunner.RunDirectory` vía el callback `log` (`base verificada`, `OK <script> (N lotes)`, `FAIL <script> - <ex>`).
+- En el arranque GUI, `ProbeDatabase` llama a `RunDirectory(sqlDir)` **sin callback** → cero escrituras.
+
+Ejemplo de contenido:
+
+```
+2026-12-02 10:15:01 --test-connection: OK
+2026-12-02 10:20:44 --bootstrap: base verificada
+2026-12-02 10:20:45 --bootstrap: OK 01_v1.5.0_CreateTables.sql (12 lotes)
+```
+
+## 3. Log del instalador
+
+En `installer/setup.iss`, `CurStepChanged` envuelve el post-instalación:
+
+```pascal
+try
+  WriteAppConfig;   { escribe el .dll.config }
+  ...
+except
+  GBootstrapOk := False;
+  SaveStringToFile(ExpandConstant('{localappdata}\TrabajoFinal-instalacion.log'),
+      ErrMsg + #13#10, True);
+end;
+```
+
+Además usa el `Log()` interno de Inno Setup para su propio tracing. El mensaje al usuario indica revisar ese archivo.
+
+## 4. Handler global de excepciones
+
+En `Program.cs` se registran dos capturas para que **nada crashee sin aviso**:
+
+```csharp
+Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+Application.ThreadException += Application_ThreadException;                    // hilo de UI
+AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException; // resto
+
+private static void ShowUnhandledError(Exception exception)
+{
+    string message = ErrorFormatter.WithCode(
+        Resources.Global_UnhandledError,
+        ErrorCodesBLL.General.Unhandled);              // GEN-001
+
+    MessageBox.Show(message, Resources.Main_Title,
+        MessageBoxButtons.OK, MessageBoxIcon.Error);
+}
+```
+
+:::warning
+**No persiste nada**: ni archivo, ni BD, ni stack trace. Muestra un mensaje amigable con `(Código: GEN-001)` y listo. Es una limitación conocida — ver [FAQ de defensa](../faq-defensa.mdx#qué-mejorarías-en-el-manejo-de-errores).
+:::
+
+## 5. `Console.WriteLine` ad-hoc
+
+Hay unos pocos `Console.WriteLine` en `catch` (p. ej. `LoginForm` al fallar `LogLogin`, `AppPreferencesBLL` al fallar el JSON). En WinForms **no tienen salida visible** (la app no es una consola); solo se verían si alguien redirige stdout. Son restos de debugging, no un sistema de logging.
+
+## Diagnóstico paso a paso
+
+Cuando algo falla en una máquina ajena, este es el orden:
+
+```mermaid
+flowchart TB
+    A[¿Falló al instalar?] -->|Sí| B[TrabajoFinal-instalacion.log<br/>%LocalAppData%]
+    A -->|No| C[¿Falló --bootstrap / --test-connection?]
+    C -->|Sí| D[bootstrap.log<br/>%TEMP%]
+    C -->|No| E[¿Falló el arranque de la GUI?]
+    E --> F[Código del MessageBox:<br/>DB-001 / GEN-001 / INT-001…]
+    F --> G[¿Queda algo de la sesión?<br/>activity_logs en la BD]
+    G --> H[Eventos de Windows /<br/>reproducir con la CLI]
+```
+
+Comandos útiles:
+
+```powershell
+Get-Content "$env:TEMP\TrabajoFinal-DarioZubaray_bootstrap.log" -Tail 50
+Get-Content "$env:LOCALAPPDATA\TrabajoFinal-instalacion.log"
+sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -Q "SELECT TOP 20 * FROM activity_logs ORDER BY created_at DESC"
+```
+
+## Si en el futuro se quiere un logger real
+
+El camino natural (por DIP): introducir una abstracción `ILogger` en BLL, inyectarla por constructor (ya hay inyección en los servicios) y elegir un sink (archivo + rolling). Queda como mejora propuesta en el [FAQ](../faq-defensa.mdx#qué-mejorarías-en-el-manejo-de-errores).
+
+## Relacionado
+
+- [Historial de actividad](./historial-de-actividad.mdx)
+- [Códigos de error](./codigos-de-error.mdx)
+- [CLI de mantenimiento](../2-instalacion/cli-mantenimiento.mdx)

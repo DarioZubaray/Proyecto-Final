@@ -1,0 +1,213 @@
+---
+title: FAQ de defensa
+sidebar_position: 10
+---
+
+# FAQ de defensa
+
+Preguntas típicas de la **defensa del trabajo final**, con respuestas argumentadas. Cada respuesta enlaza a la página de detalle donde está el código real.
+
+---
+
+## Arquitectura
+
+### ¿Por qué arquitectura en capas y no un monolito / otra arquitectura?
+
+Porque el enunciado pide separación de responsabilidades y el dominio (académico + seguridad) tiene múltiples motivos de cambio independientes: la UI, las reglas de negocio y la persistencia evolucionan por separado. Cada capa es un proyecto con una responsabilidad única (SRP) y las dependencias apuntan solo hacia abajo (GUI → BLL → MPP → DAL → BE), lo que permite testear la lógica de negocio **sin UI y sin base** (BLL.Tests con mocks).
+
+👉 [Arquitectura general](./1-empezar/arquitectura-general.mdx) · [Capas](./4-arquitectura/capas.mdx)
+
+### ¿Qué pasa si una capa quiere hablar con una de más abajo?
+
+No debería pasar. La regla es: una capa solo conoce a la que tiene debajo. `BLL` no referencia `DAL` directamente: lo usa por intermedio de `MPP`. `BE` no depende de nada. La única excepción conocida y documentada es que `MPP` usa la clase concreta `AccessDAL` (no hay interfaz debajo) — es una limitación reconocida en [SOLID](./4-arquitectura/solid.mdx#limitaciones-y-puntos-de-mejora).
+
+### ¿Qué patrones de diseño usan y por qué?
+
+| Patrón | Uso | Por qué |
+|--------|-----|---------|
+| **Composite** | Árbol de roles/permisos (`RoleComponentBE`) | Tratar igual un rol completo que un permiso suelto; jerarquía padre-hijo. |
+| **Singleton** | `ServiceLocatorBLL` | Una única instancia por servicio de persistencia durante toda la app. |
+| **Multiton** | `SessionManagerBLL` | Una sesión **por usuario** (clave = `userId`), no una global única. |
+| **Decorator** | `ActivityLoggingDecoratorBLL` | Agregar el guardado en historial **sin modificar** la actividad. |
+| **Strategy** | `PasswordHasherBLL` | Intercambiar BCrypt / SHA-256 legacy según el formato del hash. |
+
+👉 [Patrones de diseño](./4-arquitectura/patrones.mdx)
+
+### ¿En qué se diferencia Singleton de Multiton?
+
+Singleton = **una** instancia para todo el programa. Multiton = **una instancia por clave** (aquí, por `userId`): `SessionManagerBLL` mantiene un `Dictionary<int, SessionManagerBLL>`, constructor privado y `CreateSession`/`GetInstance`/`RemoveSession`. Cada sesión guarda el usuario y su árbol de permisos.
+
+### ¿Qué principios SOLID aplican y cuáles NO cumplen perfecto?
+
+Aplican los cinco con evidencia concreta (interfaces por entidad, inyección por constructor, Open/Closed en Strategy/Decorator/Composite). Y reconocen limitaciones: el Service Locator estático oculta el cableado, `PermissionBLL` se expone concreto sin interfaz, y `MPP` depende de `AccessDAL` concreto. Decir **«estas son las limitaciones y así las resolvería»** es mejor respuesta que «todo perfecto».
+
+👉 [SOLID](./4-arquitectura/solid.mdx)
+
+---
+
+## Autenticación y seguridad
+
+### ¿Cómo funciona el login de punta a punta?
+
+`LoginForm` → `AuthBLL.Login` → valida campos (`AUTH-001`), verifica integridad DVH (`INT-001` para no-sysadmin), busca el usuario vía `UserMPP`, verifica el hash con `PasswordHasherBLL` (Strategy), maneja reintentos/bloqueo, registra el último acceso, regenera el DVH, y en éxito crea la sesión (`SessionManagerBLL.CreateSession`) que construye el árbol de permisos (`PermissionBLL.BuildRoleTree`) y abre `MainForm`. Además se registra `LOGIN` en el historial (Decorator).
+
+👉 [Flujo de arranque](./3-arranque-y-bootstrap/flujo-de-arranque.mdx) · [Historial](./7-logging-y-errores/historial-de-actividad.mdx)
+
+### ¿Cómo se evita la inyección SQL?
+
+Toda sentencia usa **parámetros** (`SqlParameter[]`) en `AccessDAL.Read/Save/ReadScalar`; ningún valor se concatena en el SQL. Los `LIKE`/`OFFSET` también van parametrizados. El único SQL «armado» es el de `SqlScriptRunner` con `QUOTENAME` para `CREATE DATABASE`.
+
+👉 [Guardar datos](./5-datos/guardar-datos.mdx)
+
+### ¿Cómo funciona el bloqueo por intentos fallidos?
+
+`AuthBLL` cuenta reintentos: a los **3 fallidos** pone `is_blocked = 1` (**sin tocar** `is_active`, que es la baja lógica del ABM). Un bloqueado no entra (`AUTH-006`); un eliminado tampoco (`AUTH-003`). Al desbloquear o restaurar se pone `RetriesCount = 0`. El usuario **`admin` está exento**: no cuenta reintentos ni se bloquea.
+
+👉 [Esquema → estados de usuario](./5-datos/esquema.mdx#estados-de-usuario-v150)
+
+### ¿Por qué el usuario admin está protegido?
+
+Porque es la única cuenta garantizada para recuperar el sistema (después del `01` siempre existe). `UserBLL` lo identifica por nombre (case-insensitive) y prohíbe eliminarlo, desactivarlo, bloquearlo, renombrarle el rol; al editarlo fuerza `IsActive = true`, `IsBlocked = false`, `RetriesCount = 0`. Es además el único que ve la Auditoría de Integridad. Si el admin se pudiera borrar, una mala transacción dejaría el sistema sin salida.
+
+### ¿Cómo se almacenan las contraseñas?
+
+Con **BCrypt** (`BcryptPasswordStrategyBLL`, hash con salt). Conviven hashes **legacy SHA-256** (64 hex) de datos antiguos: `PasswordHasherBLL` recorre las estrategias y delega en la que `Matches` el hash guardado. Verificar un usuario viejo funciona sin migración; re-guardarlo ya sale en BCrypt. Agregar Argon2 sería una clase nueva (Open/Closed).
+
+👉 [Patrones → Strategy](./4-arquitectura/patrones.mdx#strategy--hash-de-contraseñas)
+
+---
+
+## Datos
+
+### ¿Qué es el DVH y por qué SHA-256 en UTF-16LE?
+
+El **Dígito Verificador Horizontal** guarda en cada fila (`users`, `evaluations`, `grades`) el hash SHA-256 de todos sus valores (menos el propio hash). Se serializa de forma canónica (coma, `NULL`→`''`, fechas estilo 126) y se hashea en **UTF-16LE** porque SQL Server almacena `NVARCHAR` en UTF-16: así el hash de la app coincide **byte a byte** con `HASHBYTES('SHA2_256', ...)` de T-SQL (el backfill). Si alguien edita la base por fuera, el hash deja de coincidir.
+
+👉 [Integridad DVH](./5-datos/integridad-dvh.mdx)
+
+### ¿Por qué se relee la fila antes de hashear?
+
+Porque `DATETIME` **redondea** a 1/300 s al escribir: hashear el objeto en memoria produciría un hash distinto del valor realmente persistido. Por eso el patrón es: escribir → **releer la fila** (`WriteAndReload`) → calcular el hash sobre lo leído → `UpdateDvh`. Los MPP nunca calculan hashes; solo escriben y exponen `UpdateDvh(id, dvh)`.
+
+### ¿Qué pasa si se detecta una fila alterada?
+
+Al login (y al arranque) corre `IntegrityBLL.Scan()` en background. Si hay discrepancias: los usuarios normales quedan **bloqueados con `INT-001`**; el sysadmin (`admin`, id 1) pasa a la **Auditoría de Integridad**, donde puede editar la fila o «Aceptar y regenerar» el hash. El sistema re-escanea y solo deja entrar sin discrepancias.
+
+### ¿Cómo funciona la conexión a la base?
+
+La cadena se llama `cadenaConexion` y vive en `App.config` (fuente) / `TrabajoFinal-DarioZubaray.dll.config` (instalada). `AccessDAL` la lee con `ConfigurationManager` en cada instancia. El `ConnectionConfigForm` la puede cambiar en runtime (`ConnectionConfigDAL.Save` escribe el config), tras lo cual `ServiceLocatorBLL.Reset()` descarta los MPP cacheados. Si no hay conexión al arrancar: **DB-001** y se ofrece reconfigurar.
+
+👉 [Conexión a BD](./5-datos/conexion-bd.mdx)
+
+### ¿Cómo se guarda un registro? (el flujo completo)
+
+GUI valida lo mínimo → BLL aplica reglas (p. ej. proteger admin) → MPP arma SQL parametrizado → `AccessDAL.Save` ejecuta → MPP relee la fila → BLL regenera el DVH y lo persiste con `UpdateDvh`. Sin transacciones multi-sentencia: cada llamada es atómica por sí misma.
+
+👉 [Guardar datos](./5-datos/guardar-datos.mdx)
+
+### ¿Cómo se migra el esquema?
+
+Con **scripts idempotentes**, no con un tool de migraciones. `01_v1.5.0_CreateTables.sql` tiene guardas (`IF OBJECT_ID ... IS NULL`, `IF COL_LENGTH ... IS NULL`) por lo que puede correr N veces. Al arrancar, si la base está vacía o le faltan columnas (`IsSchemaOutdated`), la app lo corre sola. Los scripts incrementales `03`–`07` se eliminaron porque el `01` ya lleva al estado final.
+
+👉 [Scripts SQL](./3-arranque-y-bootstrap/scripts-sql.mdx)
+
+---
+
+## UI transversal
+
+### ¿Cómo funciona el cambio de idioma sin reiniciar?
+
+Los textos viven en 3 `.resx` (es neutral / en / pt-BR, 478 claves). `CultureHelperBLL.SetCulture` cambia `Thread.CurrentThread.CurrentUICulture` → el `ResourceManager` resuelve el satellite assembly. Cada form reasigna sus textos con `ApplyResources()`. En Preferencias se guarda en BD + JSON + sesión y se re-ejecutan `MainForm.ApplyResources()` y el del form. Los forms cerrados se traducen solos al reabrir.
+
+👉 [Internacionalización](./6-ui-transversal/internacionalizacion.mdx)
+
+### ¿Cómo funciona el tema de colores?
+
+`ThemeHelper` (estático) tiene 3 temas: `System` (lee el registro de Windows `AppsUseLightTheme`), `Light` y `Dark`, cada uno con una paleta de 5 colores. `ApplyTheme` resuelve `System`→Light/Dark y recorre **recursivamente** el árbol de controles aplicando colores según tipo (genérico, ToolStrips, DataGridView). El cambio en runtime usa `ApplyThemeToAllOpenForms` (itera `Application.OpenForms`).
+
+👉 [Temas de color](./6-ui-transversal/temas-de-color.mdx)
+
+### ¿Dónde se guarda la preferencia de idioma/tema?
+
+En **dos lugares**: `%LocalAppData%\TrabajoFinal-DarioZubaray\preferences.json` (para el arranque sin sesión) y las columnas `users.language`/`users.theme` (preferencia de la cuenta). Al hacer login se sincroniza el JSON con el usuario.
+
+---
+
+## Logging y errores
+
+### ¿Tienen un log manager? ¿Dónde veo los logs?
+
+Sí, se llama **Historial de Actividad**: una **bitácora en la base de datos** (`activity_logs`) que registra **quién, qué, cuándo y por qué** de cada acción del usuario (login, logout, apertura de formularios), implementada con **Decorator** y consultada con paginación en *Archivo → Historial de Actividad*.
+
+Como mecanismos **adicionales de diagnóstico** hay tres archivos/estados: (1) `bootstrap.log` en `%TEMP%` **solo** en modo CLI; (2) `TrabajoFinal-instalacion.log` en `%LocalAppData%` si falla el instalador; (3) el handler global de excepciones, que **solo muestra un MessageBox** con `GEN-001` sin persistir (no hay logger de archivo general tipo log4net/Serilog/ILogger).
+
+👉 [Historial de actividad](./7-logging-y-errores/historial-de-actividad.mdx) · [Logs y diagnóstico](./7-logging-y-errores/logs-y-diagnostico.mdx)
+
+### ¿Qué mejorarías en el manejo de errores?
+
+Respuesta honesta y con propuesta:
+
+1. **Logger real**: abstracción `ILogger` inyectada en BLL con sink a archivo (rolling) + levels; hoy el handler global pierde el stack trace.
+2. El handler global debería **persistir** la excepción (archivo o tabla) antes de mostrar el MessageBox.
+3. Unificar los `Console.WriteLine` sueltos (invisibles en WinForms) en ese logger.
+4. Mantener el catálogo `ErrorCodesBLL` como fuente única (ya es un acierto: código único, mensaje localizado).
+
+### ¿Para qué sirven los códigos de error tipo AUTH-002?
+
+Son **independientes del idioma**: el mensaje se traduce (es/en/pt-BR) pero el código no. Permiten buscar en el catálogo, soporte al usuario y diagnóstico sin depender del texto mostrado. La BLL los asigna en `ErrorCode` y la GUI los formatea uniforme con `ErrorFormatter.WithCode` → `(Código: AUTH-002)`.
+
+👉 [Códigos de error](./7-logging-y-errores/codigos-de-error.mdx)
+
+---
+
+## Instalación y arranque
+
+### ¿Qué hace el instalador exactamente?
+
+Inno Setup por usuario (sin UAC), dos modos: **offline** (self-contained, incluye runtime .NET 10) y **online** (descarga el runtime vía `dotnet-install.ps1`). El wizard pide autenticación, servidor y base; escribe `cadenaConexion` en el `.dll.config`; copia la app **solo** el script `01` (nunca el seed `02`). **No** ejecuta la app ni el bootstrap: eso lo hace el primer arranque.
+
+👉 [Instalador](./2-instalacion/instalador.mdx)
+
+### ¿Qué es el «bootstrap» de la base?
+
+El proceso por el cual la app, al arrancar: verifica la conexión → si la base no existe la **crea** (`EnsureDatabase`) → si está vacía o le faltan columnas **corre el `01`** → decide Login vs Registro según `HasRegisteredUsers()`. También existe como CLI (`--bootstrap`) para hacerlo a mano. Todo es idempotente.
+
+👉 [Flujo de arranque](./3-arranque-y-bootstrap/flujo-de-arranque.mdx) · [Scripts SQL](./3-arranque-y-bootstrap/scripts-sql.mdx)
+
+### ¿Cómo se prueba que la instalación quedó bien?
+
+```powershell
+TrabajoFinal-DarioZubaray.exe --test-connection   # exit 0 = OK, 2 = sin conexión
+```
+
+Y abriendo la app: splash → login con `admin`/`admin`. Si falla, `bootstrap.log` en `%TEMP%` y `TrabajoFinal-instalacion.log` en `%LocalAppData%`.
+
+### ¿Qué pasa si la base está caída al arrancar?
+
+`ProbeDatabase` devuelve `Unavailable` → MessageBox con **DB-001** preguntando si querés reconfigurar. «Sí» abre `ConnectionConfigForm`; al guardar, `ServiceLocatorBLL.Reset()` y se reintenta el ciclo. «No» sale con exit code 2.
+
+---
+
+## Pruebas
+
+### ¿Qué testing tienen y qué cubren?
+
+**MSTest + Moq** en dos niveles: `BLL.Tests` (unitarias con mocks, **sin base**: auth, usuarios, permisos, i18n, preferencias, DVH…) y `MPP.Tests` (integración contra SQL Server local: CRUD y paridad del DVH con el backfill T-SQL). La inyección por constructor e interfaces por entidad es lo que hace posible el mocking.
+
+👉 [Pruebas](./pruebas.mdx)
+
+### ¿Por qué usan Moq y no una base de datos en memoria?
+
+Porque los tests de BLL deben ser rápidos y aislados: lo que se verifica son **reglas de negocio** (p. ej. «no se puede renombrar al admin»), no el SQL. El SQL real se verifica en `MPP.Tests`, que sí levanta contra la instancia local — separación clara entre unitarias e integración.
+
+---
+
+## Cierre rápido: las 5 respuestas de oro
+
+Si solo podés responder cinco cosas en la defensa:
+
+1. **Arquitectura en capas** con dependencias solo hacia abajo y BE raíz → [capas](./4-arquitectura/capas.mdx).
+2. **Patrones**: Composite (permisos), Multiton (sesiones), Decorator (historial), Strategy (hash) con su *por qué* → [patrones](./4-arquitectura/patrones.mdx).
+3. **Flujo de datos** GUI→BLL→MPP→DAL con SQL parametrizado + DVH regenerativo → [guardar datos](./5-datos/guardar-datos.mdx).
+4. **Arranque inteligente**: splash + probe que crea la base y decide Login/Registro, con fallback DB-001 → [flujo de arranque](./3-arranque-y-bootstrap/flujo-de-arranque.mdx).
+5. **Transversal**: i18n con 3 resx + `ApplyResources()`, temas con `ThemeHelper` recursivo, errores con catálogo `XXX-000` → [i18n](./6-ui-transversal/internacionalizacion.mdx) · [temas](./6-ui-transversal/temas-de-color.mdx) · [códigos](./7-logging-y-errores/codigos-de-error.mdx).

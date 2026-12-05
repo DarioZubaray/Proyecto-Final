@@ -56,16 +56,14 @@ namespace BLL.Services
 
         public void SavePermissions(int roleId, List<int> permissionIds)
         {
-            List<PermissionBE> currentPerms = _roleMPP.GetPermissionsByRoleId(roleId);
-            List<int> systemPermIds = currentPerms
-                .FindAll(p => p.IsSystem)
-                .ConvertAll(p => p.Id);
+            List<PermissionBE> systemPerms = _roleMPP.GetAllPermissions()
+                .FindAll(p => p.IsSystem);
 
-            foreach (int sysId in systemPermIds)
+            foreach (PermissionBE sysPerm in systemPerms)
             {
-                if (!permissionIds.Contains(sysId))
+                if (!permissionIds.Contains(sysPerm.Id))
                 {
-                    permissionIds.Add(sysId);
+                    permissionIds.Add(sysPerm.Id);
                 }
             }
 

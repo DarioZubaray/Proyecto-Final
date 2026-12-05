@@ -387,7 +387,7 @@ namespace BLL.Tests
         }
 
         [TestMethod]
-        public void Save_NormalUser_KeepsInactiveState()
+        public void Save_NormalUser_KeepsDeletedState()
         {
             var user = new UserBE
             {

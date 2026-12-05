@@ -1,3 +1,10 @@
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
@@ -6,25 +13,36 @@ sequenceDiagram
     participant activityBLL as activityBLL : ActivityBLL
     participant activityMPP as activityMPP : ActivityMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Usuario,bd: CU-02 Logout - flujo básico y flujos alternativos
+    Note over Usuario,bd: CU-02 Logout - Diagrama de Secuencia Detallado
 
-    alt El usuario selecciona "Cerrar Sesión" del menú principal
-        mainForm-->>frm: ShowDialog() retorna DialogResult.OK
-        frm->>frm: AppPreferencesBLL.SavePreferences(language: string, theme: string): void
-        frm->>frm: SessionManagerBLL.RemoveSession(userId: int): void
-        frm->>activityBLL: LogLogout(userId: int, description: string): void
-        activityBLL->>activityMPP: Save(log: ActivityLogBE): bool
-        activityMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-        dal->>bd: Registro de auditoría de cierre de sesión
+    alt Selecciona "Cerrar Sesión" del menú principal
+        Usuario->>mainForm: "Cerrar Sesión" de menú principal
+        mainForm-->>frm: ShowDialog()
+
+        rect #9c9c9c
+            frm->>frm: AppPreferencesBLL.SavePreferences(language, theme): void
+            frm->>frm: SessionManagerBLL.RemoveSession(userId): void
+        end
+        
+        frm->>activityBLL: LogLogout(userId, description)
+        activate frm
+        activityBLL->>activityMPP: Save(log)
+        activityMPP->>dal: Save(operacion, parameters)
+        dal->>bd: Registro auditoría cierre de sesión
         bd-->>dal: 1 fila afectada
         dal-->>activityMPP: true
         activityMPP-->>activityBLL: true
-        frm->>frm: CultureHelperBLL.SetCulture(languageCode: string): void
-        frm->>frm: ApplyResources(): void
-        frm->>frm: ThemeHelper.ApplyTheme(root: Control, themeCode: string): void
-        frm-->>Usuario: Muestra la pantalla de inicio de sesión con los campos vacíos
-    else El usuario cierra la ventana principal con el botón "X"
-        mainForm-->>Usuario: La aplicación finaliza por completo sin registrar el cierre de sesión en la bitácora
+        activityBLL-->>frm: void
+        deactivate frm
+
+        rect #9c9c9c
+            frm->>frm: CultureHelperBLL.SetCulture(languageCode): void
+            frm->>frm: ApplyResources(): void
+            frm->>frm: ThemeHelper.ApplyTheme(root, themeCode): void
+        end
+        frm-->>Usuario: Muestra pantalla Login
+    else Cierra la ventana principal con el botón "X"
+        mainForm-->>Usuario: Aplicación finaliza sin registrar de bitácora
     end

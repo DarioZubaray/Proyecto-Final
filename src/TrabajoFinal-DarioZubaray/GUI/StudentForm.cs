@@ -24,6 +24,8 @@ namespace TrabajoFinal_DarioZubaray
             _theme = theme ?? ThemeHelper.DefaultTheme;
             _student = new StudentBE();
             ApplyResources();
+            lblActive.Visible = false;
+            chkActive.Visible = false;
             ThemeHelper.ApplyTheme(this, _theme);
         }
 
@@ -48,6 +50,7 @@ namespace TrabajoFinal_DarioZubaray
             lblDocument.Text = Resources.StudentForm_DocumentLabel;
             lblEmail.Text = Resources.StudentForm_EmailLabel;
             lblPhone.Text = Resources.StudentForm_PhoneLabel;
+            lblActive.Text = Resources.StudentForm_ActiveLabel;
             btnSave.Text = Resources.StudentForm_BtnSave;
             btnCancel.Text = Resources.StudentForm_BtnCancel;
         }
@@ -59,6 +62,7 @@ namespace TrabajoFinal_DarioZubaray
             txtDocument.Text = _student.Document;
             txtEmail.Text = _student.Email;
             txtPhone.Text = _student.Phone;
+            chkActive.Checked = _student.IsActive;
         }
 
         private bool ValidateInputs()
@@ -113,6 +117,7 @@ namespace TrabajoFinal_DarioZubaray
             _student.Document = txtDocument.Text.Trim();
             _student.Email = string.IsNullOrWhiteSpace(txtEmail.Text) ? null : txtEmail.Text.Trim();
             _student.Phone = string.IsNullOrWhiteSpace(txtPhone.Text) ? null : txtPhone.Text.Trim();
+            _student.IsActive = chkActive.Checked;
 
             try
             {

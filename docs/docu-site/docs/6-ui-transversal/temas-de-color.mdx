@@ -1,0 +1,136 @@
+---
+title: Temas de color
+---
+
+# Temas de color
+
+La aplicación tiene **tres temas**: `System` (por defecto), `Light` y `Dark`. Todo el sistema de temas vive en **una sola clase estática**: `GUI/ThemeHelper.cs` (212 líneas).
+
+## Los tres temas
+
+| Código | Significado |
+|--------|-------------|
+| `System` | Sigue el tema de aplicaciones de **Windows** (lee el registro). |
+| `Light` | Claro fijo. |
+| `Dark` | Oscuro fijo. |
+
+```csharp
+// GUI/ThemeHelper.cs:13
+public const string System = "System";
+public const string Light = "Light";
+public const string Dark = "Dark";
+public const string DefaultTheme = System;
+```
+
+### Paletas
+
+```csharp
+// GUI/ThemeHelper.cs:22 (extracto)
+Light: BackColor = White
+       ForeColor = (30,30,30)
+       Control    = SystemColors.Control
+       TextBack   = White
+       GridHeader = (221,221,221)
+
+Dark:  BackColor = (30,30,30)
+       ForeColor = (220,220,220)
+       Control    = (45,45,48)
+       TextBack   = (63,63,70)
+       GridHeader = (62,62,66)
+```
+
+### Resolución de `System`
+
+`ResolveTheme(code)` convierte el código en `Light` o `Dark` efectivo:
+
+```csharp
+// IsSystemDark() lee:
+// HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme
+// 0 = tema oscuro de Windows, 1 = claro
+```
+
+## Cómo se aplica
+
+```mermaid
+flowchart TB
+    A[ApplyTheme root, code] --> B[ResolveTheme<br/>System → Light/Dark según registro]
+    B --> C[ApplyToControl recursivo<br/>sobre control.Controls]
+    C --> D{Tipo de control}
+    D -->|DataGridView| E[ApplyDataGridView:<br/>headers, grid, selección azul 0,120,215]
+    D -->|MenuStrip / StatusStrip / ToolStrip| F[ApplyToolStrip + ApplyDropDownItems<br/>recursivo en submenús]
+    D -->|TextBox / ComboBox / CheckBox| G[BackColor = TextBack + ForeColor]
+    D -->|resto| H[BackColor = BackColor genérico + ForeColor]
+```
+
+Puntos de diseño:
+
+- **Recursivo**: baja por todo el árbol de `control.Controls`, así los `UserControl` y menús anidados también se pintan.
+- **Aplicación global**: `ThemeHelper.ApplyThemeToAllOpenForms(code)` itera `Application.OpenForms` — es lo que permite pintar *todo* en vivo sin reiniciar.
+- El orden importa: `SystemColors.Control` del tema Light usa el color del SO.
+
+## Dónde se guarda el tema
+
+Mismo esquema que el idioma (dos destinos):
+
+1. **`%LocalAppData%\TrabajoFinal-DarioZubaray\preferences.json`** → `AppPreferencesBLL.LastTheme` (para splash/login antes de tener sesión).
+2. **Columna `users.theme`** → `UserBLL.UpdateTheme` (preferencia de la cuenta).
+
+## Aplicación en el arranque
+
+| Momento | Código |
+|---------|--------|
+| `SplashForm` (ctor) | `ThemeHelper.ApplyTheme(this, AppPreferencesBLL.LastTheme)` |
+| `LoginForm` (ctor) | aplica tema + recursos después de `InitializeComponent()` |
+| Cualquier form tras login | `ThemeHelper.ApplyTheme(this, _user.Theme ?? ThemeHelper.DefaultTheme)` |
+| `MainForm` | método público `ApplyTheme()` (lo re-invoca Preferencias) |
+
+## Cambio de tema en runtime
+
+Desde `PreferencesForm` (flujo completo en [i18n](./internacionalizacion.mdx#cambio-de-idioma-en-runtime-preferencesform)):
+
+```csharp
+// PreferencesForm.btnSave_Click (extracto)
+bool themeSaved = _userBLL.UpdateTheme(_user.Id, selectedTheme);   // 1) BD
+if (languageSaved && themeSaved)
+{
+    _session.UpdateTheme(selectedTheme);                            // 2) sesión
+    AppPreferencesBLL.SavePreferences(selectedLanguage, selectedTheme); // 3) JSON
+    _mainForm.ApplyResources();                                       // 4) re-traduce menú
+    _mainForm.ApplyTheme();                                         // 5) repinta MainForm
+    ThemeHelper.ApplyThemeToAllOpenForms(selectedTheme);            // 6) TODOS los forms
+    ApplyResources(); ApplyTheme();                                 // 7) este form
+}
+```
+
+```mermaid
+flowchart LR
+    A[Preferencias] --> B1[BD: users.theme]
+    A --> B2[JSON: preferences.json]
+    A --> B3[Sesión: User.Theme]
+    B3 --> C[ApplyThemeToAllOpenForms]
+    C --> D[Application.OpenForms]
+    D --> E[Cada form: paleta recursiva]
+```
+
+## Extenderlo: agregar un tema nuevo
+
+1. Agregar la constante en `ThemeHelper` (`public const string MyTheme = "MyTheme";`).
+2. Agregar su paleta en el bloque de colores.
+3. Agregarlo en `ResolveTheme` (o validar case-insensitive como Light/Dark).
+4. Agregar la clave `Theme_MyTheme` en los 3 `.resx` (para el ComboBox de Preferencias).
+5. `GetSupportedThemes()` lo listará solo (lee de Resources).
+
+## Verificación
+
+```powershell
+# Cambiar desde la UI: Preferencias → Tema → Dark → Guardar
+# Todo debe repintarse sin reiniciar; cerrar y reabrir debe recordarlo.
+
+# Test de la persistencia:
+dotnet test --filter FullyQualifiedName~AppPreferences
+```
+
+## Relacionado
+
+- [Internacionalización](./internacionalizacion.mdx) — misma persistencia (BD + JSON), distinto mecanismo visual
+- [Patrones de diseño](../4-arquitectura/patrones.mdx) — Multiton de sesiones donde vive `User.Theme`

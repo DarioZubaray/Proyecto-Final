@@ -1,42 +1,23 @@
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : CourseForm
-    participant classroomBLL as classroomBLL : ClassroomBLL
-    participant classroomMPP as classroomMPP : ClassroomMPP
-    participant userBLL as userBLL : UserBLL
-    participant userMPP as userMPP : UserMPP
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Coordinador,bd: CU-11 Crear Curso - flujo básico (pasos 1 a 15)
+    Note over Coordinador,bd: CU-11 Crear Curso - Diagrama se Secuencia Simple
 
-    Coordinador->>frm: Accede a "Cursos" del menú "Administración" y presiona "Nuevo"
-    frm->>frm: _courseBLL = ServiceLocatorBLL.CreateCourseBLL()
-    frm->>frm: _classroomBLL = ServiceLocatorBLL.CreateClassroomBLL()
-    frm->>frm: _userBLL = ServiceLocatorBLL.CreateUserBLL()
-    create participant course as course : CourseBE
-    frm->>course: new CourseBE()
-    frm->>classroomBLL: FindAll(): List<ClassroomBE>
-    classroomBLL->>classroomMPP: FindAll(): List<ClassroomBE>
-    classroomMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-    dal->>bd: Consulta parametrizada de aulas
-    bd-->>dal: Filas resultantes
-    dal-->>classroomMPP: DataTable
-    classroomMPP-->>classroomBLL: List<ClassroomBE>
-    classroomBLL-->>frm: List<ClassroomBE>
-    frm->>userBLL: FindAll(): List<UserBE>
-    userBLL->>userMPP: FindAll(): List<UserBE>
-    userMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-    dal->>bd: Consulta parametrizada de usuarios
-    bd-->>dal: Filas resultantes
-    dal-->>userMPP: DataTable
-    userMPP-->>userBLL: List<UserBE>
-    userBLL-->>frm: List<UserBE>
-    frm-->>Coordinador: Muestra el formulario de alta con los campos y las listas
-
+    Coordinador->>frm: Accede a "Cursos" y presiona "Nuevo"
+    frm-->>Coordinador: Muestra el alta de cursos
+    rect #ffabab
     Coordinador->>frm: Completa el campo "Nombre"
     Coordinador->>frm: Completa el campo "Descripción"
     Coordinador->>frm: Completa el campo "Fecha de inicio"
@@ -44,40 +25,53 @@ sequenceDiagram
     Coordinador->>frm: Selecciona el campo "Aula"
     Coordinador->>frm: Completa el campo "Hora de inicio"
     Coordinador->>frm: Completa el campo "Hora de fin"
-    Coordinador->>frm: Selecciona un docente de la lista "Docentes disponibles" y presiona el botón "Agregar"
-    frm-->>Coordinador: Muestra el docente en la lista "Docentes asignados"
+    opt Asignar uno o más profesores (1..N)
+        loop 1..N veces (mínimo 1, mientras haya disponibles)
+            Coordinador->>frm: Selecciona profesor de "disponibles" y "Agregar"
+            frm-->>Coordinador: Muestra profesor en "asignados"
+        end
+    end
     Coordinador->>frm: Presiona el botón "Guardar"
+    end
 
-    frm->>courseBLL: ValidateTeacherOverlap(courseId: int, dayOfWeek: int?, startTime: TimeSpan?, endTime: TimeSpan?, teacherIds: List<int>): bool
-    courseBLL->>courseMPP: ExistsTeacherOverlap(teacherId: int, dayOfWeek: int, startTime: TimeSpan, endTime: TimeSpan, courseIdToExclude: int): bool
-    courseMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-    dal->>bd: Consulta de traslape del docente
+    frm->>courseBLL: ValidateTeacherOverlap(courseId, ...)
+    activate frm
+    courseBLL->>courseMPP: ExistsTeacherOverlap(teacherId, ...)
+    courseMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta de solapamiento del profesor
     bd-->>dal: Filas resultantes
     dal-->>courseMPP: DataTable
     courseMPP-->>courseBLL: false
     courseBLL-->>frm: false
+    deactivate frm
 
-    frm->>courseBLL: Save(course: CourseBE): bool
-    courseBLL->>courseMPP: ExistsClassroomOverlap(classroomId: int, startDate: DateTime, endDate: DateTime, courseIdToExclude: int, dayOfWeek: int?, startTime: TimeSpan?, endTime: TimeSpan?): bool
-    courseMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Consulta de traslape del aula
+    frm->>courseBLL: Save(course)
+    activate frm
+    courseBLL->>courseMPP: ExistsClassroomOverlap(classroomId, ...)
+    courseMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Consulta de solapamiento del aula
     bd-->>dal: Cantidad de coincidencias
     dal-->>courseMPP: int
     courseMPP-->>courseBLL: false
-    courseBLL->>courseMPP: Save(course: CourseBE): bool
-    courseMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Alta del curso con retorno de identidad (SCOPE_IDENTITY)
+    courseBLL->>courseMPP: Save(course)
+    courseMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Alta del curso
     bd-->>dal: Identidad de la fila
     dal-->>courseMPP: int
     courseMPP-->>courseBLL: true
     courseBLL-->>frm: true
+    deactivate frm
 
-    frm->>courseBLL: SaveTeachers(courseId: int, teacherIds: List<int>): bool
-    courseBLL->>courseMPP: SaveTeachers(courseId: int, teacherIds: List<int>): bool
-    courseMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-    dal->>bd: Registro de la asignación de docentes
+    frm->>courseBLL: SaveTeachers(courseId, teacherIds)
+    activate frm
+    courseBLL->>courseMPP: SaveTeachers(courseId, teacherIds)
+    courseMPP->>dal: Save(operacion, parameters)
+    dal->>bd: Registro de la asignación de profesores
     bd-->>dal: 1 fila afectada
     dal-->>courseMPP: true
     courseMPP-->>courseBLL: true
     courseBLL-->>frm: true
-    frm-->>Coordinador: Muestra "Curso creado exitosamente." y cierra el formulario
+    deactivate frm
+    frm-->>Coordinador: "Curso creado exitosamente"
+
+    Note over Coordinador,bd: CU-11 Crear Curso - Diagrama se Secuencia Simple

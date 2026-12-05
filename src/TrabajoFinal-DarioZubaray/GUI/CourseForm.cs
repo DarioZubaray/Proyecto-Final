@@ -235,7 +235,7 @@ namespace TrabajoFinal_DarioZubaray
         private void LoadTeachers()
         {
             List<UserBE> allUsers = _userBLL.FindAll();
-            _availableTeachers = allUsers.Where(u => u.IsActive && u.RoleId == RoleIds.Profesor).ToList();
+            _availableTeachers = allUsers.Where(u => u.IsActive && !u.IsBlocked && u.RoleId == RoleIds.Profesor).ToList();
 
             RefreshTeacherLists();
         }

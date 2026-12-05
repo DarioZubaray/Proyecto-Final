@@ -1,0 +1,62 @@
+---
+title: Primer registro (CU-03)
+---
+
+# Primer registro (CU-03)
+
+Cuando la base **no tiene usuarios**, la aplicación no muestra el login: muestra el formulario de **registro** para crear la cuenta administradora.
+
+## Quién decide
+
+En `ProbeDatabase` (ver [Flujo de arranque](./flujo-de-arranque.mdx)):
+
+```csharp
+return ServiceLocatorBLL.CreateUserBLL().HasRegisteredUsers()
+    ? ProbeOutcome.Ready        // hay usuarios → LoginForm
+    : ProbeOutcome.NeedRegister; // sin usuarios → RegisterForm
+```
+
+```mermaid
+flowchart LR
+    A[Base accesible] --> B{HasRegisteredUsers()?}
+    B -->|Sí| C[LoginForm CU-01]
+    B -->|No| D[RegisterForm CU-03]
+    D --> E[Crear cuenta admin<br/>rol Admin, hash BCrypt]
+    E --> F[MainForm con sesión creada]
+```
+
+## Qué hace `RegisterForm`
+
+1. Valida los campos con códigos de error:
+   - `VAL-001` usuario requerido
+   - `VAL-002` contraseña requerida
+   - `VAL-003` contraseñas que no coinciden
+   - `VAL-008` nombre de usuario ya taken
+2. Asigna el **rol Admin** (id 1) al usuario nuevo.
+3. Guarda con contraseña **hasheada** (BCrypt vía `PasswordHasherBLL`).
+4. Registra la actividad de registro en el historial.
+5. Crea la sesión (`SessionManagerBLL.CreateSession`) y abre `MainForm`.
+6. Persiste idioma/tema por defecto en `preferences.json` (`AppPreferencesBLL.SavePreferences`).
+
+Al cerrar la sesión desde `MainForm`, la app **vuelve a `LoginForm`** (no sale).
+
+## Usuario por defecto
+
+El script `01` crea el usuario `admin` (rol Admin, contraseña hasheada en el seed). En la práctica tenés dos caminos:
+
+- **Base sin el `01` corrido y sin usuarios** → `RegisterForm` crea la cuenta que quieras.
+- **Base instalada con `01`** → ya existe `admin` / `admin` y entrás por login.
+
+:::note
+El usuario `admin` está **protegido en BLL** (`UserBLL.ADMIN_USERNAME`): no se puede eliminar, desactivar, bloquear, renombrar ni cambiarle el rol; además queda exento del bloqueo por 3 intentos fallidos. Ver [FAQ de defensa](../faq-defensa.mdx#por-qué-el-usuario-admin-está-protegido).
+:::
+
+## Prueba rápida
+
+```powershell
+# Base limpia → debe abrir RegisterForm
+sqlcmd -S localhost\SQLEXPRESS -Q "DROP DATABASE IF EXISTS DarioZubaray_TF"
+dotnet run --project GUI\GUI.csproj
+# ... crear usuario "admin2" ...
+# Cerrar sesión → ahora abre LoginForm con admin2
+```

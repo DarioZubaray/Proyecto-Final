@@ -16,6 +16,16 @@ namespace TrabajoFinal_DarioZubaray
         private const int ExitConnectionFailed = 2;
         private const int ExitBootstrapFailed = 3;
 
+        private enum ProbeOutcome
+        {
+            /// <summary>Hay usuarios registrados: LoginForm.</summary>
+            Ready,
+            /// <summary>Solo existe el admin por defecto: RegisterForm.</summary>
+            NeedRegister,
+            /// <summary>Servidor caido, base inexistente o fallo al instalar.</summary>
+            Unavailable
+        }
+
         /// <summary>
         /// Punto de entrada principal para la aplicación.
         /// </summary>
@@ -36,25 +46,49 @@ namespace TrabajoFinal_DarioZubaray
 
             CultureHelperBLL.SetCulture(AppPreferencesBLL.LastLanguage);
 
-            Form startupForm = RunStartupWithSplash();
-
-            if (startupForm == null)
+            while (true)
             {
+                Form startupForm = RunStartupWithSplash();
+
+                if (startupForm != null)
+                {
+                    Application.Run(startupForm);
+                    return ExitOk;
+                }
+
                 // Verificacion fallida (servidor caido, instancia inexistente,
-                // base inexistente o esquema ausente): se informa y se cierra.
-                MessageBox.Show(
+                // base inexistente o fallo al instalar el esquema).
+                string dbError = string.Format(
+                    Resources.Auth_DbUnavailable,
+                    ErrorCodesBLL.Database.Unavailable);
+
+                DialogResult decision = MessageBox.Show(
                     string.Format(
-                        Resources.Auth_DbUnavailable,
+                        Resources.Auth_DbUnavailableConfigure,
                         ErrorCodesBLL.Database.Unavailable),
                     Resources.Main_Title,
-                    MessageBoxButtons.OK,
+                    MessageBoxButtons.YesNo,
                     MessageBoxIcon.Error);
 
-                return ExitConnectionFailed;
-            }
+                if (decision != DialogResult.Yes)
+                {
+                    return ExitConnectionFailed;
+                }
 
-            Application.Run(startupForm);
-            return ExitOk;
+                using (var configForm = new ConnectionConfigForm())
+                {
+                    configForm.SetInitialMessage(dbError);
+
+                    if (configForm.ShowDialog() != DialogResult.OK)
+                    {
+                        return ExitConnectionFailed;
+                    }
+                }
+
+                // La cadena cambio: se descartan las instancias cacheadas
+                // para que la proxima sonda lea la configuracion vigente.
+                ServiceLocatorBLL.Reset();
+            }
         }
 
         /// <summary>
@@ -76,16 +110,22 @@ namespace TrabajoFinal_DarioZubaray
 
                     try
                     {
-                        bool? hasRegisteredUsers =
-                            await Task.Run(() => ProbeDatabase());
+                        ProbeOutcome outcome =
+                            await Task.Run(() => ProbeDatabase(splash));
 
-                        if (hasRegisteredUsers.HasValue)
+                        // Se construye en el hilo de UI: los constructores
+                        // tocan controles e inician verificaciones async.
+                        switch (outcome)
                         {
-                            // Se construye en el hilo de UI: los constructores
-                            // tocan controles e inician verificaciones async.
-                            startupForm = hasRegisteredUsers.Value
-                                ? (Form)new LoginForm()
-                                : new RegisterForm();
+                            case ProbeOutcome.Ready:
+                                startupForm = new LoginForm();
+                                break;
+                            case ProbeOutcome.NeedRegister:
+                                startupForm = new RegisterForm();
+                                break;
+                            default:
+                                startupForm = null;
+                                break;
                         }
                     }
                     catch
@@ -106,28 +146,62 @@ namespace TrabajoFinal_DarioZubaray
         }
 
         /// <summary>
-        /// Sonda de arranque (corre en un hilo de fondo). Devuelve true si
-        /// hay usuarios registrados, false si la base esta vacia, o null si
-        /// la verificacion fallo (tratado como DB-001).
+        /// Sonda de arranque (corre en un hilo de fondo): conexion,
+        /// esquema (instala los scripts si falta) y usuarios registrados.
         /// </summary>
-        private static bool? ProbeDatabase()
+        private static ProbeOutcome ProbeDatabase(SplashForm splash)
         {
             try
             {
                 // AccessDAL relea la configuracion en cada intento.
                 if (!new AccessDAL().TestConnection())
                 {
-                    return null;
+                    return ProbeOutcome.Unavailable;
                 }
 
-                return ServiceLocatorBLL.CreateUserBLL().HasRegisteredUsers();
+                int tables = new AccessDAL().ReadScalar(
+                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES " +
+                    "WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo'");
+
+                if (tables == 0 || IsSchemaOutdated())
+                {
+                    splash.SetStatus(Resources.Db_InstallingSchema);
+
+                    string sqlDir = Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory, "sql");
+
+                    new SqlScriptRunner().RunDirectory(sqlDir);
+                }
+
+                return ServiceLocatorBLL.CreateUserBLL().HasRegisteredUsers()
+                    ? ProbeOutcome.Ready
+                    : ProbeOutcome.NeedRegister;
             }
             catch
             {
                 // Conexion caida, instancia inexistente, base inexistente
-                // o esquema ausente: se trata como DB-001.
-                return null;
+                // o fallo al instalar el esquema: se trata como DB-001.
+                return ProbeOutcome.Unavailable;
             }
+        }
+
+        /// <summary>
+        /// Detecta bases creadas con un esquema anterior al actual
+        /// (columnas que el script 01 garantiza). El 01 es idempotente
+        /// y al correrlo se agregan las columnas faltantes y se
+        /// recalcula el DVH; una vez aplicado, no vuelve a ejecutarse.
+        /// </summary>
+        private static bool IsSchemaOutdated()
+        {
+            int outdated = new AccessDAL().ReadScalar(
+                "SELECT CASE " +
+                "WHEN COL_LENGTH('dbo.users', 'is_blocked') IS NULL THEN 1 " +
+                "WHEN COL_LENGTH('dbo.users', 'dvh') IS NULL THEN 1 " +
+                "WHEN COL_LENGTH('dbo.evaluations', 'dvh') IS NULL THEN 1 " +
+                "WHEN COL_LENGTH('dbo.grades', 'dvh') IS NULL THEN 1 " +
+                "ELSE 0 END");
+
+            return outdated == 1;
         }
 
         private static async Task EnsureMinimumSplashTimeAsync(DateTime startedAt)

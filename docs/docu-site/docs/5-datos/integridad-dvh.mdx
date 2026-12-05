@@ -1,0 +1,135 @@
+---
+title: Integridad de datos (DVH)
+---
+
+# Integridad de datos (Dígito Verificador Horizontal)
+
+La aplicación protege las tablas **`users`**, **`evaluations`** y **`grades`** con un **Dígito Verificador Horizontal (DVH)**: cada fila guarda en la columna `dvh` un **SHA-2-256** de todos sus valores (menos el propio hash). Si alguien edita la base por fuera de la app, el hash deja de coincidir y el sistema lo detecta.
+
+## Idea general
+
+```
+fila en la app            payload canónico              hash
+┌──────────────┐   valores en orden, unidos    "1,admin,$2a$…,1,0,…"   SHA-256(UTF-16LE)
+│ id, user, …  │ ──► por coma, NULL → ''   ──────────────────────────►  "a3f9…  (64 hex)
+│ dvh = a3f9…  │    fechas estilo 126
+└──────────────┘
+```
+
+- **Qué entra**: lo declara la entidad (`UserBE.GetDvhValues()`, `EvaluationBE.GetDvhValues()`, `GradeBE.GetDvhValues()`), siempre **sin** la columna `dvh`.
+- **Serialización canónica** (`DVHHelperBLL`): coma `,` sin espacios; `NULL`/`role_id 0` → `''`; `bool` → `1`/`0`; fechas estilo 126 (`yyyy-MM-ddTHH:mm:ss.fff`, sin fracción si los ms son 0 — igual que `CONVERT(..., 126)` de T-SQL).
+- **Hash**: SHA-256 en hex **minúsculas** (64 chars) del payload en **UTF-16LE** (`Encoding.Unicode`), para coincidir byte a byte con `HASHBYTES('SHA2_256', <NVARCHAR>)` de SQL Server.
+
+:::warning
+¿Por qué UTF-16LE? Porque SQL Server almacena `NVARCHAR` en UTF-16: si hashearas en UTF-8, el hash de la app **nunca** coincidiría con el del backfill en T-SQL.
+:::
+
+## Ciclo de vida
+
+```mermaid
+flowchart TB
+    subgraph Escritura["Escritura regenerativa (en cada Save)"]
+        A[BLL: UserBLL.Save / EvaluationBLL.Save] --> B[MPP: INSERT/UPDATE + read-back]
+        B --> C[DVHHelperBLL.Regenerate]
+        C --> D[relee la fila desde la BD<br/>NO hashea el objeto en memoria]
+        D --> E[serializa + SHA-256]
+        E --> F[MPP.UpdateDvh id, dvh]
+    end
+    subgraph Verificacion["Verificación (login)"]
+        G[LoginForm: IntegrityBLL.Scan en background] --> H{¿filas alteradas?}
+        H -->|No| I[Login normal]
+        H -->|Sí| J[INT-001:<br/>no-sysadmin bloqueado<br/>sysadmin → IntegrityAuditForm]
+    end
+    F -.-> G
+```
+
+### ¿Por qué se relee la fila?
+
+Porque `DATETIME` **redondea** a 1/300 s al escribir. Si hashearas los valores en memoria y luego SQL guardara otra representación, el hash no coincidiría con lo persistido. Por eso:
+
+1. El MPP escribe y **relee** la fila (`WriteAndReload`).
+2. `DVHHelperBLL.Regenerate` calcula el hash **sobre esa fila releída**.
+3. `UpdateDvh` persiste el hash en una segunda sentencia.
+
+```csharp
+// BLL/Services/UserBLL.cs (patrón en toda escritura)
+return _userMPP.Save(user) && DVHHelperBLL.Regenerate(_userMPP, user);
+```
+
+`UserMPP` / `EvaluationMPP` **no calculan hashes**: solo escriben y exponen `UpdateDvh(id, dvh)`.
+
+## Verificación y auditoría
+
+### Al arrancar / cada intento de login
+
+`LoginForm` ejecuta `IntegrityBLL.Scan()` en segundo plano:
+
+1. `ServiceLocatorBLL.CreateIntegrityBLL()` registra un verificador por tabla:
+   - `UserDvhVerifierBLL` → `users`
+   - `EvaluationDvhVerifierBLL` → `evaluations`
+   - `GradeDvhVerifierBLL` → `grades`
+2. Cada verificador recalcula el DVH de cada fila (`DVHHelperBLL.Compute`) y lo compara con el persistido.
+3. El resultado queda en `IntegrityStateBLL` (`LastScanHasFailures`, `RecordScan`).
+
+### Si hay discrepancias
+
+| Quién | Qué pasa |
+|-------|----------|
+| **Usuario normal** | `AuthBLL.Login` lo bloquea con **`INT-001`** antes de validar credenciales. |
+| **Sysadmin (`admin`, id 1)** | Puede pasar; se abre **Auditoría de Integridad** (`IntegrityAuditForm`) con la grilla de filas alteradas (tabla, id, hash almacenado vs recalculado). |
+
+Acciones de la auditoría:
+
+- **Editar** la fila (corregir el dato a mano).
+- **Aceptar y regenerar** (reacepta el valor actual y vuelve a escribir el hash).
+- **Refrescar** / **Cerrar**.
+
+Tras aceptar, se re-escanea: solo se entra cuando no quedan discrepancias (o el sysadmin confirma continuar con alertas). También se puede reabrir desde el menú principal (solo sysadmin).
+
+### Códigos
+
+| Código | Significado |
+|--------|-------------|
+| `INT-001` | Acceso bloqueado por filas alteradas (integridad violada). |
+| `INT-002` | Falló al resolver/aceptar una violación. |
+| `INT-003` | Falló el escaneo. |
+
+## Diseño multi-tabla (extensible)
+
+```csharp
+// ServiceLocatorBLL.CreateIntegrityBLL()
+var integrity = new IntegrityBLL();
+integrity.Register(new UserDvhVerifierBLL(...));        // users
+integrity.Register(new EvaluationDvhVerifierBLL(...));  // evaluations
+integrity.Register(new GradeDvhVerifierBLL(...));       // grades
+```
+
+Agregar una tabla nueva protegida = **sumar un verificador** (O/C).
+
+## Paridad con T-SQL
+
+El backfill del hash vive en `01_v1.5.0_CreateTables.sql` (expresiones `HASHBYTES` sobre `NVARCHAR`). La paridad app ↔ SQL está verificada por tests:
+
+- `Dvh_BackfillExpression_MatchesApplicationHash`
+- `EvaluationDvhIntegrationTests`
+- `GradeDvhVerifierBLLTests`
+
+Detalles: `users` incluye `is_blocked` al final del payload; `evaluations` y `grades` usan `CAST(date AS DATETIME)` antes del estilo 126.
+
+## Cómo probarlo
+
+```powershell
+# 1) Alterar una fila por fuera de la app
+sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -Q "UPDATE users SET user_name='hack' WHERE id=2"
+
+# 2) Arrancar la app e intentar login con un usuario normal → INT-001
+# 3) Login como admin → Auditoría de Integridad → "Aceptar y regenerar"
+# 4) Verificar:
+sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -Q "SELECT id, user_name, dvh FROM users"
+```
+
+## Relacionado
+
+- [Guardar datos](./guardar-datos.mdx)
+- [Esquema](./esquema.mdx)
+- [FAQ de defensa](../faq-defensa.mdx#qué-es-el-dvh-y-por-qué-sha-256-en-utf-16le)

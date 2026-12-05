@@ -1,37 +1,54 @@
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : StudentForm
+    participant student as student : StudentBE
     participant studentBLL as studentBLL : StudentBLL
     participant studentMPP as studentMPP : StudentMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Coordinador,bd: CU-12 Crear Alumno - flujo básico (pasos 1 a 10)
+    Note over Coordinador,bd: CU-12 Crear Alumno - Diagrama de Secuencia Simple
 
-    Coordinador->>frm: Accede a "Alumnos" del menú "Administración" y presiona "Nuevo"
-    frm->>frm: _studentBLL = ServiceLocatorBLL.CreateStudentBLL()
-    create participant student as student : StudentBE
+    Coordinador->>frm: Accede a "Alumnos" y click "Nuevo"
     frm->>student: new StudentBE()
-    frm-->>Coordinador: Muestra el formulario de alta de alumno con sus campos
-    Coordinador->>frm: Completa el campo "Nombre"
-    Coordinador->>frm: Completa el campo "Apellido"
-    Coordinador->>frm: Completa el campo "Documento"
-    Coordinador->>frm: Completa el campo "Email"
-    Coordinador->>frm: Selecciona el campo "Número de Teléfono"
-    Coordinador->>frm: Presiona el botón "Guardar"
-    frm->>studentBLL: Save(student: StudentBE): bool
-    studentBLL->>studentMPP: FindByDocument(document: string): StudentBE
-    studentMPP->>dal: Read(consulta: string, parameters: SqlParameter[]): DataTable
-    dal->>bd: Consulta del documento del alumno
+    student-->>frm: estudiante creado
+    frm-->>Coordinador: Muestra el alta de alumno
+    rect #9c9c9c
+        Coordinador->>frm: Completa el campo "Nombre"
+        Coordinador->>frm: Completa el campo "Apellido"
+        Coordinador->>frm: Completa el campo "Documento"
+        Coordinador->>frm: Completa el campo "Email"
+        Coordinador->>frm: Selecciona el campo "Número de Teléfono"
+        Coordinador->>frm: Presiona el botón "Guardar"
+    end
+    frm->>studentBLL: Save(student)
+    activate frm
+    studentBLL->>studentMPP: FindByDocument(document)
+    activate studentBLL
+    studentMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta documento del alumno
     bd-->>dal: Filas resultantes
     dal-->>studentMPP: DataTable
     studentMPP-->>studentBLL: null
-    studentBLL->>studentMPP: Insert(student: StudentBE): bool
-    studentMPP->>dal: ReadScalar(consulta: string, parameters: SqlParameter[]): int
-    dal->>bd: Alta del alumno con retorno de identidad (SCOPE_IDENTITY)
+    deactivate studentBLL
+    studentBLL->>studentMPP: Insert(student)
+    activate studentBLL
+    studentMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Alta del alumno
     bd-->>dal: Identidad de la fila
     dal-->>studentMPP: int
     studentMPP-->>studentBLL: true
+    deactivate studentBLL
     studentBLL-->>frm: true
-    frm-->>Coordinador: Muestra "Alumno guardado correctamente.", cierra el formulario y refresca el listado
+    deactivate frm
+    frm-->>Coordinador: "Alumno guardado correctamente"
+
+    Note over Coordinador,bd: CU-12 Crear Alumno - Diagrama de Secuencia Simple

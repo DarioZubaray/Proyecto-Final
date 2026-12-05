@@ -150,8 +150,8 @@
   <data name="Auth_InvalidCredentials" xml:space="preserve">
     <value>Usuario o contraseña incorrectos.</value>
   </data>
-  <data name="Auth_UserBlocked" xml:space="preserve">
-    <value>Usuario bloqueado. Contacte al administrador.</value>
+  <data name="Auth_UserDeleted" xml:space="preserve">
+    <value>Usuario eliminado. Contacte al administrador.</value>
   </data>
   <data name="Auth_LoginSuccess" xml:space="preserve">
     <value>Login exitoso.</value>
@@ -161,24 +161,6 @@
   </data>
   <data name="Auth_RetriesLeft" xml:space="preserve">
     <value>Usuario o contraseña incorrectos. Intentos restantes: {0}</value>
-  </data>
-  <data name="Auth_TwoFactorPrompt" xml:space="preserve">
-    <value>Ingrese el código de doble factor de autenticación.</value>
-  </data>
-  <data name="Auth_TwoFactorInvalid" xml:space="preserve">
-    <value>Código de doble factor inválido.</value>
-  </data>
-  <data name="TwoFactor_Title" xml:space="preserve">
-    <value>Doble Factor de Autenticación</value>
-  </data>
-  <data name="TwoFactor_CodeLabel" xml:space="preserve">
-    <value>Código de verificación:</value>
-  </data>
-  <data name="TwoFactor_AcceptButton" xml:space="preserve">
-    <value>Aceptar</value>
-  </data>
-  <data name="TwoFactor_CancelButton" xml:space="preserve">
-    <value>Cancelar</value>
   </data>
   <data name="UserManagement_DeleteDenied" xml:space="preserve">
     <value>El usuario administrador no puede ser eliminado.</value>
@@ -255,6 +237,24 @@
   <data name="UserManagement_SearchLabel" xml:space="preserve">
     <value>Nombre de usuario:</value>
   </data>
+  <data name="UserManagement_ShowDeleted" xml:space="preserve">
+    <value>Ver eliminados</value>
+  </data>
+  <data name="UserManagement_StatusColumn" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="UserManagement_StatusActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="UserManagement_StatusBlocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="UserManagement_StatusDeleted" xml:space="preserve">
+    <value>Eliminado</value>
+  </data>
+  <data name="UserManagement_AlreadyDeleted" xml:space="preserve">
+    <value>El usuario ya está eliminado.</value>
+  </data>
   <data name="UserForm_NewTitle" xml:space="preserve">
     <value>Nuevo Usuario</value>
   </data>
@@ -267,8 +267,8 @@
   <data name="UserForm_PasswordLabel" xml:space="preserve">
     <value>Contraseña</value>
   </data>
-  <data name="UserForm_IsActiveLabel" xml:space="preserve">
-    <value>Activo</value>
+  <data name="UserForm_IsBlockedLabel" xml:space="preserve">
+    <value>Bloqueado por intentos</value>
   </data>
   <data name="UserForm_RoleLabel" xml:space="preserve">
     <value>Rol</value>
@@ -708,8 +708,8 @@
   <data name="EnrollmentManagementForm_Title" xml:space="preserve">
     <value>Gestión de Inscripciones</value>
   </data>
-  <data name="EnrollmentManagementForm_SearchLabel" xml:space="preserve">
-    <value>Buscar alumno/curso:</value>
+  <data name="EnrollmentManagementForm_EnrollmentSearchLabel" xml:space="preserve">
+    <value>Buscar inscripción:</value>
   </data>
   <data name="EnrollmentManagementForm_SearchButton" xml:space="preserve">
     <value>Buscar</value>
@@ -746,6 +746,21 @@
   </data>
   <data name="EnrollmentManagementForm_ConfirmEnrollMessage" xml:space="preserve">
     <value>¿Desea inscribir a '{0}' en el curso '{1}'?</value>
+  </data>
+  <data name="EnrollmentManagementForm_StudentsTitle" xml:space="preserve">
+    <value>Alumnos</value>
+  </data>
+  <data name="EnrollmentManagementForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="EnrollmentManagementForm_SelectionHint" xml:space="preserve">
+    <value>Seleccione un alumno y un curso:</value>
+  </data>
+  <data name="EnrollmentManagementForm_StudentSearchLabel" xml:space="preserve">
+    <value>Buscar alumno:</value>
+  </data>
+  <data name="EnrollmentManagementForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
   </data>
   <data name="CourseManagementForm_Title" xml:space="preserve">
     <value>Gestión de Cursos</value>
@@ -888,6 +903,15 @@
   <data name="AttendanceForm_SchedulePrefix" xml:space="preserve">
     <value>Horario: </value>
   </data>
+  <data name="AttendanceForm_CoursesTitle" xml:space="preserve">
+    <value>Mis cursos</value>
+  </data>
+  <data name="AttendanceForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="AttendanceForm_LoadStudentsButton" xml:space="preserve">
+    <value>Cargar alumnos</value>
+  </data>
   <data name="Main_MenuClassrooms" xml:space="preserve">
     <value>Aulas</value>
   </data>
@@ -974,6 +998,12 @@
   </data>
   <data name="AttendanceViewForm_Title" xml:space="preserve">
     <value>Ver Asistencia</value>
+  </data>
+  <data name="AttendanceViewForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="AttendanceViewForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
   </data>
   <data name="Auth_IntegrityBlocked" xml:space="preserve">
     <value>Acceso bloqueado: se detectaron inconsistencias en la base de datos. Solo el administrador del sistema puede ingresar.</value>
@@ -1117,10 +1147,13 @@
     <value>Documento:</value>
   </data>
   <data name="StudentForm_EmailLabel" xml:space="preserve">
-    <value>E-mail:</value>
+    <value>Correo:</value>
   </data>
   <data name="StudentForm_PhoneLabel" xml:space="preserve">
     <value>Teléfono:</value>
+  </data>
+  <data name="StudentForm_ActiveLabel" xml:space="preserve">
+    <value>Activo:</value>
   </data>
   <data name="StudentForm_BtnSave" xml:space="preserve">
     <value>Guardar</value>
@@ -1245,6 +1278,15 @@
   <data name="EvaluationForm_ValidationTitle" xml:space="preserve">
     <value>Validación</value>
   </data>
+  <data name="EvaluationForm_CoursesTitle" xml:space="preserve">
+    <value>Mis cursos</value>
+  </data>
+  <data name="EvaluationForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="EvaluationForm_SearchButton" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
   <data name="Main_MenuReports" xml:space="preserve">
     <value>Reportes</value>
   </data>
@@ -1253,6 +1295,15 @@
   </data>
   <data name="Main_MenuReportsCustom" xml:space="preserve">
     <value>Informes Personalizados</value>
+  </data>
+  <data name="PerformanceForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="PerformanceForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="PerformanceForm_SearchButton" xml:space="preserve">
+    <value>Buscar</value>
   </data>
   <data name="PerformanceForm_Title" xml:space="preserve">
     <value>Rendimiento Académico</value>
@@ -1301,6 +1352,15 @@
   </data>
   <data name="PerformanceForm_NoGrades" xml:space="preserve">
     <value>Sin notas</value>
+  </data>
+  <data name="ReportForm_CoursesTitle" xml:space="preserve">
+    <value>Cursos</value>
+  </data>
+  <data name="ReportForm_CourseSearchLabel" xml:space="preserve">
+    <value>Buscar curso:</value>
+  </data>
+  <data name="ReportForm_SearchButton" xml:space="preserve">
+    <value>Buscar</value>
   </data>
   <data name="ReportForm_Title" xml:space="preserve">
     <value>Informes Personalizados</value>
@@ -1427,5 +1487,61 @@
   </data>
   <data name="ClassroomForm_NameExisting" xml:space="preserve">
     <value>El nombre del aula no está disponible.</value>
+  </data>
+  <data name="Auth_DbUnavailableConfigure" xml:space="preserve">
+    <value>No se pudo conectar con la base de datos. (Código: {0})
+
+¿Desea configurar la conexión?</value>
+  </data>
+  <data name="Db_InstallingSchema" xml:space="preserve">
+    <value>Instalando esquema de la base de datos...</value>
+  </data>
+  <data name="Chart_TabData" xml:space="preserve">
+    <value>Datos</value>
+  </data>
+  <data name="Chart_TabCharts" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="Chart_GenerateFirst" xml:space="preserve">
+    <value>Genere el informe para ver los gráficos.</value>
+  </data>
+  <data name="Chart_NoGrades" xml:space="preserve">
+    <value>No hay promedios cargados para graficar.</value>
+  </data>
+  <data name="Chart_NotAvailable" xml:space="preserve">
+    <value>Sin gráficos disponibles para este tipo de informe.</value>
+  </data>
+  <data name="Chart_TitlePassFail" xml:space="preserve">
+    <value>Aprobados y reprobados</value>
+  </data>
+  <data name="Chart_TitleHistogram" xml:space="preserve">
+    <value>Distribución de promedios</value>
+  </data>
+  <data name="Chart_TitleAverageByStudent" xml:space="preserve">
+    <value>Promedio por alumno</value>
+  </data>
+  <data name="Chart_AxisStudent" xml:space="preserve">
+    <value>Alumno</value>
+  </data>
+  <data name="Chart_AxisAverage" xml:space="preserve">
+    <value>Promedio</value>
+  </data>
+  <data name="Chart_AxisGrade" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Chart_AxisFrequency" xml:space="preserve">
+    <value>Cantidad de alumnos</value>
+  </data>
+  <data name="Chart_LegendApproved" xml:space="preserve">
+    <value>Aprobados</value>
+  </data>
+  <data name="Chart_LegendFailed" xml:space="preserve">
+    <value>Reprobados</value>
+  </data>
+  <data name="Chart_LegendNoGrades" xml:space="preserve">
+    <value>Sin notas</value>
+  </data>
+  <data name="Chart_LineGeneralAverage" xml:space="preserve">
+    <value>Promedio general</value>
   </data>
 </root>

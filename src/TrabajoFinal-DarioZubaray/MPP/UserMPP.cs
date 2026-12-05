@@ -29,7 +29,7 @@ namespace MPP
         #region Métodos Públicos
         public UserBE GetByUserName(string userName)
         {
-            string query = @"SELECT id, user_name, password_hash, is_active,
+            string query = @"SELECT id, user_name, password_hash, is_active, is_blocked,
                                    retries_count, last_update, created_at,
                                    language, theme, role_id, dvh
                             FROM users
@@ -53,11 +53,11 @@ namespace MPP
             return Mutate(userId, user => user.RetriesCount = retriesCount);
         }
 
-        public bool Deactivate(int userId)
+        public bool Block(int userId)
         {
             return Mutate(userId, user =>
             {
-                user.IsActive = false;
+                user.IsBlocked = true;
                 user.RetriesCount = 3;
             });
         }
@@ -79,7 +79,7 @@ namespace MPP
 
         public UserBE FindById(UserBE user)
         {
-            string query = @"SELECT id, user_name, password_hash, is_active,
+            string query = @"SELECT id, user_name, password_hash, is_active, is_blocked,
                                    retries_count, last_update, created_at,
                                    language, theme, role_id, dvh
                             FROM users
@@ -95,7 +95,7 @@ namespace MPP
 
         public List<UserBE> FindAll()
         {
-            string query = @"SELECT id, user_name, password_hash, is_active,
+            string query = @"SELECT id, user_name, password_hash, is_active, is_blocked,
                                    retries_count, last_update, created_at,
                                    language, theme, role_id, dvh
                             FROM users";
@@ -105,7 +105,7 @@ namespace MPP
 
         public List<UserBE> FindByUserNameExact(string userName)
         {
-            string query = @"SELECT id, user_name, password_hash, is_active,
+            string query = @"SELECT id, user_name, password_hash, is_active, is_blocked,
                                    retries_count, last_update, created_at,
                                    language, theme, role_id, dvh
                             FROM users
@@ -121,7 +121,7 @@ namespace MPP
 
         public List<UserBE> FindByUserNameLike(string userName)
         {
-            string query = @"SELECT id, user_name, password_hash, is_active,
+            string query = @"SELECT id, user_name, password_hash, is_active, is_blocked,
                                    retries_count, last_update, created_at,
                                    language, theme, role_id, dvh
                             FROM users
@@ -182,6 +182,7 @@ namespace MPP
                 UserName = row["user_name"].ToString(),
                 PasswordHash = row["password_hash"].ToString(),
                 IsActive = Convert.ToBoolean(row["is_active"]),
+                IsBlocked = Convert.ToBoolean(row["is_blocked"]),
                 RetriesCount = Convert.ToInt32(row["retries_count"]),
                 LastUpdate = (DateTime)row["last_update"],
                 CreatedAt = (DateTime)row["created_at"],
@@ -199,6 +200,7 @@ namespace MPP
                 new SqlParameter("@userName", user.UserName),
                 new SqlParameter("@passwordHash", user.PasswordHash),
                 new SqlParameter("@isActive", user.IsActive),
+                new SqlParameter("@isBlocked", user.IsBlocked),
                 new SqlParameter("@retriesCount", user.RetriesCount),
                 new SqlParameter("@lastUpdate", user.LastUpdate),
                 new SqlParameter("@createdAt", user.CreatedAt),
@@ -208,17 +210,17 @@ namespace MPP
             };
         }
 
-        private const string PersistedColumns = @"id, user_name, password_hash, is_active,
+        private const string PersistedColumns = @"id, user_name, password_hash, is_active, is_blocked,
                                    retries_count, last_update, created_at,
                                    language, theme, role_id, dvh";
 
         private bool Insert(UserBE user)
         {
             string query = @"INSERT INTO users
-                                (user_name, password_hash, is_active,
+                                (user_name, password_hash, is_active, is_blocked,
                                  retries_count, last_update, created_at, language, theme, role_id)
                             VALUES
-                                (@userName, @passwordHash, @isActive,
+                                (@userName, @passwordHash, @isActive, @isBlocked,
                                  @retriesCount, @lastUpdate, @createdAt, @language, @theme, @roleId);
                             SELECT " + PersistedColumns + @"
                             FROM users
@@ -233,6 +235,7 @@ namespace MPP
                             SET user_name = @userName,
                                 password_hash = @passwordHash,
                                 is_active = @isActive,
+                                is_blocked = @isBlocked,
                                 retries_count = @retriesCount,
                                 last_update = @lastUpdate,
                                 created_at = @createdAt,

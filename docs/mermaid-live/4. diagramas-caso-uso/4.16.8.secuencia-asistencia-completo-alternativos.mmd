@@ -1,0 +1,119 @@
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Profesor
+    participant frm as frm : AttendanceForm
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant attendanceBLL as attendanceBLL : AttendanceBLL
+    participant attendanceMPP as attendanceMPP : AttendanceMPP
+    participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
+    participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Profesor,bd: CU-16 Registrar Asistencia - Diagrama de Secuencia Detallado
+
+    Profesor->>frm: Accede a formulario "Registrar Asistencia"
+    frm->>courseBLL: FindByTeacherId(teacherId)
+    activate frm
+    courseBLL->>courseMPP: FindByTeacherId(teacherId)
+    courseMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de cursos del docente
+    bd-->>dal: Filas resultantes
+    dal-->>courseMPP: DataTable
+    courseMPP-->>courseBLL: List<CourseBE>
+    courseBLL-->>frm: List<CourseBE>
+    deactivate frm
+
+    alt El Profesor no tiene cursos asignados
+        rect #9c9c9c
+            frm-->>Profesor: "No tiene cursos asignados"
+        end
+    else Tiene cursos asignados
+        Profesor->>frm: Selecciona "Curso" y "Fecha" y presiona "Buscar"
+
+        alt El campo "Curso" no está seleccionado
+            rect #9c9c9c
+                frm-->>Profesor: Muestra "Debe seleccionar un curso."
+            end
+        else Curso seleccionado
+            frm->>attendanceBLL: IsTeacherOfCourse()
+            activate frm
+            attendanceBLL->>attendanceMPP: IsTeacherOfCourse()
+            attendanceMPP->>dal: ReadScalar(consulta, parameters)
+            dal->>bd: Consulta de pertenencia del curso
+            bd-->>dal: Cantidad de coincidencias
+            dal-->>attendanceMPP: int
+            attendanceMPP-->>attendanceBLL: int
+            deactivate frm
+
+            alt El curso no le pertenece al Profesor
+                rect #9c9c9c
+                    attendanceBLL-->>frm: false
+                    frm-->>Profesor: "No tiene permiso para registrar asistencia en este curso"
+                end
+            else Curso asignado al Profesor
+                activate frm
+                attendanceBLL-->>frm: true
+                frm->>enrollmentBLL: FindAll()
+                enrollmentBLL->>enrollmentMPP: FindAll()
+                enrollmentMPP->>dal: Read(consulta, parameters)
+                dal->>bd: Consulta parametrizada de inscripciones
+                bd-->>dal: Filas resultantes
+                dal-->>enrollmentMPP: DataTable
+                enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
+                enrollmentBLL-->>frm: List<EnrollmentBE>
+                deactivate frm
+
+                alt El curso no tiene alumnos inscriptos
+                    rect #9c9c9c
+                        frm-->>Profesor: "No hay alumnos inscritos en este curso"
+                    end
+                else Con alumnos inscriptos
+                    Profesor->>frm: Marca casilla "Presente" de cada alumno y presiona "Guardar Asistencia"
+
+                    alt Guardar sin curso seleccionado o con la grilla vacía
+                        rect #9c9c9c
+                            frm-->>Profesor: "Debe seleccionar un curso" o "No hay alumnos inscritos en este curso"
+                        end
+                    else Curso seleccionado y grilla con alumnos
+                        alt La fecha de la asistencia está fuera del período del curso
+                            rect #9c9c9c
+                                frm->>frm: IsDateWithinCoursePeriod(date)
+                                frm-->>Profesor: "La fecha debe estar dentro del período(BIZ-017)"
+                            end
+                        else Fecha dentro del período del curso
+                            rect rgba(200, 255, 200, 0.5)
+                                frm->>attendanceBLL: IsTeacherOfCourse()
+                                attendanceBLL->>attendanceMPP: IsTeacherOfCourse()
+                                attendanceMPP->>dal: ReadScalar(consulta, parameters)
+                                dal->>bd: Consulta de pertenencia del curso
+                                bd-->>dal: Cantidad de coincidencias
+                                dal-->>attendanceMPP: int
+                                attendanceMPP-->>attendanceBLL: int
+                            end
+
+                            alt El curso no le pertenece al Profesor
+                                rect #9c9c9c
+                                    attendanceBLL-->>frm: false
+                                    frm-->>Profesor: Muestra "No tiene permiso para registrar asistencia en este curso."
+                                end
+                            else Curso asignado al Profesor
+                                rect rgba(200, 255, 200, 0.5)
+                                    attendanceBLL-->>frm: true
+                                    Note over attendanceBLL,frm: El registro de la asistencia y el mensaje de éxito continúan en el flujo básico
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end

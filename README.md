@@ -44,20 +44,14 @@ Además, aplica un **Dígito Verificador Horizontal (DVH)** sobre las tablas `us
 
 ### Base de datos (`src/sql/`)
 
-Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. Detalle completo en [`src/sql/README.md`](src/sql/README.md).
+Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. Detalle completo en [`src/sql/README.md`](src/sql/README.md). Son **dos scripts idempotentes**:
 
-**Opción A (recomendada)** — un solo paso:
+1. `01_v1.5.0_CreateTables.sql` — esquema completo (16 tablas, con las columnas `dvh` de `users`, `evaluations` y `grades` y `users.is_blocked`) + datos core (roles, matriz de 19 permisos, usuario `admin`, registro `1.5.0` en `schema_versions`).
+2. `02_v1.5.0_SeedDemoData.sql` — datos demo (usuarios de prueba, alumnos, aulas, cursos, asistencia, evaluaciones y notas, con backfill del DVH). Opcional.
 
-1. `05_v1.3.0_ScriptConsolidado.sql` — crea la base `DarioZubaray_TF` (si no existe) y la deja con el esquema y los datos finales (v1.4.0).
+**La aplicación aplica `01` sola al iniciar** si la base está vacía o le faltan columnas (`users.is_blocked`, `users.dvh`, `evaluations.dvh`, `grades.dvh`); `02` se corre a mano cuando se quieren los datos demo. Hasta la v1.4.0 había scripts incrementales `03`–`07` (migraciones y rollbacks): se eliminaron porque `01` ya aplica el estado final de forma idempotente sobre bases nuevas o existentes.
 
-**Opción B** — scripts por pasos:
-
-1. `01_v1.0.0_CreateTables.sql` — crea el esquema completo (16 tablas, con las columnas `dvh` de `users`, `evaluations` y `grades`).
-2. `02_v1.0.0_SeedDemoData.sql` — carga datos iniciales: roles, permisos, usuarios (con backfill del DVH).
-3. `03_v1.3.0_Incremental.sql` — migración incremental a v1.3.0: aulas/cursos/inscripciones/asistencia, tickets, entidad `students`, `evaluations`/`grades`, permisos de informes y respaldo, y el DVH (columna `users.dvh` + backfill SHA-256). Idempotente; también aplica sobre bases legadas creadas con los scripts anteriores.
-4. `06_v1.4.0_DVHGradesEvaluations.sql` — migración incremental a v1.4.0: agrega `evaluations.dvh` y `grades.dvh` y calcula el backfill SHA-256 de las filas existentes. Idempotente.
-
-**Rollback:** `04_v1.3.0_Rollback.sql` devuelve la base al estado v1 (destructivo: borra las tablas y permisos agregados; para volver a usarla, re-ejecutar `03_v1.3.0_Incremental.sql`). `07_v1.4.0_Rollback.sql` revierte la v1.4.0: elimina solo las columnas `dvh` de `evaluations` y `grades` (conservando tablas y datos); para volver a la v1.4.0, re-ejecutar `06`.
+**Estado de usuarios (v1.5.0):** `is_active` es la baja lógica del ABM (oculta el usuario de la grilla salvo «Ver eliminados») e `is_blocked` es el bloqueo por 3 intentos fallidos (el usuario sigue visible en la grilla con Estado «Bloqueado» y se desbloquea desde el formulario de edición). El 3er intento fallido solo pone `is_blocked = 1` sin tocar `is_active`; el DVH de `users` incluye `is_blocked` al final del payload.
 
 ### Instalación (`.exe`)
 
@@ -71,22 +65,22 @@ El repositorio incluye un instalador de escritorio (Inno Setup, sin elevación d
 El asistente:
 
 1. Pide la cadena de conexión (servidor y base de datos; por defecto `localhost\SQLEXPRESS` / `DarioZubaray_TF`) y la guarda en el `App.config` de la aplicación instalada.
-2. Ejecuta los scripts `01` + `06` (crea la base y el esquema si no existen; en bases nuevas `06` solo registra la versión `1.4.0`) — nunca `02` ni `05`.
+2. Copia el script `01` a `{app}\sql` — nunca `02` (los datos demo son opcionales). La base se prepara **al primer arranque**: si está vacía o le faltan columnas, la aplicación ejecuta `01` sola.
 3. Ofrece lanzar la aplicación. Si la base quedó sin usuarios, la aplicación muestra el formulario de registro (CU-03) para crear la cuenta administradora; si ya hay usuarios, muestra el login (CU-01).
 
 La instalación deja el administrador por defecto `admin` / `admin` (primer inicio y, si hace falta, desbloqueo de la auditoría DVH).
 
-Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.exe --test-connection` (verifica la conexión, sale con 0/2) y `--bootstrap [--sql-dir <ruta>]` (ejecuta los scripts del directorio — `01` + `06` en la instalación; en desarrollo además `03` — omitiendo `02`, rollback y consolidado; sale con 0/1/2/3). El detalle de scripts y datos de prueba está en [`src/sql/README.md`](src/sql/README.md).
+Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.exe --test-connection` (verifica la conexión, sale con 0/2) y `--bootstrap [--sql-dir <ruta>]` (ejecuta los scripts del directorio omitiendo `02_`, es decir solo `01`; sale con 0/1/2/3). El detalle de scripts y datos de prueba está en [`src/sql/README.md`](src/sql/README.md).
 
 #### Datos de prueba
 
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
-| `admin` | `admin` | Admin (todos los permisos) — exento de bloqueo por intentos, pide código 2FA `123` |
+| `admin` | `admin` | Admin (todos los permisos) — exento de bloqueo por intentos, único que ve la Auditoría de Integridad |
 | `dario` | `123` | Admin (todos los permisos) |
 | `coord1`, `coord2`, `coord3` | `123` | Coordinador (ABMs) |
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor (asistencia, evaluaciones, tickets) |
-| `user_blocked`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba de bloqueo de login (inactive / reintentos) |
+| `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba: bloqueado por 3 intentos (`is_blocked`), eliminado (`is_active = 0`) y con 1/2 reintentos acumulados |
 
 ### Diagramas (`docs/mermaid-live/`)
 
@@ -94,8 +88,8 @@ Son archivos [Mermaid](https://mermaid.js.org/) que pueden visualizarse en GitHu
 
 - `3.1.4.modelo-conceptual.mmd` — modelo conceptual (diagrama de clases de BE, con el Composite).
 - `4.1.casos-uso-general.mmd` — diagrama general de casos de uso (Administrador, Coordinador, Profesor y Director).
-- `7.clases.mmd` — diagrama de clases con el patrón Composite.
-- `8.er.mmd` — modelo entidad-relación de la base.
+- `7. diagramas-clases/7.1` a `7.5` — diagramas de clases por módulo (seguridad, académico, tickets, actividad/integridad, infraestructura), vista breve con los patrones Composite, Strategy, Decorator, Singleton y Multiton.
+- `8. diagramas-entidad-relacion/8.1` a `8.3` — modelo entidad-relación por módulo (seguridad, académico, tickets).
 - `4.2.8.secuencia-crear-curso.mmd` — secuencia simple de crear curso (vista de alto nivel).
 - `4.2.8.secuencia-crear-curso-completo.mmd` — secuencia completa con toda la cadena: Coordinador → CourseBLL → CourseMPP → AccessDAL → SQL Server.
 - `6.1.8.secuencia-login.mmd` — secuencia simple del inicio de sesión (vista de alto nivel).

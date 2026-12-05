@@ -175,7 +175,8 @@ namespace TrabajoFinal_DarioZubaray
                     if (tables > 0)
                     {
                         ShowStatus(
-                            "La base de datos '" + database + "' ya existe con su esquema. No se modificó.",
+                            "La base de datos '" + database + "' ya existe con su esquema. " +
+                            "Si tiene columnas pendientes se agregarán al iniciar la aplicación.",
                             false);
                         return;
                     }

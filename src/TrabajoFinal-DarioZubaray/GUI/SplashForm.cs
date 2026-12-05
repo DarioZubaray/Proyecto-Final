@@ -47,6 +47,32 @@ namespace TrabajoFinal_DarioZubaray
         }
 
         /// <summary>
+        /// Actualiza el texto de estado desde cualquier hilo (p. ej. la
+        /// instalacion del esquema que corre en Task.Run).
+        /// </summary>
+        public void SetStatus(string status)
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (InvokeRequired)
+            {
+                try
+                {
+                    BeginInvoke(new Action<string>(SetStatus), status);
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+                return;
+            }
+
+            lblStatus.Text = status;
+        }
+
+        /// <summary>
         /// Cierra el splash una vez finalizada la verificacion de la base
         /// de datos. Es el unico cierre permitido.
         /// </summary>

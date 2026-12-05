@@ -63,6 +63,7 @@ namespace TrabajoFinal_DarioZubaray
             dgvStudents.Columns["CreatedAt"].Visible = false;
             dgvStudents.Columns["LastUpdate"].Visible = false;
             dgvStudents.Columns["FullName"].Visible = false;
+            dgvStudents.Columns["FullNameWithDocument"].Visible = false;
 
             dgvStudents.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvStudents.MultiSelect = false;

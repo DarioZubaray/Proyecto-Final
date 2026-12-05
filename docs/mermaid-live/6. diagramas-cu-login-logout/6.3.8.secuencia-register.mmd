@@ -1,3 +1,10 @@
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
@@ -5,23 +12,49 @@ sequenceDiagram
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Usuario,bd: CU-03 Register - flujo básico (pasos 1 a 8)
+    Note over Usuario,bd: CU-03 Register - Diagrama de Secuencia Simple
 
-    frm->>frm: _userBLL = ServiceLocatorBLL.CreateUserBLL()
-    Usuario->>frm: Completa "Usuario", "Contraseña", "Reingreso Contraseña", "Idioma" y "Tema" y presiona "Registrarse"
-    frm->>userBLL: Save(user: UserBE): bool
-    userBLL->>userMPP: Save(user: UserBE): bool
-    userMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-    dal->>bd: Alta del usuario administrador (rol Admin)
+    rect #9c9c9c
+        Usuario->>frm: Completa "Usuario"
+        Usuario->>frm: Completa "Contraseña"
+        Usuario->>frm: Completa "Reingreso Contraseña"
+        Usuario->>frm: Completa "Idioma"
+        Usuario->>frm: Completa "Tema"
+        Usuario->>frm: presiona "Registrarse"
+    end
+
+    frm->>userBLL: Save(user)
+    activate frm
+    userBLL->>userMPP: Save(user)
+    activate userBLL
+    userMPP->>dal: Save(operacion, parameters)
+    dal->>bd: Alta del usuario administrador
     bd-->>dal: 1 fila afectada
     dal-->>userMPP: true
     userMPP-->>userBLL: true
-    userBLL->>userMPP: UpdateDvh(userId: int, dvh: string): bool
+    deactivate userBLL
+
+    userBLL->>userMPP: UpdateDvh(userId, dvh)
+    activate userBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>userBLL: true
+    deactivate userBLL
+
     userBLL-->>frm: true
-    frm-->>Usuario: Muestra "Cuenta creada exitosamente."
-    frm->>frm: CultureHelperBLL.SetCulture(languageCode: string): void
-    frm->>frm: AppPreferencesBLL.SavePreferences(language: string, theme: string): void
-    frm->>frm: SessionManagerBLL.CreateSession(user: UserBE): SessionManagerBLL
-    frm-->>Usuario: Avanza a la pantalla principal (MainForm) con la sesión iniciada
+    deactivate frm
+
+    frm-->>Usuario: "Cuenta creada exitosamente."
+
+    rect #9c9c9c
+        frm->>frm: CultureHelperBLL.SetCulture(languageCode): void
+        frm->>frm: AppPreferencesBLL.SavePreferences(language, theme): void
+        frm->>frm: SessionManagerBLL.CreateSession(user): SessionManagerBLL
+    end
+    frm-->>Usuario: Avanza a la pantalla principal
+
+    Note over Usuario,bd: CU-03 Register - Diagrama de Secuencia Simple

@@ -1,0 +1,184 @@
+---
+title: Guardar datos (flujo end-to-end)
+---
+
+# Guardar datos (flujo end-to-end)
+
+Esta es la página central para entender **cómo se persiste cualquier cosa** en el sistema. El ejemplo es un usuario, pero el patrón es idéntico para cursos, aulas, inscripciones, etc.
+
+## La cadena completa
+
+```
+GUI (UserForm / RegisterForm)
+  → BLL.Services.UserBLL.Save(UserBE)        ← reglas de negocio
+  → MPP.Interfaces.IUserMPP.Save(UserBE)     ← abstracción
+  → MPP.UserMPP.Save → Insert/Update         ← SQL parametrizado
+  → DAL.AccessDAL.Save / Read                ← ExecuteNonQuery / read-back
+  → SQL Server
+  ← BLL: DVHHelperBLL.Regenerate(...)        ← relee la fila y guarda el hash
+```
+
+```mermaid
+sequenceDiagram
+    participant GUI as GUI (UserForm)
+    participant BLL as UserBLL
+    participant MPP as UserMPP
+    participant DAL as AccessDAL
+    participant DB as SQL Server
+
+    GUI->>BLL: Save(userBE)
+    Note over BLL: valida admin protegido,<br/>normaliza estados
+    BLL->>MPP: Save(userBE)
+    alt user.Id == 0 (alta)
+        MPP->>MPP: Insert(user)
+    else (edición)
+        MPP->>MPP: Update(user)
+    end
+    MPP->>DAL: Read(INSERT/UPDATE + SELECT ...)<br/>con SqlParameter[]
+    DAL->>DB: ExecuteReader / ExecuteNonQuery
+    DB-->>DAL: fila persistida
+    DAL-->>MPP: DataTable (read-back)
+    MPP-->>MPP: mapea a BE y copia Id/fechas/Dvh
+    MPP-->>BLL: true
+    Note over BLL: DVHHelperBLL.Regenerate(mpp, user)<br/>relee la fila, hashea y llama UpdateDvh
+    BLL->>MPP: UpdateDvh(id, dvh)
+    MPP->>DAL: Save(UPDATE users SET dvh=@dvh ...)
+    BLL-->>GUI: true
+```
+
+## Paso 1 — GUI
+
+Los formularios no arman SQL: validan lo básico de UI y llaman al servicio:
+
+```csharp
+// RegisterForm / UserForm (simplificado)
+var user = new UserBE { UserName = txtUser.Text, Password = ..., RoleId = ... };
+if (_userBLL.Save(user)) { /* cerrar / refrescar grilla */ }
+else { MessageBox.Show(ErrorFormatter.WithCode(msg, code)); }
+```
+
+## Paso 2 — BLL: reglas antes que persistencia
+
+```csharp
+// BLL/Services/UserBLL.cs:36
+public bool Save(UserBE user)
+{
+    if (user == null) return false;
+
+    if (user.Id != 0)   // ediciones: protege al admin, resetea reintentos...
+    {
+        UserBE persisted = _userMPP.FindById(new UserBE { Id = user.Id });
+        if (persisted != null && IsAdminName(persisted.UserName)
+            && (!IsAdminName(user.UserName) || persisted.RoleId != user.RoleId))
+            return false;                       // BIZ-005: admin protegido
+        // ... reset de RetriesCount al reactivar/desbloquear
+    }
+
+    if (IsAdminName(user.UserName))
+    {
+        user.IsActive = true;
+        user.IsBlocked = false;
+        user.RetriesCount = 0;
+    }
+
+    return _userMPP.Save(user) && DVHHelperBLL.Regenerate(_userMPP, user);
+}
+```
+
+Dos responsabilidades claras (SRP): **reglas de negocio** + **orquestar la escritura y su integridad**.
+
+## Paso 3 — MPP: SQL parametrizado + read-back
+
+```csharp
+// MPP/UserMPP.cs:70
+public bool Save(UserBE user)
+    => user.Id == 0 ? Insert(user) : Update(user);
+
+// MPP/UserMPP.cs:217 (extracto)
+private bool Insert(UserBE user)
+{
+    string query = @"INSERT INTO users (user_name, password_hash, is_active, is_blocked,
+                         retries_count, last_update, created_at, language, theme, role_id)
+                     VALUES (@userName, @passwordHash, @isActive, @isBlocked,
+                         @retriesCount, @lastUpdate, @createdAt, @language, @theme, @roleId);
+                     SELECT " + PersistedColumns + @" FROM users WHERE id = SCOPE_IDENTITY();";
+
+    return WriteAndReload(query, CreateUserParameters(user), user);
+}
+```
+
+Puntos clave:
+
+- **Nunca se concatenan valores**: todo va por `SqlParameter` → sin inyección SQL.
+- **`WriteAndReload`** (UserMPP.cs:258) ejecuta el `SELECT` de la misma sentencia, mapea la fila a `UserBE` y copia `Id`, `LastUpdate`, `CreatedAt` y `Dvh` de vuelta al objeto. Así BLL trabaja con **lo que quedó realmente guardado**.
+- `UpdateDvh` (UserMPP.cs:276) es el único que escribe el hash, recibiéndolo calculado desde BLL.
+
+## Paso 4 — DAL: el punto final
+
+```csharp
+// DAL/AccessDAL.cs:84
+public bool Save(string query, SqlParameter[] parameters)
+{
+    using (var connection = new SqlConnection(_connectionString))
+    using (var command = new SqlCommand(query, connection))
+    {
+        command.CommandType = CommandType.Text;
+        if (parameters != null)
+            command.Parameters.AddRange(parameters);
+
+        connection.Open();
+        return command.ExecuteNonQuery() > 0;
+    }
+}
+```
+
+- `using` en todo → la conexión **siempre se cierra** (no hay pool management propio; lo hace el driver).
+- No hay transacciones explícitas multi-sentencia: cada llamada es atómica por sí misma.
+
+## Paso 5 — Regeneración del DVH
+
+Después de cada escritura, BLL recalcula el dígito verificador sobre la **fila releída** (no sobre el objeto en memoria, porque `DATETIME` redondea al guardar) y lo persiste:
+
+```csharp
+return _userMPP.Save(user) && DVHHelperBLL.Regenerate(_userMPP, user);
+```
+
+Detalle en [Integridad DVH](./integridad-dvh.mdx).
+
+## Patrón general aplicado a otras entidades
+
+| Entidad | BLL | MPP | ¿DVH? |
+|---------|-----|-----|-------|
+| Usuario | `UserBLL.Save` | `UserMPP` (Insert/Update/WriteAndReload) | Sí (`users.dvh`) |
+| Evaluación y notas | `EvaluationBLL.Save` | `EvaluationMPP` + `GradeMPP` | Sí (`evaluations.dvh`, `grades.dvh`) |
+| Curso | `CourseBLL.Save` (valida traslape de aula/docente) | `CourseMPP` | No |
+| Aula / Alumno / Ticket | `*BLL.Save` | `*MPP` | No |
+
+## Cómo verificarlo
+
+```powershell
+# 1. Crear un usuario desde la UI y verlo en la base:
+sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -Q "SELECT id, user_name, dvh FROM users ORDER BY id DESC"
+
+# 2. Ver el SQL parametrizado en el debugger:
+#    breakpoint en UserMPP.Insert y en AccessDAL.Save
+
+# 3. Correr los tests que cubren este flujo:
+dotnet test --filter FullyQualifiedName~UserBLLTests
+dotnet test --filter FullyQualifiedName~UserMPP
+```
+
+## Errores posibles en este flujo
+
+| Momento | Código | Ejemplo |
+|---------|--------|---------|
+| Validación BLL | `VAL-*` / `BIZ-*` | `BIZ-005` intentar renombrar al admin |
+| SQL | `DB-003` | query fallida (constraint violado) |
+| Conexión | `DB-001` | servidor caído |
+| Integridad | `INT-*` | DVH no regenerado / fila alterada |
+
+## Relacionado
+
+- [Conexión a BD](./conexion-bd.mdx)
+- [Integridad DVH](./integridad-dvh.mdx)
+- [Capas](../4-arquitectura/capas.mdx#checklist-agregar-una-entidad-nueva)

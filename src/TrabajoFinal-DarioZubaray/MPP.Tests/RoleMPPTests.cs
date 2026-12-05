@@ -79,9 +79,10 @@ namespace MPP.Tests
             List<PermissionBE> perms = _roleMPP.GetPermissionsByRoleId(2);
 
             Assert.IsNotNull(perms);
-            Assert.AreEqual(2, perms.Count);
+            Assert.AreEqual(3, perms.Count);
             Assert.IsTrue(perms.Exists(p => p.Name == "FORM_USER_MGMT"));
             Assert.IsTrue(perms.Exists(p => p.Name == "FORM_STUDENT_MGMT"));
+            Assert.IsTrue(perms.Exists(p => p.Name == "FORM_ROLE_MGMT" && p.IsSystem));
         }
 
         [TestMethod]
@@ -94,7 +95,7 @@ namespace MPP.Tests
         }
 
         [TestMethod]
-        public void GetPermissionsByRoleId_NoPermissions_ReturnsEmpty()
+        public void GetPermissionsByRoleId_NoAssignedPermissions_ReturnsSystemPermissions()
         {
             using (var connection = new Microsoft.Data.SqlClient.SqlConnection(_connectionString))
             {
@@ -106,8 +107,21 @@ namespace MPP.Tests
                 List<PermissionBE> perms = _roleMPP.GetPermissionsByRoleId(newRoleId);
 
                 Assert.IsNotNull(perms);
-                Assert.AreEqual(0, perms.Count);
+                Assert.AreEqual(2, perms.Count);
+                Assert.IsTrue(perms.TrueForAll(p => p.IsSystem));
             }
+        }
+
+        [TestMethod]
+        public void GetPermissionsByRoleId_AlwaysIncludesSystemPermissions()
+        {
+            _roleMPP.SavePermissions(2, new List<int>());
+
+            List<PermissionBE> perms = _roleMPP.GetPermissionsByRoleId(2);
+
+            Assert.AreEqual(2, perms.Count);
+            Assert.IsTrue(perms.Exists(p => p.Name == "FORM_USER_MGMT" && p.IsSystem));
+            Assert.IsTrue(perms.Exists(p => p.Name == "FORM_ROLE_MGMT" && p.IsSystem));
         }
 
         [TestMethod]
@@ -157,18 +171,22 @@ namespace MPP.Tests
 
             List<PermissionBE> perms = _roleMPP.GetPermissionsByRoleId(1);
 
-            Assert.AreEqual(1, perms.Count);
-            Assert.AreEqual("FORM_STUDENT_MGMT", perms[0].Name);
+            Assert.AreEqual(3, perms.Count);
+            Assert.IsTrue(perms.Exists(p => p.Name == "FORM_STUDENT_MGMT"));
+            Assert.IsTrue(perms.Exists(p => p.Name == "FORM_USER_MGMT" && p.IsSystem));
+            Assert.IsTrue(perms.Exists(p => p.Name == "FORM_ROLE_MGMT" && p.IsSystem));
+            Assert.IsFalse(perms.Exists(p => p.Name == "FORM_REPORTS"));
         }
 
         [TestMethod]
-        public void SavePermissions_EmptyList_RemovesAll()
+        public void SavePermissions_EmptyList_KeepsOnlySystemPermissions()
         {
             _roleMPP.SavePermissions(1, new List<int>());
 
             List<PermissionBE> perms = _roleMPP.GetPermissionsByRoleId(1);
 
-            Assert.AreEqual(0, perms.Count);
+            Assert.AreEqual(2, perms.Count);
+            Assert.IsTrue(perms.TrueForAll(p => p.IsSystem));
         }
 
         [TestMethod]

@@ -178,14 +178,6 @@ namespace TrabajoFinal_DarioZubaray
 
             LoginResultBE result = _authBLL.Login(username, password);
 
-            if (result.Success && result.RequiresTwoFactor)
-            {
-                if (!PromptTwoFactor(result.User))
-                {
-                    return;
-                }
-            }
-
             if (result.Success)
             {
                 RunIntegrityAuditIfRequired(result.User);
@@ -254,32 +246,6 @@ namespace TrabajoFinal_DarioZubaray
                 if (decision == DialogResult.Yes)
                 {
                     return;
-                }
-            }
-        }
-
-        private bool PromptTwoFactor(UserBE user)
-        {
-            while (true)
-            {
-                using (var form = new TwoFactorForm())
-                {
-                    if (form.ShowDialog(this) != DialogResult.OK)
-                    {
-                        lblMessage.Visible = false;
-                        return false;
-                    }
-
-                    if (_authBLL.ValidateTwoFactor(user, form.Code))
-                    {
-                        lblMessage.Visible = false;
-                        return true;
-                    }
-
-                    lblMessage.Text = ErrorFormatter.WithCode(
-                        Resources.Auth_TwoFactorInvalid,
-                        ErrorCodesBLL.Auth.TwoFactorInvalid);
-                    lblMessage.Visible = true;
                 }
             }
         }

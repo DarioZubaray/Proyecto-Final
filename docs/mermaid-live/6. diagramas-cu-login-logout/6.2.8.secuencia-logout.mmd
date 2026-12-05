@@ -1,3 +1,10 @@
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
 sequenceDiagram
     autonumber
     actor Usuario
@@ -6,22 +13,34 @@ sequenceDiagram
     participant activityBLL as activityBLL : ActivityBLL
     participant activityMPP as activityMPP : ActivityMPP
     participant dal as dal : AccessDAL
-    participant bd as Base de Datos
+    participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Usuario,bd: CU-02 Logout - flujo básico (pasos 1 a 3)
+    Note over Usuario,bd: CU-02 Logout - Diagrama de Secuencia Simple
 
-    Usuario->>mainForm: Selecciona "Cerrar Sesión" del menú principal
-    mainForm-->>frm: ShowDialog() retorna DialogResult.OK
-    frm->>frm: AppPreferencesBLL.SavePreferences(language: string, theme: string): void
-    frm->>frm: SessionManagerBLL.RemoveSession(userId: int): void
-    frm->>activityBLL: LogLogout(userId: int, description: string): void
-    activityBLL->>activityMPP: Save(log: ActivityLogBE): bool
-    activityMPP->>dal: Save(operacion: string, parameters: SqlParameter[]): bool
-    dal->>bd: Registro de auditoría de cierre de sesión
+    Usuario->>mainForm: "Cerrar Sesión" de menú principal
+    mainForm-->>frm: ShowDialog()
+
+    rect #9c9c9c
+        frm->>frm: AppPreferencesBLL.SavePreferences(language, theme): void
+        frm->>frm: SessionManagerBLL.RemoveSession(userId): void
+    end
+
+    frm->>activityBLL: LogLogout(userId, description)
+    activate frm
+    activityBLL->>activityMPP: Save(log)
+    activityMPP->>dal: Save(operacion, parameters)
+    dal->>bd: Registro auditoría cierre de sesión
     bd-->>dal: 1 fila afectada
     dal-->>activityMPP: true
     activityMPP-->>activityBLL: true
-    frm->>frm: CultureHelperBLL.SetCulture(languageCode: string): void
-    frm->>frm: ApplyResources(): void
-    frm->>frm: ThemeHelper.ApplyTheme(root: Control, themeCode: string): void
-    frm-->>Usuario: Muestra la pantalla de inicio de sesión con los campos vacíos
+    activityBLL-->>frm: void
+    deactivate frm
+
+    rect #9c9c9c
+        frm->>frm: CultureHelperBLL.SetCulture(languageCode: string): void
+        frm->>frm: ApplyResources(): void
+        frm->>frm: ThemeHelper.ApplyTheme(root: Control, themeCode: string): void
+    end
+    frm-->>Usuario: Muestra pantalla Login
+
+    Note over Usuario,bd: CU-02 Logout - Diagrama de Secuencia Simple

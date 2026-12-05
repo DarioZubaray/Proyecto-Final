@@ -37,7 +37,6 @@ El alcance del sistema abarca los siguientes módulos:
 - **DER (Diagrama Entidad-Relación):** Modelo conceptual de datos que describe la estructura lógica de la base de datos del sistema.
 - **CU (Caso de Uso):** Técnica de especificación que describe el comportamiento del software ante una secuencia de interacciones con un actor.
 - **DVH (Dígito Verificador Horizontal):** Técnica de integridad de datos: se calcula un hash por registro y se almacena en la tabla; un proceso de verificación periódico detecta modificaciones no autorizadas.
-- **2FA (Segundo Factor de Autenticación):** Verificación adicional además de usuario y contraseña; el sistema la exige para la cuenta de administración.
 - **Bitácora de actividad:** Registro persistente de las acciones relevantes que realizan los usuarios (ingresos, ABM, cierres de sesión).
 - **Rol:** Conjunto de permisos que definen qué puede hacer un usuario en el sistema (Administrador, Coordinador, Profesor, Director).
 - **Permiso:** Unidad individual de acceso (por ejemplo, un formulario o una acción) que se asigna a los roles.

@@ -1,0 +1,73 @@
+---
+title: Requisitos del entorno
+---
+
+# Requisitos del entorno
+
+Antes de desarrollar o correr la aplicación, asegurate de tener todo esto instalado.
+
+## Para la aplicación .NET
+
+| Requisito | Versión mínima | Para qué sirve |
+|-----------|----------------|----------------|
+| **.NET SDK** | 10.0.400+ | Compilar y correr la solución (`dotnet build`, `dotnet run`, `dotnet test`). |
+| **Visual Studio** | 2022 17.12+ (opcional) | Editar diseñadores WinForms (`.Designer.cs`). Sin VS, se puede compilar desde la terminal. |
+| **SQL Server** | Cualquier edición (Express sirve) | Ejecutar la base `DarioZubaray_TF`. Se usa por defecto `localhost\SQLEXPRESS`. |
+| **sqlcmd** (opcional) | — | Correr scripts a mano para inspeccionar la base. |
+
+```powershell
+# Verificar la versión del SDK
+dotnet --list-sdks
+```
+
+Si tenés VS 2022, el SDK 10 se instala desde el **Instalador de componentes** de Visual Studio (workload *desarrollo de escritorio*).
+
+## Para la documentación (este sitio)
+
+| Requisito | Versión mínima |
+|-----------|----------------|
+| **Node.js** | 20 o superior (`engines` de `package.json`) |
+| **npm** | viene con Node |
+
+```powershell
+cd docs\docu-site
+npm install        # ya ejecutado si hay node_modules
+npm start          # servidor de desarrollo en http://localhost:3000
+```
+
+## Comandos que vas a usar todo el tiempo
+
+```powershell
+# Compilar toda la solución
+dotnet build TrabajoFinal-DarioZubaray.sln -c Debug
+
+# Correr la app (proyecto de entrada: GUI)
+dotnet run --project GUI\GUI.csproj
+
+# Correr todos los tests
+dotnet test TrabajoFinal-DarioZubaray.sln
+
+# CLI de mantenimiento de la app compilada
+TrabajoFinal-DarioZubaray.exe --test-connection
+TrabajoFinal-DarioZubaray.exe --bootstrap [--sql-dir <ruta>]
+```
+
+## Cuentas de prueba
+
+| Usuario | Contraseña | Rol |
+|---------|-----------|-----|
+| `admin` | `admin` | Admin — exento de bloqueo, único que ve la Auditoría de Integridad |
+| `dario` | `123` | Admin |
+| `coord1` | `123` | Coordinador (ABMs) |
+| `prof_brooks` | `123` | Profesor (asistencia, evaluaciones, tickets) |
+
+:::tip
+La lista completa (incluidos usuarios bloqueados/eliminados para probar estados) está en `src/sql/README.md` y el seed se aplica con `02_v1.5.0_SeedDemoData.sql`.
+:::
+
+## Problemas frecuentes de entorno
+
+- **`dotnet` no encontrado**: reiniciar la terminal después de instalar el SDK o verificar `PATH`.
+- **No puedo editar el `.Designer.cs`**: falta el workload de WinForms en Visual Studio.
+- **Login falla con `DB-001`**: SQL Server no está corriendo, la instancia es otra o la base no existe. La app te ofrece abrir el formulario de configuración de conexión (ver [Conexión a BD](../5-datos/conexion-bd.mdx)).
+- **Tests `MPP.Tests` fallan**: son de integración y necesitan una instancia local de SQL Server (ver [Pruebas](../pruebas.mdx)).

@@ -13,15 +13,13 @@ namespace BLL.Services
     {
         #region Propiedades
         private readonly IUserMPP _userMPP;
-        private readonly ITwoFactorBLL _twoFactor;
         private const int MAX_RETRIES = 3;
         #endregion
 
         #region Constructor
-        public AuthBLL(IUserMPP userMPP, ITwoFactorBLL twoFactor)
+        public AuthBLL(IUserMPP userMPP)
         {
             _userMPP = userMPP;
-            _twoFactor = twoFactor;
         }
         #endregion
 
@@ -52,20 +50,15 @@ namespace BLL.Services
 
             if (!user.IsActive && !IsAdmin(user))
             {
-                return CreateLoginFailed(Resources.Auth_UserBlocked, ErrorCodesBLL.Auth.UserBlocked);
+                return CreateLoginFailed(Resources.Auth_UserDeleted, ErrorCodesBLL.Auth.UserDeleted);
+            }
+
+            if (user.IsBlocked && !IsAdmin(user))
+            {
+                return CreateLoginFailed(Resources.Auth_MaxRetriesExceeded, ErrorCodesBLL.Auth.BlockedByRetries);
             }
 
             return AuthenticateUser(user, password);
-        }
-
-        public bool ValidateTwoFactor(UserBE user, string code)
-        {
-            if (user == null || string.IsNullOrEmpty(code))
-            {
-                return false;
-            }
-
-            return _twoFactor.Verify(user.UserName, code);
         }
 
         public bool Logout(UserBE user)
@@ -120,8 +113,7 @@ namespace BLL.Services
             {
                 Success = true,
                 Message = Resources.Auth_LoginSuccess,
-                User = user,
-                RequiresTwoFactor = IsAdmin(user)
+                User = user
             };
         }
 
@@ -136,7 +128,7 @@ namespace BLL.Services
 
             if (user.RetriesCount >= MAX_RETRIES)
             {
-                _userMPP.Deactivate(user.Id);
+                _userMPP.Block(user.Id);
                 DVHHelperBLL.Regenerate(_userMPP, user.Id);
                 return CreateLoginFailed(Resources.Auth_MaxRetriesExceeded, ErrorCodesBLL.Auth.MaxRetriesExceeded);
             }

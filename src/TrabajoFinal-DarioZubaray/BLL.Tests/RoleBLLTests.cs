@@ -121,13 +121,14 @@ namespace BLL.Tests
         [TestMethod]
         public void SavePermissions_PreservesSystemPermissions()
         {
-            var currentPerms = new List<PermissionBE>
+            var catalog = new List<PermissionBE>
             {
                 new PermissionBE(1, "FORM_USER_MGMT", "Usuarios", null, isSystem: true),
                 new PermissionBE(2, "FORM_ROLE_MGMT", "Roles", null, isSystem: true),
-                new PermissionBE(3, "FORM_STUDENT_MGMT", "Alumnos", null, isSystem: false)
+                new PermissionBE(3, "FORM_STUDENT_MGMT", "Alumnos", null, isSystem: false),
+                new PermissionBE(4, "FORM_REPORTS", "Reportes", null, isSystem: false)
             };
-            _mockRoleMPP.Setup(m => m.GetPermissionsByRoleId(10)).Returns(currentPerms);
+            _mockRoleMPP.Setup(m => m.GetAllPermissions()).Returns(catalog);
 
             var permissionIds = new List<int> { 3, 4 };
 
@@ -144,11 +145,12 @@ namespace BLL.Tests
         [TestMethod]
         public void SavePermissions_SystemPermissionsAlreadyIncluded_NoDuplicates()
         {
-            var currentPerms = new List<PermissionBE>
+            var catalog = new List<PermissionBE>
             {
-                new PermissionBE(1, "FORM_USER_MGMT", "Usuarios", null, isSystem: true)
+                new PermissionBE(1, "FORM_USER_MGMT", "Usuarios", null, isSystem: true),
+                new PermissionBE(2, "FORM_ROLE_MGMT", "Roles", null, isSystem: true)
             };
-            _mockRoleMPP.Setup(m => m.GetPermissionsByRoleId(10)).Returns(currentPerms);
+            _mockRoleMPP.Setup(m => m.GetAllPermissions()).Returns(catalog);
 
             var permissionIds = new List<int> { 1, 2 };
 
@@ -163,11 +165,12 @@ namespace BLL.Tests
         [TestMethod]
         public void SavePermissions_NoSystemPermissions_AssignsAsIs()
         {
-            var currentPerms = new List<PermissionBE>
+            var catalog = new List<PermissionBE>
             {
-                new PermissionBE(3, "FORM_STUDENT_MGMT", "Alumnos", null, isSystem: false)
+                new PermissionBE(3, "FORM_STUDENT_MGMT", "Alumnos", null, isSystem: false),
+                new PermissionBE(4, "FORM_REPORTS", "Reportes", null, isSystem: false)
             };
-            _mockRoleMPP.Setup(m => m.GetPermissionsByRoleId(10)).Returns(currentPerms);
+            _mockRoleMPP.Setup(m => m.GetAllPermissions()).Returns(catalog);
 
             var permissionIds = new List<int> { 4, 5 };
 
@@ -178,16 +181,24 @@ namespace BLL.Tests
         }
 
         [TestMethod]
-        public void SavePermissions_NoCurrentPermissions_PassesThrough()
+        public void SavePermissions_RoleWithoutSystemPermissions_StillAddsThem()
         {
+            var catalog = new List<PermissionBE>
+            {
+                new PermissionBE(1, "FORM_USER_MGMT", "Usuarios", null, isSystem: true),
+                new PermissionBE(3, "FORM_STUDENT_MGMT", "Alumnos", null, isSystem: false)
+            };
+            _mockRoleMPP.Setup(m => m.GetAllPermissions()).Returns(catalog);
             _mockRoleMPP.Setup(m => m.GetPermissionsByRoleId(10)).Returns(new List<PermissionBE>());
 
-            var permissionIds = new List<int> { 1, 2 };
+            var permissionIds = new List<int> { 3 };
 
             _roleBLL.SavePermissions(10, permissionIds);
 
             _mockRoleMPP.Verify(m => m.SavePermissions(10, It.Is<List<int>>(l =>
-                l.Count == 2)), Times.Once);
+                l.Count == 2 &&
+                l.Contains(1) &&
+                l.Contains(3))), Times.Once);
         }
         #endregion
     }

@@ -15,7 +15,7 @@ MD_DIR = os.path.join(REPO, "docs", "md")
 MER_DIR = os.path.join(REPO, "docs", "mermaid-live")
 
 PORTRAIT_W, PORTRAIT_H = 6.4, 9.4
-LAND_W, LAND_H = 15.0, 8.7
+LAND_W, LAND_H = 10.6, 6.8
 
 doc = docx.Document(DOCX_PATH)
 body = doc.element.body
@@ -57,7 +57,7 @@ def heading_paras():
 
 def find_heading(text, style, exactly=False):
     for el, t, s in heading_paras():
-        if s == style and (t == text if exactly else t.startswith(text)):
+        if s == style and (t == text if exactly else text in t):
             return el
     raise SystemExit("heading not found: %r (%s)" % (text, style))
 
@@ -137,15 +137,15 @@ class Builder:
         sect = copy.deepcopy(body.find(qn("w:sectPr")))
         if landscape:
             pg = sect.find(qn("w:pgSz"))
-            pg.set(qn("w:w"), "24480")
-            pg.set(qn("w:h"), "15840")
+            pg.set(qn("w:w"), "16838")
+            pg.set(qn("w:h"), "11906")
             pg.set(qn("w:orient"), "landscape")
             mar = sect.find(qn("w:pgMar"))
             if mar is not None:
-                mar.set(qn("w:left"), "1080")
-                mar.set(qn("w:right"), "1080")
-                mar.set(qn("w:top"), "1656")
-                mar.set(qn("w:bottom"), "576")
+                mar.set(qn("w:left"), "720")
+                mar.set(qn("w:right"), "720")
+                mar.set(qn("w:top"), "720")
+                mar.set(qn("w:bottom"), "720")
         pPr.append(sect)
         self.els.append(p._p)
 
@@ -205,7 +205,7 @@ def resolve_img(md_path, rel):
     return os.path.normpath(os.path.join(os.path.dirname(md_path), rel))
 
 
-def build_md(md_path, b, mode="plain", dsd_landscape=False):
+def build_md(md_path, b, mode="plain"):
     with open(md_path, encoding="utf-8-sig") as f:
         lines = f.read().splitlines()
 
@@ -215,6 +215,7 @@ def build_md(md_path, b, mode="plain", dsd_landscape=False):
                 lines = lines[idx:]
                 break
 
+    in_landscape = False
     i = 0
     while i < len(lines):
         s = lines[i].strip()
@@ -228,24 +229,10 @@ def build_md(md_path, b, mode="plain", dsd_landscape=False):
             i += 1
             continue
 
-        if dsd_landscape and s.startswith("DSD (detallado):"):
-            b.section_break(landscape=False)
-            b.para("DSD (detallado):", tight=True)
-            imgs = IMG.findall(s)
-            if not imgs:
-                i += 1
-                while i < len(lines) and not IMG.findall(lines[i].strip()):
-                    i += 1
-                imgs = IMG.findall(lines[i].strip()) if i < len(lines) else []
-            for rel in imgs:
-                b.image(resolve_img(md_path, rel), LAND_W, LAND_H, tight=True)
-            b.section_break(landscape=True)
-            i += 1
-            continue
-
         m = IMG_ONLY.fullmatch(s)
         if m:
-            b.image(resolve_img(md_path, m.group(1)), PORTRAIT_W, PORTRAIT_H)
+            maxw, maxh = (LAND_W, LAND_H) if in_landscape else (PORTRAIT_W, PORTRAIT_H)
+            b.image(resolve_img(md_path, m.group(1)), maxw, maxh, tight=in_landscape)
             i += 1
             continue
 
@@ -254,10 +241,11 @@ def build_md(md_path, b, mode="plain", dsd_landscape=False):
             if before.startswith(("- ", "* ")):
                 before = before[2:].strip()
             if before:
-                p = b.para()
+                p = b.para(tight=in_landscape)
                 add_runs(p, before)
+            maxw, maxh = (LAND_W, LAND_H) if in_landscape else (PORTRAIT_W, PORTRAIT_H)
             for rel in IMG.findall(s):
-                b.image(resolve_img(md_path, rel), PORTRAIT_W, PORTRAIT_H)
+                b.image(resolve_img(md_path, rel), maxw, maxh, tight=in_landscape)
             i += 1
             continue
 
@@ -265,12 +253,20 @@ def build_md(md_path, b, mode="plain", dsd_landscape=False):
         if m:
             level = len(m.group(1))
             txt = m.group(2).strip()
-            if mode == "cu" and level >= 4:
+            if mode == "cu":
                 nums = txt.split(" ")[0].rstrip(".").split(".")
+                is_seq = len(nums) == 3 and nums[2] == "8"
+                if is_seq and not in_landscape:
+                    b.section_break(landscape=False)
+                    in_landscape = True
+                elif in_landscape and not is_seq:
+                    b.section_break(landscape=True)
+                    in_landscape = False
+            if mode == "cu" and level >= 4:
                 if len(nums) == 2:
                     b.para(txt, "Heading 3")
                 elif len(nums) >= 3:
-                    b.para(txt)
+                    b.para(txt, tight=in_landscape)
                 else:
                     b.para(txt, HEADING_STYLES[min(level, 5)])
             else:
@@ -298,6 +294,9 @@ def build_md(md_path, b, mode="plain", dsd_landscape=False):
         p = b.para()
         add_runs(p, t.strip())
         i += 1
+
+    if in_landscape:
+        b.section_break(landscape=True)
 
 
 def md_for(prefix):
@@ -331,24 +330,27 @@ def main():
     for t in doc.tables:
         hdr = [c.text.strip() for c in t.rows[0].cells]
         if hdr[:2] == ["Fecha", "Versión"]:
-            row = t.add_row()
-            vals = [
-                "18/11/2026",
-                "v1.4.0",
-                "Darío Zubaray",
-                "Entrega recuperatoria: 21 casos de uso atómicos con un solo flujo básico, "
-                "diagramas de secuencia con clases instanciadas, DER regenerado desde el script "
-                "de creación y DSD de login en hoja apaisada agrandada.",
-            ]
-            for c, v in zip(row.cells, vals):
-                c.text = ""
-                add_runs(c.paragraphs[0], v)
+            if any("v1.4.0" in r.cells[1].text for r in t.rows):
+                print("historial: v1.4.0 ya existe, no se agrega fila")
+            else:
+                row = t.add_row()
+                vals = [
+                    "18/11/2026",
+                    "v1.4.0",
+                    "Darío Zubaray",
+                    "Entrega recuperatoria: 21 casos de uso atómicos con un solo flujo básico, "
+                    "diagramas de secuencia con clases instanciadas, DER regenerado desde el script "
+                    "de creación y DSD de login en hoja apaisada agrandada.",
+                ]
+                for c, v in zip(row.cells, vals):
+                    c.text = ""
+                    add_runs(c.paragraphs[0], v)
             break
 
     s1_start = find_heading("Descripción global del Producto", "Heading 2")
     s1_end = find_heading("Especificación de Casos de Uso", "Heading 2")
     s4_end = find_heading("Otros Requisitos (No funcionales)", "Heading 2")
-    s6_start = find_heading("6.1 CU-01", "Heading 3")
+    s6_start = find_heading("CU-01", "Heading 3")
     s7_start = find_heading("Diagrama de Clases Global del Sistema", "Heading 2")
     s7_end = find_heading("DER Global del Sistema", "Heading 2")
     s8_end = body.find(qn("w:sectPr"))
@@ -370,10 +372,10 @@ def main():
     print("seccion 4: %d CUs regenerados" % len(cu_files("4")))
 
     b6 = Builder()
-    for idx, pth in enumerate(cu_files("6")):
-        build_md(pth, b6, mode="cu", dsd_landscape=(idx == 0))
+    for pth in cu_files("6"):
+        build_md(pth, b6, mode="cu")
     replace_range(s6_start, s7_start, b6)
-    print("seccion 6: %d CUs regenerados (DSD login apaisado)" % len(cu_files("6")))
+    print("seccion 6: %d CUs regenerados (DSS/DSD en hoja apaisada A4)" % len(cu_files("6")))
 
     b7 = Builder()
     b7.para("7. Diagrama de Clases Global del Sistema", "Heading 2")
@@ -386,9 +388,12 @@ def main():
 
     b8 = Builder()
     b8.para("8. DER Global del Sistema", "Heading 2")
-    b8.image(os.path.join(MER_DIR, "8. diagramas-entidad-relacion", "8.er.png"), PORTRAIT_W, PORTRAIT_H)
+    er_dir = os.path.join(MER_DIR, "8. diagramas-entidad-relacion")
+    for n in sorted(os.listdir(er_dir)):
+        if n.endswith(".png"):
+            b8.image(os.path.join(er_dir, n), PORTRAIT_W, PORTRAIT_H)
     replace_range(s7_end, s8_end, b8)
-    print("seccion 8: DER regenerado")
+    print("seccion 8: DERs por modulo insertados")
 
     for child in body.iterchildren():
         if child.tag != qn("w:p"):
