@@ -24,7 +24,7 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 
 | Proyecto | Responsabilidad |
 |----------|-----------------|
-| **BE** (*Business Entities*) | Entidades del dominio: `UserBE`, `RoleBE`, `PermissionBE`, `ClassroomBE`, `CourseBE`, `EnrollmentBE`, `AttendanceBE`, `ActivityLogEntryBE`. Contiene además el **DTO** `LoginResultBE` y la implementación del patrón **Composite** de roles. No depende de ninguna otra capa. |
+| **BE** (*Business Entities*) | Entidades del dominio: `UserBE`, `RoleBE`, `PermissionBE`, `ClassroomBE`, `CourseBE`, `EnrollmentBE`, `AttendanceBE`. Contiene además los **DTOs** (`LoginResultBE`, `IntegrityViolationBE`, `ActivityLogEntryBE`, `IActivityLogEntryBE`, `StudentPerformanceBE`, `GradeReportLineBE`, `AttendanceReportLineBE`, `ReportStatisticsBE`) y la implementación del patrón **Composite** de roles. No depende de ninguna otra capa. |
 | **DAL** (*Data Access Layer*) | Acceso a datos de bajo nivel. `AccessDAL` encapsula la conexión y ejecución de sentencias SQL (lectura, escalar y guardado) contra **SQL Server**, usando `SqlConnection`/`SqlCommand` y parámetros. |
 | **MPP** (*Mapper*) | Capa de **mapeo** entre la base de datos y el modelo de negocio. `UserMPP`, `RoleMPP`, `ActivityMPP`, `ClassroomMPP`, `CourseMPP`, `EnrollmentMPP` y `AttendanceMPP` implementan interfaces, lo que permite inyectar mocks en pruebas. |
 | **BLL** (*Business Logic Layer*) | Lógica y reglas de negocio. Se organiza en **Servicios** (`AuthBLL`, `UserBLL`, `RoleBLL`, `PermissionBLL`, `ActivityBLL`, `ClassroomBLL`, `CourseBLL`, `EnrollmentBLL`, `AttendanceBLL`), **Helpers** (`EncryptionBLL`, `CultureHelperBLL`, `SessionManagerBLL`, `AppPreferencesBLL`) y **ServiceLocatorBLL** (localizador/singleton de servicios). |
@@ -54,8 +54,8 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `CourseBE` | Entidad *Curso*. Modela un curso de idiomas: nombre, descripción, fechas de inicio/fin, aula asignada, día de la semana, horarios y lista de docentes. |
 | `EnrollmentBE` | Entidad *Inscripción*. Modela la inscripción de un alumno a un curso con datos de horario y aula. |
 | `AttendanceBE` | Entidad *Asistencia*. Modela un registro de asistencia: curso, alumno, fecha y estado (presente/ausente). |
-| `IActivityLogEntryBE` | Interfaz componente del patrón **Decorator**: define `UserId`, `Action`, `FormName`, `Description` y `Execute()`. |
-| `ActivityLogEntryBE` | Componente concreto del **Decorator**: representa una actividad concreta (acceso a formulario, login o logout) sin efectos secundarios. |
+| `IActivityLogEntryBE` (DTO) | Interfaz componente del patrón **Decorator**: define `UserId`, `Action`, `FormName`, `Description` y `Execute()`. |
+| `ActivityLogEntryBE` (DTO) | Componente concreto del **Decorator**: representa una actividad concreta (acceso a formulario, login o logout) sin efectos secundarios. |
 | `RoleComponentBE` | Entidad **genérica** del **Composite** (clase base abstracta). Define `Name`, `HasPermission(name)` y `GetAllPermissions()`. Es la base de la que heredan las 2 clases del patrón. |
 | `RoleCompositeBE` | Nodo **compuesto** del árbol (hereda de `RoleComponentBE`): representa un rol que contiene hijos (otros roles y hojas de permiso). Permite agregar/quitar hijos y recorre el árbol para resolver permisos. |
 | `PermissionLeafBE` | **Hoja** del árbol (hereda de `RoleComponentBE`): envuelve un `PermissionBE` concreto. Evalúa `HasPermission` contra su propio nombre. |
