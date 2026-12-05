@@ -15,11 +15,12 @@ const config: Config = {
     v4: true, // Improve compatibility with the upcoming Docusaurus v4
   },
 
-  url: 'https://your-docusaurus-site.example.com',
-  baseUrl: '/',
+  url: 'https://dariozubaray.github.io',
+  baseUrl: '/Proyecto-Final/',
+  trailingSlash: false,
 
-  organizationName: 'facebook',
-  projectName: 'docusaurus',
+  organizationName: 'DarioZubaray',
+  projectName: 'Proyecto-Final',
 
   onBrokenLinks: 'throw',
 

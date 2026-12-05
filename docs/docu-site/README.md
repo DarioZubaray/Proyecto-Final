@@ -16,6 +16,18 @@ npm run serve      # sirve el build localmente
 
 Requiere **Node.js ≥ 20**.
 
+## Despliegue (GitHub Pages)
+
+Sitio publicado: **https://dariozubaray.github.io/Proyecto-Final/**
+
+El despliegue es automático vía GitHub Actions (`.github/workflows/deploy-docu-site.yml`):
+
+- Se dispara con cada push a `main` que cambie `docs/docu-site/**` (o el propio workflow), y también a mano (`workflow_dispatch`).
+- En PRs a `main` solo corre `typecheck` + `build` (sin desplegar) para validar la documentación antes de merge.
+- Usa el flujo oficial de Pages: `upload-pages-artifact` + `deploy-pages` (no hay rama `gh-pages`).
+
+Configuración asociada en `docusaurus.config.ts`: `url: https://dariozubaray.github.io`, `baseUrl: /Proyecto-Final/`, `organizationName: DarioZubaray`, `projectName: Proyecto-Final`.
+
 ## Estructura del contenido
 
 ```
