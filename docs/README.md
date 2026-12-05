@@ -6,6 +6,7 @@ Esta carpeta reúne material de documentación del trabajo final: **diagramas** 
 
 | Subcarpeta / archivo | Descripción |
 |----------------------|-------------|
+| [docu-site/](docu-site/) | Sitio **Docusaurus** con la guía de desarrollo (know-how transfer): instalación, bootstrap, capas, datos, i18n, temas, logging, pruebas y FAQ de defensa. Ver [docu-site/README.md](docu-site/README.md). |
 | [`mermaid-live/`](mermaid-live/) | Diagramas en formato [Mermaid](https://mermaid.js.org/) con sus PNG renderizados. |
 | [`md/`](md/) | Especificaciones de casos de uso (CU-01 a CU-21), convenciones de documentación y material para Word. |
 | [`drawio/`](drawio/) | Imágenes exportadas de los diagramas de actividad de la sección 3.1.3. |
