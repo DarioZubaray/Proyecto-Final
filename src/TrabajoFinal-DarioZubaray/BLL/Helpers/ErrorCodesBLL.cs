@@ -13,7 +13,7 @@ namespace BLL.Helpers
         {
             public const string RequiredFields = "AUTH-001";
             public const string InvalidCredentials = "AUTH-002";
-            public const string UserBlocked = "AUTH-003";
+            public const string UserDeleted = "AUTH-003";
             public const string MaxRetriesExceeded = "AUTH-004";
             public const string RetryAttemptsLeft = "AUTH-005";
             public const string BlockedByRetries = "AUTH-006";

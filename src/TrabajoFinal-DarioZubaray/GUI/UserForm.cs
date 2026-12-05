@@ -30,6 +30,7 @@ namespace TrabajoFinal_DarioZubaray
             _user = new UserBE();
             ApplyResources();
             LoadRoles();
+            LoadUserData();
             ThemeHelper.ApplyTheme(this, theme ?? ThemeHelper.DefaultTheme);
         }
 
@@ -103,7 +104,6 @@ namespace TrabajoFinal_DarioZubaray
         private void MapUserFromUI()
         {
             _user.UserName = txtUserName.Text.Trim();
-            _user.IsActive = chkIsActive.Checked;
             _user.IsBlocked = chkIsBlocked.Checked;
             _user.RoleId = (int)cbRole.SelectedValue;
 
@@ -111,6 +111,7 @@ namespace TrabajoFinal_DarioZubaray
             {
                 _user.PasswordHash = EncryptionBLL.HashPassword(txtPassword.Text);
                 _user.RetriesCount = 0;
+                _user.IsActive = true;
                 _user.CreatedAt = DateTime.Now;
                 _user.Language = "es";
                 _user.Theme = "System";
@@ -129,7 +130,6 @@ namespace TrabajoFinal_DarioZubaray
             this.Text = _isNewUser ? Resources.UserForm_NewTitle : Resources.UserForm_EditTitle;
             lblUserName.Text = Resources.UserForm_UserNameLabel;
             lblPassword.Text = Resources.UserForm_PasswordLabel;
-            lblIsActive.Text = Resources.UserForm_IsActiveLabel;
             lblIsBlocked.Text = Resources.UserForm_IsBlockedLabel;
             lblRole.Text = Resources.UserForm_RoleLabel;
             btnSave.Text = Resources.UserForm_Save;
@@ -149,27 +149,30 @@ namespace TrabajoFinal_DarioZubaray
         private void LoadUserData()
         {
             txtUserName.Text = _user.UserName;
-            chkIsActive.Checked = _user.IsActive;
-            chkIsBlocked.Checked = _user.IsBlocked;
             cbRole.SelectedValue = _user.RoleId;
 
             if (UserBLL.IsAdminName(_user.UserName))
             {
                 txtUserName.ReadOnly = true;
                 cbRole.Enabled = false;
-                chkIsActive.Enabled = false;
-                chkIsBlocked.Enabled = false;
+                chkIsBlocked.Visible = false;
+                lblIsBlocked.Visible = false;
+                btnSave.Enabled = false;
             }
 
             if (_isNewUser)
             {
                 txtPassword.Visible = true;
                 lblPassword.Visible = true;
+                lblIsBlocked.Visible = false;
+                chkIsBlocked.Visible = false;
+                cbRole.SelectedIndex = 0;
             }
             else
             {
                 txtPassword.Visible = false;
                 lblPassword.Visible = false;
+                chkIsBlocked.Checked = _user.IsBlocked;
             }
         }
         #endregion

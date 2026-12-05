@@ -106,11 +106,11 @@ namespace BE.Properties {
         }
         
         /// <summary>
-        ///   Busca una cadena traducida similar a Usuario bloqueado. Contacte al administrador..
+        ///   Busca una cadena traducida similar a Usuario eliminado. Contacte al administrador..
         /// </summary>
-        public static string Auth_UserBlocked {
+        public static string Auth_UserDeleted {
             get {
-                return ResourceManager.GetString("Auth_UserBlocked", resourceCulture);
+                return ResourceManager.GetString("Auth_UserDeleted", resourceCulture);
             }
         }
         
@@ -412,11 +412,11 @@ namespace BE.Properties {
         }
         
         /// <summary>
-        ///   Busca una cadena traducida similar a Mostrar inactivos.
+        ///   Busca una cadena traducida similar a Ver eliminados.
         /// </summary>
-        public static string UserManagement_ShowInactive {
+        public static string UserManagement_ShowDeleted {
             get {
-                return ResourceManager.GetString("UserManagement_ShowInactive", resourceCulture);
+                return ResourceManager.GetString("UserManagement_ShowDeleted", resourceCulture);
             }
         }
         
@@ -448,11 +448,20 @@ namespace BE.Properties {
         }
         
         /// <summary>
-        ///   Busca una cadena traducida similar a Inactivo.
+        ///   Busca una cadena traducida similar a Eliminado.
         /// </summary>
-        public static string UserManagement_StatusInactive {
+        public static string UserManagement_StatusDeleted {
             get {
-                return ResourceManager.GetString("UserManagement_StatusInactive", resourceCulture);
+                return ResourceManager.GetString("UserManagement_StatusDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a El usuario ya está eliminado..
+        /// </summary>
+        public static string UserManagement_AlreadyDeleted {
+            get {
+                return ResourceManager.GetString("UserManagement_AlreadyDeleted", resourceCulture);
             }
         }
         
@@ -489,15 +498,6 @@ namespace BE.Properties {
         public static string UserForm_PasswordLabel {
             get {
                 return ResourceManager.GetString("UserForm_PasswordLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Busca una cadena traducida similar a Activo.
-        /// </summary>
-        public static string UserForm_IsActiveLabel {
-            get {
-                return ResourceManager.GetString("UserForm_IsActiveLabel", resourceCulture);
             }
         }
         

@@ -8,7 +8,7 @@ GO
 -- (roles, permisos y usuario admin por defecto).
 --
 -- Carga usuarios de prueba (incluidos los de bloqueo:
--- user_blocked con is_blocked = 1, user_inactive con
+-- user_blocked con is_blocked = 1, user_deleted con
 -- is_active = 0, y user_1retry / user_2retry con
 -- reintentos fallidos acumulados), alumnos, aulas,
 -- cursos, inscripciones, asistencia semanal,
@@ -50,17 +50,46 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'dir_schwarzenegg
 
 -- Usuarios de prueba de bloqueo y reintentos
 --   user_blocked : bloqueado por exceso de intentos (is_blocked = 1),
---                  sigue activo en el ABM (is_active = 1), pass: admin
---   user_inactive: dado de baja en el ABM (is_active = 0), pass: 123
+--                  sigue visible en el ABM (is_active = 1), pass: admin
+--   user_deleted : dado de baja en el ABM (is_active = 0), pass: 123
 --   user_1retry  : 1 intento fallido acumulado, pass: 123
 --   user_2retry  : 2 intentos fallidos acumulados, pass: 123
 IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_blocked')
     INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES
     ('user_blocked', '$2a$11$h9OQXeWvXFC29T2cytB8HemgdlZQG35mnA6bmyZMTx3RNOMahmI0G', 1, 1, 3, GETDATE(), GETDATE(), 3, 'es', 'System');
 
-IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_inactive')
+-- Renombra el usuario demo de versiones previas del seed
+-- (user_inactive → user_deleted). Cambiar el user_name
+-- invalida el dvh de la fila, por lo que se recalcula.
+IF EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_inactive')
+   AND NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_deleted')
+BEGIN
+    UPDATE [dbo].[users] SET [user_name] = 'user_deleted' WHERE [user_name] = 'user_inactive';
+
+    UPDATE u
+    SET u.[dvh] = LOWER(CONVERT(VARCHAR(64),
+        HASHBYTES('SHA2_256',
+            CONCAT(
+                CONVERT(NVARCHAR(MAX), u.[id]),          ',',
+                u.[user_name],                           ',',
+                u.[password_hash],                       ',',
+                CASE WHEN u.[is_active] = 1 THEN '1' ELSE '0' END, ',',
+                CONVERT(NVARCHAR(MAX), u.[retries_count]), ',',
+                CONVERT(NVARCHAR(30), u.[last_update], 126), ',',
+                CONVERT(NVARCHAR(30), u.[created_at], 126),  ',',
+                CASE WHEN u.[role_id] IS NULL THEN '' ELSE CONVERT(NVARCHAR(MAX), u.[role_id]) END, ',',
+                u.[language],                            ',',
+                u.[theme],                               ',',
+                CASE WHEN u.[is_blocked] = 1 THEN '1' ELSE '0' END
+            )
+        ), 2))
+    FROM [dbo].[users] u
+    WHERE u.[user_name] = 'user_deleted';
+END
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_deleted')
     INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES
-    ('user_inactive', '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 0, 0, 0, GETDATE(), GETDATE(), 2, 'es', 'System');
+    ('user_deleted', '$2a$11$W5VIDAKnapRa9s7EksbNresgKwgSIgse6G5eJyt2MeErQOEji5Czy', 0, 0, 0, GETDATE(), GETDATE(), 2, 'es', 'System');
 
 IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_name] = 'user_1retry')
     INSERT INTO [dbo].[users] (user_name, password_hash, is_active, is_blocked, retries_count, last_update, created_at, role_id, language, theme) VALUES

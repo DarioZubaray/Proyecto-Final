@@ -21,7 +21,7 @@ namespace BE.Entities
         public string Dvh { get; set; }
 
         /// <summary>
-        /// Estado visible en la grilla de usuarios: Inactivo (baja
+        /// Estado visible en la grilla de usuarios: Eliminado (baja
         /// logica del ABM), Bloqueado (exceso de intentos fallidos)
         /// o Activo.
         /// </summary>
@@ -31,7 +31,7 @@ namespace BE.Entities
             {
                 if (!IsActive)
                 {
-                    return Resources.UserManagement_StatusInactive;
+                    return Resources.UserManagement_StatusDeleted;
                 }
 
                 if (IsBlocked)

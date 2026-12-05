@@ -150,8 +150,8 @@
   <data name="Auth_InvalidCredentials" xml:space="preserve">
     <value>Usuário ou senha incorretos.</value>
   </data>
-  <data name="Auth_UserBlocked" xml:space="preserve">
-    <value>Usuário bloqueado. Contate o administrador.</value>
+  <data name="Auth_UserDeleted" xml:space="preserve">
+    <value>Usuário excluído. Contate o administrador.</value>
   </data>
   <data name="Auth_LoginSuccess" xml:space="preserve">
     <value>Login bem-sucedido.</value>
@@ -237,8 +237,8 @@
   <data name="UserManagement_SearchLabel" xml:space="preserve">
     <value>Nome de usuário:</value>
   </data>
-  <data name="UserManagement_ShowInactive" xml:space="preserve">
-    <value>Mostrar inativos</value>
+  <data name="UserManagement_ShowDeleted" xml:space="preserve">
+    <value>Exibir excluídos</value>
   </data>
   <data name="UserManagement_StatusColumn" xml:space="preserve">
     <value>Status</value>
@@ -249,8 +249,11 @@
   <data name="UserManagement_StatusBlocked" xml:space="preserve">
     <value>Bloqueado</value>
   </data>
-  <data name="UserManagement_StatusInactive" xml:space="preserve">
-    <value>Inativo</value>
+  <data name="UserManagement_StatusDeleted" xml:space="preserve">
+    <value>Excluído</value>
+  </data>
+  <data name="UserManagement_AlreadyDeleted" xml:space="preserve">
+    <value>O usuário já está excluído.</value>
   </data>
   <data name="UserForm_NewTitle" xml:space="preserve">
     <value>Novo Usuário</value>
@@ -263,9 +266,6 @@
   </data>
   <data name="UserForm_PasswordLabel" xml:space="preserve">
     <value>Senha</value>
-  </data>
-  <data name="UserForm_IsActiveLabel" xml:space="preserve">
-    <value>Ativo</value>
   </data>
   <data name="UserForm_IsBlockedLabel" xml:space="preserve">
     <value>Bloqueado por tentativas</value>

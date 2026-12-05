@@ -16,6 +16,7 @@ namespace TrabajoFinal_DarioZubaray
         #region Propiedades
         private readonly UserBE _currentUser;
         private readonly IUserBLL _userBLL;
+        private readonly IRoleBLL _roleBLL;
         #endregion
 
         #region Constructores
@@ -24,6 +25,7 @@ namespace TrabajoFinal_DarioZubaray
             InitializeComponent();
             _currentUser = user;
             _userBLL = ServiceLocatorBLL.CreateUserBLL();
+            _roleBLL = ServiceLocatorBLL.CreateRoleBLL();
             ApplyResources();
             LoadUsers();
             ThemeHelper.ApplyTheme(this, _currentUser.Theme ?? ThemeHelper.DefaultTheme);
@@ -39,7 +41,7 @@ namespace TrabajoFinal_DarioZubaray
             btnDelete.Text = Resources.UserManagement_Delete;
             btnSearch.Text = Resources.UserManagement_Search;
             lblSearch.Text = Resources.UserManagement_SearchLabel;
-            chkShowInactive.Text = Resources.UserManagement_ShowInactive;
+            chkShowDeleted.Text = Resources.UserManagement_ShowDeleted;
         }
 
         private void LoadUsers()
@@ -49,7 +51,7 @@ namespace TrabajoFinal_DarioZubaray
                 ? _userBLL.FindAll()
                 : _userBLL.FindByUserName(searchText);
 
-            if (!chkShowInactive.Checked)
+            if (!chkShowDeleted.Checked)
             {
                 users = users.Where(u => u.IsActive).ToList();
             }
@@ -151,6 +153,12 @@ namespace TrabajoFinal_DarioZubaray
                 return;
             }
 
+            if (!user.IsActive)
+            {
+                MessageBox.Show(Resources.UserManagement_AlreadyDeleted);
+                return;
+            }
+
             string message = string.Format(Resources.UserManagement_DeleteConfirm, user.UserName);
             DialogResult result = MessageBox.Show(message, Resources.Common_Confirm, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
@@ -176,7 +184,7 @@ namespace TrabajoFinal_DarioZubaray
             LoadUsers();
         }
 
-        private void chkShowInactive_CheckedChanged(object sender, EventArgs e)
+        private void chkShowDeleted_CheckedChanged(object sender, EventArgs e)
         {
             LoadUsers();
         }
@@ -196,24 +204,8 @@ namespace TrabajoFinal_DarioZubaray
             {
                 if (int.TryParse(e.Value.ToString(), out int roleId))
                 {
-                    switch (roleId)
-                    {
-                        case 1:
-                            e.Value = "ADMIN";
-                            break;
-                        case 2:
-                            e.Value = "COOR";
-                            break;
-                        case 3:
-                            e.Value = "PROF";
-                            break;
-                        case 4:
-                            e.Value = "DIR";
-                            break;
-                        default:
-                            e.Value = "UNKOWN";
-                            break;
-                    }
+                    RoleBE role = _roleBLL.FindById(roleId);
+                    e.Value = role.Name;
                     e.FormattingApplied = true;
                 }
             }

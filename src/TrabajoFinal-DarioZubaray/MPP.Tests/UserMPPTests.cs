@@ -158,7 +158,7 @@ namespace MPP.Tests
         }
 
         [TestMethod]
-        public void Delete_DeactivatesUser()
+        public void Delete_MarksUserAsDeleted()
         {
             UserBE user = _userMPP.GetByUserName("seconduser");
             Assert.IsNotNull(user);

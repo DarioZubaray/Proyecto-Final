@@ -31,7 +31,7 @@ Casos de uso por rol
 Administrador
 	CU-01 Login | CU-02 Logout
 	CU-03 Register (primera ejecución)
-	CU-04 Crear Usuario | CU-05 Editar Usuario | CU-06 Eliminar Usuario (Buscar | Desbloquear)
+	CU-04 Crear Usuario | CU-05 Editar Usuario (editar | desbloquear) | CU-06 Eliminar Usuario (Buscar | Eliminar)
 	CU-07 Crear Rol | CU-08 Editar Rol y Permisos | CU-09 Eliminar Rol
 	CU-10 Crear Aula | CU-11 Crear Curso | CU-12 Crear Alumno (entidad students, no usuarios) | CU-13 Crear Inscripcion
 	CU-14 Crear Ticket | CU-15 Cerrar Ticket (gestion: listar todos y cerrar)

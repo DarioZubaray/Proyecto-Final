@@ -50,7 +50,7 @@ namespace BLL.Services
 
             if (!user.IsActive && !IsAdmin(user))
             {
-                return CreateLoginFailed(Resources.Auth_UserBlocked, ErrorCodesBLL.Auth.UserBlocked);
+                return CreateLoginFailed(Resources.Auth_UserDeleted, ErrorCodesBLL.Auth.UserDeleted);
             }
 
             if (user.IsBlocked && !IsAdmin(user))

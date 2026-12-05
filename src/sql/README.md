@@ -6,7 +6,7 @@ Scripts para crear, poblar y consultar la base de datos **`DarioZubaray_TF`** (S
 
 | Archivo | Descripción |
 |---------|-------------|
-| [`01_v1.5.0_CreateTables.sql`](01_v1.5.0_CreateTables.sql) | **Esquema completo** (16 tablas: `roles`, `permissions`, `role_permissions`, `role_hierarchy`, `users`, `activity_logs`, `schema_versions`, `classrooms`, `courses`, `course_teachers`, `students`, `course_students`, `attendance`, `tickets`, `evaluations`, `grades`) con las columnas `dvh` de `users`, `evaluations` y `grades` y la columna `users.is_blocked` (v1.5.0). Incluye los datos core: roles (1–4), la matriz de 19 permisos, sus asignaciones por rol, el usuario `admin` por defecto y el registro de `1.5.0` en `schema_versions`. Idempotente: cada `CREATE`/`ALTER`/`INSERT`/`UPDATE` va con su guarda, por lo que puede re-ejecutarse sobre una base nueva **o** existente (en una base previa a v1.5.0 agrega `is_blocked`, crea índices/constraints faltantes, backfillea el DVH de `users` y marca como bloqueados los usuarios inactivos con 3+ reintentos). |
+| [`01_v1.5.0_CreateTables.sql`](01_v1.5.0_CreateTables.sql) | **Esquema completo** (16 tablas: `roles`, `permissions`, `role_permissions`, `role_hierarchy`, `users`, `activity_logs`, `schema_versions`, `classrooms`, `courses`, `course_teachers`, `students`, `course_students`, `attendance`, `tickets`, `evaluations`, `grades`) con las columnas `dvh` de `users`, `evaluations` y `grades` y la columna `users.is_blocked` (v1.5.0). Incluye los datos core: roles (1–4), la matriz de 19 permisos, sus asignaciones por rol, el usuario `admin` por defecto y el registro de `1.5.0` en `schema_versions`. Idempotente: cada `CREATE`/`ALTER`/`INSERT`/`UPDATE` va con su guarda, por lo que puede re-ejecutarse sobre una base nueva **o** existente (en una base previa a v1.5.0 agrega `is_blocked`, crea índices/constraints faltantes, backfillea el DVH de `users` y marca `is_blocked = 1` donde `is_active = 0` y `retries_count >= 3`). |
 | [`02_v1.5.0_SeedDemoData.sql`](02_v1.5.0_SeedDemoData.sql) | **Datos demo**: usuarios de prueba (ver tabla abajo), 15 alumnos, aulas, cursos con horario y docentes, inscripciones, asistencia semanal, evaluaciones (3 por curso) y notas, con backfill del DVH de `users`, `evaluations` y `grades`. Idempotente por bloque: puede re-ejecutarse (p. ej. desde *Respaldo y Restauración → Restaurar desde script*). |
 | `docker-compose.yml` | SQL Server en contenedor para desarrollo. |
 
@@ -37,10 +37,10 @@ Desde v1.5.0 el estado de un usuario se expresa con dos columnas independientes 
 
 | Columna | Quién la cambia | Significado |
 |---------|----------------|-------------|
-| `is_active` | ABM de usuarios (alta/baja lógica) | `0` = dado de baja; no puede iniciar sesión y no se muestra en la grilla (salvo que se tilda «Mostrar inactivos»). |
+| `is_active` | ABM de usuarios (alta/baja lógica) | `0` = eliminado (dado de baja); no puede iniciar sesión y no se muestra en la grilla (salvo que se tilda «Ver eliminados»). |
 | `is_blocked` | Automático (3 intentos fallidos) o manual (checkbox «Bloqueado» en el formulario de edición) | `1` = bloqueado por exceso de reintentos; no puede iniciar sesión pero **sigue visible** en la grilla con Estado «Bloqueado» y puede desbloquearse desde el formulario. El 3er intento fallido deja `retries_count = 3` y `is_blocked = 1` **sin tocar** `is_active`. |
 
-`retries_count` lleva la cuenta de intentos fallidos consecutivos y se pone en `0` al iniciar sesión bien, al dar de baja (reactivar) o al desbloquear. El usuario `admin` (nombre, no rol) es exento de bloqueo e inactividad en el login.
+`retries_count` lleva la cuenta de intentos fallidos consecutivos y se pone en `0` al iniciar sesión bien, al restaurar un usuario eliminado o al desbloquear. El usuario `admin` (nombre, no rol) es exento de bloqueo y de la verificación de estado en el login.
 
 ## Convención de nombres
 
@@ -103,7 +103,7 @@ Los 5 permisos base (menú Archivo y Ayuda, `is_system = 1`, aplicados **siempre
 | `coord1`, `coord2`, `coord3` | `123` | Coordinador | activos |
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor | activos |
 | `user_blocked` | `admin` | Profesor — `is_blocked = 1` (prueba de login bloqueado; sigue visible en la grilla como «Bloqueado») | activo pero bloqueado |
-| `user_inactive` | `123` | Coordinador — `is_active = 0` (prueba de baja lógica; no aparece en la grilla salvo «Mostrar inactivos») | inactivo |
+| `user_deleted` | `123` | Coordinador — `is_active = 0` (prueba de baja lógica; no aparece en la grilla salvo «Ver eliminados») | eliminado |
 | `user_1retry`, `user_2retry` | `123` | Coordinador / Admin — con 1 y 2 reintentos fallidos acumulados (prueba de bloqueo por contraseña) | activos |
 
 > Los alumnos **no son usuarios ni actores del sistema**: se gestionan en la tabla `students` (menú Administración → Alumnos, permiso `FORM_STUDENT_MGMT`). El seed trae 15 filas (`ids` 1–15, nombres `juan` a `enzo`).

@@ -80,24 +80,24 @@ namespace BLL.Tests
         }
 
         [TestMethod]
-        public void Login_UserInactive_ReturnsFailed()
+        public void Login_UserDeleted_ReturnsFailed()
         {
-            var inactiveUser = new UserBE
+            var deletedUser = new UserBE
             {
                 Id = 1,
-                UserName = "inactive",
+                UserName = "deleted",
                 IsActive = false,
                 RetriesCount = 0
             };
 
             _mockUserMPP
-                .Setup(m => m.GetByUserName("inactive"))
-                .Returns(inactiveUser);
+                .Setup(m => m.GetByUserName("deleted"))
+                .Returns(deletedUser);
 
-            var result = _authBLL.Login("inactive", "password123");
+            var result = _authBLL.Login("deleted", "password123");
 
             Assert.IsFalse(result.Success);
-            Assert.AreEqual(Resources.Auth_UserBlocked, result.Message);
+            Assert.AreEqual(Resources.Auth_UserDeleted, result.Message);
         }
 
         [TestMethod]
@@ -222,7 +222,7 @@ namespace BLL.Tests
         }
 
         [TestMethod]
-        public void Login_AdminInactive_ReturnsSuccess()
+        public void Login_AdminDeleted_ReturnsSuccess()
         {
             string password = "admin";
             var admin = new UserBE
@@ -245,7 +245,7 @@ namespace BLL.Tests
         }
 
         [TestMethod]
-        public void Login_AdminInactive_IgnoresUserNameCase()
+        public void Login_AdminDeleted_IgnoresUserNameCase()
         {
             string password = "admin";
             var admin = new UserBE

@@ -51,7 +51,7 @@ Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. D
 
 **La aplicación aplica `01` sola al iniciar** si la base está vacía o le faltan columnas (`users.is_blocked`, `users.dvh`, `evaluations.dvh`, `grades.dvh`); `02` se corre a mano cuando se quieren los datos demo. Hasta la v1.4.0 había scripts incrementales `03`–`07` (migraciones y rollbacks): se eliminaron porque `01` ya aplica el estado final de forma idempotente sobre bases nuevas o existentes.
 
-**Estado de usuarios (v1.5.0):** `is_active` es la baja lógica del ABM (oculta el usuario de la grilla salvo «Mostrar inactivos») e `is_blocked` es el bloqueo por 3 intentos fallidos (el usuario sigue visible en la grilla con Estado «Bloqueado» y se desbloquea desde el formulario de edición). El 3er intento fallido solo pone `is_blocked = 1` sin tocar `is_active`; el DVH de `users` incluye `is_blocked` al final del payload.
+**Estado de usuarios (v1.5.0):** `is_active` es la baja lógica del ABM (oculta el usuario de la grilla salvo «Ver eliminados») e `is_blocked` es el bloqueo por 3 intentos fallidos (el usuario sigue visible en la grilla con Estado «Bloqueado» y se desbloquea desde el formulario de edición). El 3er intento fallido solo pone `is_blocked = 1` sin tocar `is_active`; el DVH de `users` incluye `is_blocked` al final del payload.
 
 ### Instalación (`.exe`)
 
@@ -80,7 +80,7 @@ Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.ex
 | `dario` | `123` | Admin (todos los permisos) |
 | `coord1`, `coord2`, `coord3` | `123` | Coordinador (ABMs) |
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor (asistencia, evaluaciones, tickets) |
-| `user_blocked`, `user_inactive`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba: bloqueado por 3 intentos (`is_blocked`), dado de baja (`is_active = 0`) y con 1/2 reintentos acumulados |
+| `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba: bloqueado por 3 intentos (`is_blocked`), eliminado (`is_active = 0`) y con 1/2 reintentos acumulados |
 
 ### Diagramas (`docs/mermaid-live/`)
 
