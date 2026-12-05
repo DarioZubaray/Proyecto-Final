@@ -4,6 +4,7 @@ using System.Data;
 using System.Linq;
 using System.Windows.Forms;
 
+using BE.DTOs;
 using BE.Entities;
 using BE.Properties;
 using BLL.Helpers;

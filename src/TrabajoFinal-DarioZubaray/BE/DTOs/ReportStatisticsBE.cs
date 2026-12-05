@@ -1,4 +1,4 @@
-namespace BE.Entities
+namespace BE.DTOs
 {
     public class ReportStatisticsBE
     {

@@ -1,13 +1,13 @@
-namespace BE.Entities
+namespace BE.DTOs
 {
-    public class AttendanceReportLineBE
+    public class StudentPerformanceBE
     {
         #region Propiedades
         public int StudentId { get; set; }
         public string StudentName { get; set; }
-        public int TotalPlans { get; set; }
-        public int PresentPlans { get; set; }
         public int? AttendancePercent { get; set; }
+        public int GradesCount { get; set; }
+        public decimal? Average { get; set; }
         #endregion
     }
 }
