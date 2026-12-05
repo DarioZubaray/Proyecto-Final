@@ -1147,10 +1147,13 @@
     <value>Documento:</value>
   </data>
   <data name="StudentForm_EmailLabel" xml:space="preserve">
-    <value>E-mail:</value>
+    <value>Correo:</value>
   </data>
   <data name="StudentForm_PhoneLabel" xml:space="preserve">
     <value>Teléfono:</value>
+  </data>
+  <data name="StudentForm_ActiveLabel" xml:space="preserve">
+    <value>Activo:</value>
   </data>
   <data name="StudentForm_BtnSave" xml:space="preserve">
     <value>Guardar</value>

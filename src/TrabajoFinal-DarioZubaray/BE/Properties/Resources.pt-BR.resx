@@ -1152,6 +1152,9 @@
   <data name="StudentForm_PhoneLabel" xml:space="preserve">
     <value>Telefone:</value>
   </data>
+  <data name="StudentForm_ActiveLabel" xml:space="preserve">
+    <value>Ativo:</value>
+  </data>
   <data name="StudentForm_BtnSave" xml:space="preserve">
     <value>Salvar</value>
   </data>

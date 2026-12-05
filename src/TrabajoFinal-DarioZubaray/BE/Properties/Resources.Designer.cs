@@ -2658,6 +2658,12 @@ namespace BE.Properties {
             }
         }
         
+        public static string StudentForm_ActiveLabel {
+            get {
+                return ResourceManager.GetString("StudentForm_ActiveLabel", resourceCulture);
+            }
+        }
+        
         public static string StudentForm_BtnSave {
             get {
                 return ResourceManager.GetString("StudentForm_BtnSave", resourceCulture);
