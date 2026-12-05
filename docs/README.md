@@ -21,7 +21,7 @@ Organizados por sección del documento. Cada `.mmd` tiene su `.png` renderizado 
 | [`4. diagramas-caso-uso/`](mermaid-live/4.%20diagramas-caso-uso/) | Casos de uso: diagrama general (`4.1.casos-uso-general`), diagrama por CU (`4.4.0` a `4.21.0`) y diagramas de secuencia por CU (`4.x.8.secuencia-*`, versión simple y `-completo`). |
 | [`6. diagramas-cu-login-logout/`](mermaid-live/6.%20diagramas-cu-login-logout/) | Secuencias de CU-01 Login y CU-02 Logout. |
 | [`7. diagramas-clases/`](mermaid-live/7.%20diagramas-clases/) | Diagramas de clases por módulo (`7.1` a `7.5`). |
-| [`8. diagramas-entidad-relacion/`](mermaid-live/8.%20diagramas-entidad-relacion/) | Modelo entidad-relación (`8.er`). |
+| [`8. diagramas-entidad-relacion/`](mermaid-live/8.%20diagramas-entidad-relacion/) | Modelo entidad-relación por módulo (`8.1` seguridad, `8.2` académico, `8.3` tickets). |
 
 ### Render de PNGs
 

@@ -89,7 +89,7 @@ Son archivos [Mermaid](https://mermaid.js.org/) que pueden visualizarse en GitHu
 - `3.1.4.modelo-conceptual.mmd` — modelo conceptual (diagrama de clases de BE, con el Composite).
 - `4.1.casos-uso-general.mmd` — diagrama general de casos de uso (Administrador, Coordinador, Profesor y Director).
 - `7. diagramas-clases/7.1` a `7.5` — diagramas de clases por módulo (seguridad, académico, tickets, actividad/integridad, infraestructura), vista breve con los patrones Composite, Strategy, Decorator, Singleton y Multiton.
-- `8.er.mmd` — modelo entidad-relación de la base.
+- `8. diagramas-entidad-relacion/8.1` a `8.3` — modelo entidad-relación por módulo (seguridad, académico, tickets).
 - `4.2.8.secuencia-crear-curso.mmd` — secuencia simple de crear curso (vista de alto nivel).
 - `4.2.8.secuencia-crear-curso-completo.mmd` — secuencia completa con toda la cadena: Coordinador → CourseBLL → CourseMPP → AccessDAL → SQL Server.
 - `6.1.8.secuencia-login.mmd` — secuencia simple del inicio de sesión (vista de alto nivel).

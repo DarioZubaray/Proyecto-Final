@@ -388,9 +388,12 @@ def main():
 
     b8 = Builder()
     b8.para("8. DER Global del Sistema", "Heading 2")
-    b8.image(os.path.join(MER_DIR, "8. diagramas-entidad-relacion", "8.er.png"), PORTRAIT_W, PORTRAIT_H)
+    er_dir = os.path.join(MER_DIR, "8. diagramas-entidad-relacion")
+    for n in sorted(os.listdir(er_dir)):
+        if n.endswith(".png"):
+            b8.image(os.path.join(er_dir, n), PORTRAIT_W, PORTRAIT_H)
     replace_range(s7_end, s8_end, b8)
-    print("seccion 8: DER regenerado")
+    print("seccion 8: DERs por modulo insertados")
 
     for child in body.iterchildren():
         if child.tag != qn("w:p"):

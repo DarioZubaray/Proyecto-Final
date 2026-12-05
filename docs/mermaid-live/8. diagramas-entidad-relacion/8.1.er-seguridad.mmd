@@ -1,0 +1,49 @@
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+erDiagram
+    roles {
+        int id PK
+        string name UK
+    }
+    permissions {
+        int id PK
+        string name UK
+        string label
+        string description
+        bool is_system
+    }
+    role_permissions {
+        int role_id FK
+        int permission_id FK
+    }
+    role_hierarchy {
+        int parent_role_id FK
+        int child_role_id FK
+    }
+    users {
+        int id PK
+        string user_name UK
+        string password_hash
+        bool is_active
+        int retries_count
+        datetime last_update
+        datetime created_at
+        int role_id FK
+        string language
+        string theme
+        string dvh
+    }
+    activity_logs {
+        int id PK
+        int user_id FK
+        string action
+        string form_name
+        string description
+        datetime created_at
+    }
+
+    users }o--|| roles : "role_id"
+    roles ||--o{ role_permissions : "permissions"
+    permissions ||--o{ role_permissions : "assigned to"
+    roles ||--o{ role_hierarchy : "parent"
+    roles ||--o{ role_hierarchy : "child"
+    users ||--o{ activity_logs : "activity log"

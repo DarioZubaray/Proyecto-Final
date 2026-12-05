@@ -1,0 +1,19 @@
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+erDiagram
+    users {
+        int id PK
+        string user_name UK
+    }
+    tickets {
+        int id PK
+        int user_id FK
+        string subject
+        string description
+        bool is_closed
+        datetime created_at
+        datetime closed_at
+        int closed_by FK
+    }
+
+    users ||--o{ tickets : "reports"
+    users ||--o{ tickets : "closes"
