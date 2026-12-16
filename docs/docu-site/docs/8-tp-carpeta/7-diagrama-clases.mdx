@@ -1,0 +1,179 @@
+---
+title: 7. Diagrama de Clases Global del Sistema
+sidebar_position: 8
+---
+
+# 7. Diagrama de Clases Global del Sistema
+
+Clases del sistema agrupadas por módulo.
+
+## 7.1 Seguridad
+
+```mermaid
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+classDiagram
+    direction TB
+
+    namespace Dominio {
+        class UserBE
+        class RoleBE
+        class PermissionBE
+    }
+
+    namespace Composite {
+        class RoleComponentBE {
+            <<abstract>>
+        }
+        class RoleCompositeBE
+        class PermissionLeafBE
+    }
+
+    namespace Strategy {
+        class PasswordHasherBLL {
+            <<Singleton>>
+        }
+        class IPasswordStrategyBLL {
+            <<interface>>
+        }
+        class BcryptPasswordStrategyBLL
+        class LegacySha256PasswordStrategyBLL
+    }
+
+    namespace Sesion {
+        class SessionManagerBLL {
+            <<Multiton>>
+        }
+    }
+
+    UserBE "0..*" --> "0..1" RoleBE : RoleId
+    RoleBE "0..*" --> "0..*" PermissionBE : Permissions
+    RoleBE ..> RoleCompositeBE : ToComposite()
+
+    RoleComponentBE <|-- RoleCompositeBE
+    RoleComponentBE <|-- PermissionLeafBE
+    RoleCompositeBE "1" *-- "0..*" RoleComponentBE : children
+    PermissionLeafBE "0..*" --> "1" PermissionBE : option
+
+    PasswordHasherBLL "0..*" --> "0..*" IPasswordStrategyBLL : strategies
+    BcryptPasswordStrategyBLL ..|> IPasswordStrategyBLL
+    LegacySha256PasswordStrategyBLL ..|> IPasswordStrategyBLL
+
+    SessionManagerBLL "0..*" --> "1" UserBE : User
+```
+
+## 7.2 Académico
+
+```mermaid
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+classDiagram
+    direction TB
+
+    namespace Estructura {
+        class ClassroomBE
+        class CourseBE
+        class UserBE
+    }
+
+    namespace Matricula {
+        class StudentBE
+        class EnrollmentBE
+    }
+
+    namespace Asistencia {
+        class AttendanceBE
+    }
+
+    namespace Evaluacion {
+        class EvaluationBE
+        class GradeBE
+    }
+
+    CourseBE "0..*" --> "1" ClassroomBE : ClassroomId
+    CourseBE "0..*" --> "0..*" UserBE : Teachers
+
+    EnrollmentBE "0..*" --> "1" CourseBE : CourseId
+    EnrollmentBE "0..*" --> "1" StudentBE : StudentId
+
+    AttendanceBE "0..*" --> "1" CourseBE : CourseId
+    AttendanceBE "0..*" --> "1" StudentBE : StudentId
+
+    EvaluationBE "0..*" --> "1" CourseBE : CourseId
+
+    GradeBE "0..*" --> "1" EvaluationBE : EvaluationId
+    GradeBE "0..*" --> "1" StudentBE : StudentId
+```
+
+## 7.3 Tickets
+
+```mermaid
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+classDiagram
+    direction TB
+
+    namespace Tickets {
+        class UserBE
+        class TicketBE
+    }
+
+    TicketBE "0..*" --> "1..2" UserBE : UserId / ClosedBy
+```
+
+## 7.4 Actividad e integridad
+
+```mermaid
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+classDiagram
+    direction TB
+
+    namespace Actividad {
+        class UserBE
+        class ActivityLogBE
+    }
+
+    namespace Integridad {
+        class IntegrityViolationBE
+    }
+
+    namespace Decorator {
+        class IActivityLogEntryBE {
+            <<interface>>
+        }
+        class ActivityLogEntryBE
+        class ActivityLoggingDecoratorBLL {
+            <<Decorator>>
+        }
+    }
+
+    ActivityLogBE "0..*" --> "1" UserBE : UserId
+
+    ActivityLogEntryBE ..|> IActivityLogEntryBE
+    ActivityLoggingDecoratorBLL ..|> IActivityLogEntryBE
+    ActivityLoggingDecoratorBLL "0..*" --> "1" IActivityLogEntryBE : decorated
+```
+
+## 7.5 Infraestructura
+
+```mermaid
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+classDiagram
+    direction TB
+
+    namespace Locadores {
+        class ServiceLocatorBLL {
+            <<Singleton>>
+        }
+        class SessionManagerBLL {
+            <<Multiton>>
+        }
+    }
+
+    namespace Preferencias {
+        class AppPreferencesBLL
+        class CultureHelperBLL
+        class ThemeHelper
+    }
+
+    SessionManagerBLL "0..*" --> "0..*" SessionManagerBLL : _instances
+    AppPreferencesBLL --> CultureHelperBLL : DefaultLanguage
+    AppPreferencesBLL --> ThemeHelper : LastTheme
+```

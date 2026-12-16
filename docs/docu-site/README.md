@@ -2,7 +2,7 @@
 
 Sitio de documentación del proyecto construido con [Docusaurus 3](https://docusaurus.io/) (locale `es`, con soporte **Mermaid** para diagramas).
 
-Es la guía de incorporación al equipo: instalación, bootstrap, arquitectura en capas, conexión y guardado de datos, i18n, temas, logging, pruebas y un **FAQ de defensa** del TP.
+Es la guía de incorporación al equipo: instalación, bootstrap, arquitectura en capas, conexión y guardado de datos, i18n, temas, logging, pruebas, un **FAQ de defensa** del TP y el **documento TP (Carpeta)** con los casos de uso CU-01 a CU-21.
 
 ## Comandos
 
@@ -40,6 +40,10 @@ docs/
 ├── 5-datos/                      # conexión, guardado, esquema (ER), DVH
 ├── 6-ui-transversal/             # i18n (es/en/pt-BR) y temas de color
 ├── 7-logging-y-errores/          # historial de actividad, logs, códigos
+├── 8-tp-carpeta/                 # documento TP (Carpeta): descripción, roles, especificación funcional,
+│                                 # casos de uso CU-01 a CU-21 (flujos + diagramas), requisitos no
+│                                 # funcionales, diagrama de clases y DER (copia manual de docs/md
+│                                 # y docs/mermaid-live, con bloques Mermaid en línea)
 ├── pruebas.mdx                   # BLL.Tests vs MPP.Tests
 └── faq-defensa.mdx               # Q&A para la defensa del TP
 ```

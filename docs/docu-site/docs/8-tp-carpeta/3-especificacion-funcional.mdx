@@ -1,0 +1,291 @@
+---
+title: 3. Especificación funcional
+sidebar_position: 4
+---
+
+# 3. Especificación funcional
+## 3.1. Especificación por Procesos de Negocio
+### 3.1.1. Identificación de Roles Intervinientes
+- **Administrador:** interviene en el mantenimiento de usuarios, roles y permisos y en el respaldo/restauración de la base de datos.
+- **Coordinador:** interviene en el mantenimiento de cursos y aulas, en el alta y modificación de alumnos, en la inscripción de alumnos a cursos, en la consulta de asistencia, en la gestión de tickets (listado general y cierre) y en la consulta de rendimiento y generación de informes.
+- **Profesor:** interviene en el registro de asistencia y en el registro de evaluaciones y notas de los cursos a su cargo, y en la creación de tickets; su participación en la inscripción es indirecta, ya que los cursos disponibles son los que dicta.
+- **Director:** interviene como usuario de consulta: revisa el rendimiento académico y los informes personalizados.
+- **Alumno:** no opera el sistema ni es un rol. Es la persona inscripta en la academia cuya inscripción registra Coordinación y cuyo historial académico alimenta los procesos de asistencia, evaluaciones e informes.
+### 3.1.2. Descripción del requisito funcional del proceso (Entrada / Comportamiento / Salida)
+**Proceso: Mantenimiento de Aplicativo (ABM)**
+- **Entrada:** Datos de la entidad (usuarios, roles y permisos, cursos, aulas).
+- **Comportamiento:** Validación de campos obligatorios y de coherencia entre fechas y horarios, verificación de permisos según el rol del usuario y persistencia en la base de datos.
+- **Salida:** Confirmación de la operación (creación, edición o baja lógica de registros para usuarios, cursos y aulas; baja física para roles) y listado actualizado.
+**Proceso: Inscripción a Cursos**
+- **Entrada:** Selección del alumno a inscribir y del curso solicitado.
+- **Comportamiento:** Verificación de que el alumno no posea una inscripción activa en el curso y de que no exista solape de horario con sus cursos vigentes; registro de la inscripción.
+- **Salida:** Mensaje de inscripción en pantalla y actualización de la lista de inscriptos del curso.
+**Proceso: Registro de Asistencias**
+- **Entrada:** Selección de curso y fecha, lista de alumnos matriculados y marcado de cada alumno como presente o ausente.
+- **Comportamiento:** Registro por alumno sobre la plantilla del curso, restringido al docente a cargo del curso.
+- **Salida:** Planilla de asistencia guardada y disponible para su consulta.
+**Proceso: Registro de Evaluaciones y Notas** *(alcance de la 3ra entrega)*
+- **Entrada:** Selección de curso, datos de la evaluación (nombre y fecha) y nota numérica de cada alumno inscripto.
+- **Comportamiento:** Verificación de que el docente dicta el curso y de que las notas se encuentren dentro del rango permitido; persistencia de la evaluación y de las notas.
+- **Salida:** Evaluación registrada con las notas del curso y disponibles para los informes de rendimiento.
+**Proceso: Consulta de Rendimiento e Informes Personalizados** *(alcance de la 3ra entrega)*
+- **Entrada:** Criterios de selección del informe (curso, docente, alumno y/o periodo).
+- **Comportamiento:** Cruce de la información de inscripciones, asistencia y notas para calcular indicadores (porcentaje de asistencia, promedio de notas, etc.).
+- **Salida:** Reporte en pantalla con los indicadores calculados, exportable para su impresión.
+**Proceso: Gestión de Tickets de Reclamo**
+- **Entrada:** Asunto y descripción redactados por el usuario que reporta el problema o solicitud.
+- **Comportamiento:** Alta del ticket en estado *Abierto* asociado al usuario logueado y a la fecha; para el rol Coordinador, cierre del ticket con registro de fecha y autor del cierre.
+- **Salida:** Ticket registrado, visible en la grilla de tickets con su estado y su trazabilidad.
+**Proceso: Respaldo y Restauración de la Base de Datos** *(alcance de la 3ra entrega)*
+- **Entrada:** Solicitud de generación de un respaldo o de restauración de la base de datos.
+- **Comportamiento:** Generación del archivo de respaldo o carga del archivo seleccionado, con verificación de su correcta aplicación.
+- **Salida:** Archivo de respaldo generado o base de datos restaurada, con confirmación del resultado.
+### 3.1.3. Diagrama de Proceso
+Diagramas de los procesos que el sistema soporta con los roles Administrador, Coordinador, Profesor y Director:
+**Mantenimiento de Aplicativo (ABM)**
+
+```mermaid
+flowchart LR
+    subgraph COO[Coordinador]
+        direction TB
+        C1([Inicio])
+        C2[Recibe la novedad: alta, baja o modificación de un registro]
+        C3[Completa el formulario del sistema con los datos del cambio]
+        C4{¿El formulario es válido?}
+        C5[Confirma y guarda el registro]
+        C6([Fin])
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Valida los datos ingresados]
+        S2[Registra el cambio en la base de datos]
+    end
+    C1 --> C2 --> C3 --> S1
+    S1 --> C4
+    C4 -->|No| C7[Muestra el mensaje de validación] --> C3
+    C4 -->|Sí| S2 --> C5 --> C6
+```
+**Inscripción a Cursos**
+
+```mermaid
+flowchart LR
+    subgraph ALM[Alumno]
+        direction TB
+        A1([Inicio])
+        A2[Acude a la academia y solicita la inscripción a un curso]
+        A3[Recibe la confirmación de la inscripción]
+        A4([Fin])
+    end
+    subgraph COO[Coordinador]
+        direction TB
+        C1[Registra la solicitud en el sistema]
+        C2[Selecciona el curso y el alumno]
+        C3{¿El alumno ya está inscripto y hay cupo?}
+        C4[Confirma la inscripción]
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Valida duplicados, cupo y traslape de horario]
+        S2[Registra la inscripción en la base de datos]
+    end
+    A1 --> A2 --> C1 --> C2 --> S1
+    S1 --> C3
+    C3 -->|No| C5[Muestra el motivo del rechazo] --> A3 --> A4
+    C3 -->|Sí| S2 --> C4 --> A3
+```
+**Registro de Asistencias**
+
+```mermaid
+flowchart LR
+    subgraph PRO[Profesor]
+        direction TB
+        P1([Inicio])
+        P2[Toma la lista en clase]
+        P3[Marca presentes y ausentes en el sistema]
+        P4[Registra la evaluación y las notas del curso]
+        P5([Fin])
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Valida que el curso le pertenezca al Profesor]
+        S2[Guarda la planilla de asistencia]
+        S3[Guarda la evaluación y las notas 0 a 10]
+    end
+    subgraph COO[Coordinador]
+        direction TB
+        C1[Supervisa la asistencia y el rendimiento vía reportes]
+    end
+    P1 --> P2 --> P3 --> S1
+    S1 --> S2 --> P4 --> S3 --> P5
+    P5 -.-> C1
+```
+**Gestión de Tickets de Reclamo**
+
+```mermaid
+flowchart LR
+    subgraph USR[Usuario]
+        direction TB
+        U1([Inicio])
+        U2[Plantea el reclamo o solicitud en el sistema]
+        U3[Recibe la constancia con el número de ticket]
+        U4[Recibe la respuesta al reclamo]
+        U5([Fin])
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Registra el ticket en estado Abierto]
+        S2[Envía el ticket a la bandeja del Coordinador]
+    end
+    subgraph COO[Coordinador]
+        direction TB
+        C1[Analiza el reclamo]
+        C2{¿Cómo se resuelve?}
+        C3[Resuelve y cierra el ticket]
+    end
+    U1 --> U2 --> S1 --> S2 --> U3
+    S2 --> C1 --> C2
+    C2 -->|Responde| C3 --> S3[Marca el ticket como Cerrado] --> U4 --> U5
+    C2 -->|Requiere gestión| C4[Deriva la gestión y mantiene el ticket abierto] --> C1
+```
+**Registro de Evaluaciones y Notas**
+
+```mermaid
+flowchart LR
+    subgraph PRO[Profesor]
+        direction TB
+        P1([Inicio])
+        P2[Selecciona uno de sus cursos]
+        P3[Registra la evaluación: nombre y fecha]
+        P4[Carga la nota de cada alumno inscripto]
+        P5([Fin])
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Muestra los alumnos inscriptos al curso]
+        S2[Valida el nombre, el rango de nota 0 a 10 y que el curso le pertenezca al Profesor]
+        S3[Guarda la evaluación y las notas en la base de datos]
+    end
+    P1 --> P2 --> S1 --> P3 --> P4 --> S2
+    S2 -->|Datos válidos| S3 --> P5
+    S2 -->|Datos inválidos| P6[Muestra el mensaje de validación] --> P4
+```
+**Consulta de Rendimiento e Informes Personalizados**
+
+```mermaid
+flowchart LR
+    subgraph USR[Coordinador / Director / Profesor]
+        direction TB
+        U1([Inicio])
+        U2[Selecciona un curso y consulta su rendimiento]
+        U3[Revisa asistencia por alumno, notas cargadas y promedio]
+        U4[Genera un informe de asistencia o de notas]
+        U5[Exporta el informe a CSV para imprimirlo]
+        U6([Fin])
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Cruza inscripciones, asistencia y notas del curso]
+        S2[Muestra la grilla con los indicadores]
+        S3[Exporta el informe en pantalla a un archivo CSV]
+    end
+    U1 --> U2 --> S1 --> S2 --> U3 --> U4
+    U4 --> S1
+    S1 --> S2 --> U5 --> S3 --> U6
+```
+**Respaldo y Restauración de la Base de Datos**
+
+```mermaid
+flowchart LR
+    subgraph ADM[Administrador]
+        direction TB
+        A1([Inicio])
+        A2[Elige 'Respaldo y Restauración' en el menú 'Administración']
+        A3{Acción}
+        A4[Elige la ubicación en el diálogo 'Guardar como']
+        A5[Selecciona el archivo .bak en el diálogo 'Abrir']
+        A6([Fin])
+    end
+    subgraph SIS[Sistema]
+        direction TB
+        S1[Muestra el formulario con 'Generar respaldo' y 'Restaurar respaldo']
+        S2[Ejecuta el respaldo de la base de datos]
+        S3[Muestra 'Respaldo generado correctamente.']
+        S4[Ejecuta la restauración de la base de datos]
+        S5[Muestra 'Respaldo restaurado correctamente.']
+        S6[Muestra el mensaje de error]
+    end
+    A1 --> A2 --> S1 --> A3
+    A3 -->|Generar respaldo| A4 --> S2
+    A3 -->|Restaurar respaldo| A5 --> S4
+    S2 -->|Operación exitosa| S3 --> A6
+    S2 -->|Operación fallida| S6 --> A6
+    S4 -->|Operación exitosa| S5 --> A6
+    S4 -->|Operación fallida| S6 --> A6
+```
+### 3.1.4. Modelo Conceptual
+```mermaid
+%%{init: {"theme": "redux-dark-color", "layout": "grid"}}%%
+classDiagram
+    direction TB
+
+    namespace Dominio {
+        class UserBE
+        class RoleBE
+        class PermissionBE
+        class ClassroomBE
+        class CourseBE
+        class StudentBE
+        class EnrollmentBE
+        class AttendanceBE
+        class EvaluationBE
+        class GradeBE
+        class ActivityLogBE
+        class TicketBE
+    }
+
+    namespace Composite {
+        class RoleComponentBE {
+            <<abstract>>
+        }
+        class RoleCompositeBE
+        class PermissionLeafBE
+    }
+
+    namespace Decorator {
+        class IActivityLogEntryBE {
+            <<interface>>
+        }
+        class ActivityLogEntryBE
+    }
+
+    UserBE "0..*" --> "1" RoleBE : pertenece a
+    RoleBE "1" --> "0..*" PermissionBE : contiene
+    RoleBE ..> RoleCompositeBE : construye
+
+    RoleComponentBE <|-- RoleCompositeBE
+    RoleComponentBE <|-- PermissionLeafBE
+    RoleCompositeBE "1" *-- "0..*" RoleComponentBE : compone
+    PermissionLeafBE "1" --> "1" PermissionBE : envuelve
+
+    CourseBE "0..*" --> "1" ClassroomBE : se dicta en
+    CourseBE "1" --> "0..*" UserBE : dictada por
+
+    EnrollmentBE "0..*" --> "1" CourseBE : se inscribe en
+    EnrollmentBE "0..*" --> "1" StudentBE : alumno
+
+    AttendanceBE "0..*" --> "1" CourseBE : de la clase de
+    AttendanceBE "0..*" --> "1" StudentBE : del alumno
+
+    EvaluationBE "0..*" --> "1" CourseBE : evaluación de
+    EvaluationBE "0..*" --> "1" UserBE : creada por
+
+    GradeBE "0..*" --> "1" EvaluationBE : nota de
+    GradeBE "0..*" --> "1" StudentBE : alumno
+
+    ActivityLogBE "0..*" --> "1" UserBE : registrada por
+    TicketBE "0..*" --> "1" UserBE : reportado por
+    TicketBE "0..*" --> "0..1" UserBE : cerrado por
+
+    ActivityLogEntryBE ..|> IActivityLogEntryBE
+```
+El modelo describe las entidades centrales del sistema: usuarios, roles y permisos (seguridad); cursos, aulas, inscripciones y asistencia (ámbito académico); alumnos como entidad propia (gestionados por la academia, no son usuarios); evaluaciones y notas (cargas del Profesor); tickets (reclamos) y la bitácora de actividad (trazabilidad).

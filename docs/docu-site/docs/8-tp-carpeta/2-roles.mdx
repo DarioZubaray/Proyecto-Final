@@ -1,0 +1,20 @@
+---
+title: 2. Participantes y roles
+sidebar_position: 3
+---
+
+# 2. Descripción de las personas participantes en el desarrollo del sistema de información y los usuarios (Roles)
+**Personas consultadas en el relevamiento**
+| Rol consultado | Técnica | Fecha | Información aportada |
+| :--- | :--- | :--- | :--- |
+| Coordinación | Entrevista | 11/08/2026 | Procesos administrativos de la academia: gestión de cursos, aulas, docentes y alumnos; necesidad de control de cupos y de registro de inscripciones. |
+| Profesorado | Encuesta y entrevista | 18/08/2026 | Procesos académicos: registro de asistencia por curso y fecha, asignación de docentes a los cursos y registro de notas de evaluaciones. |
+| Administración / Bedelía | Observación | 25/08/2026 | Procedimiento presencial de inscripción de los alumnos y disposición de los espacios físicos (aulas). |
+**Roles del sistema**
+| Rol | Nivel | Descripción | Funcionalidades Principales |
+| :--- | :--- | :--- | :--- |
+| Administrador | Alto | Responsable de la configuración y operación técnica del sistema. Realiza tareas de inicio y excepcionales. | Gestión de usuarios, roles y permisos; respaldo y restauración de la base de datos; auditoría de integridad (DVH); supervisión general. |
+| Coordinador | Medio | Responsable de la administración general de la academia. Realiza las tareas diarias. | Gestión de cursos, aulas, inscripciones y alumnos; consulta de asistencia; gestión de tickets (listado general y cierre); consulta del rendimiento académico y generación de informes personalizados. |
+| Profesor | Bajo | Responsable del ámbito académico de los cursos a su cargo. Operador especial de ingreso de datos. | Registro de asistencia de sus cursos; registro de evaluaciones y notas; consulta del rendimiento de sus cursos; creación de tickets. |
+| Director | Lectura | Supervisión académica e institucional. | Consulta del rendimiento académico y de informes personalizados. |
+> **Nota sobre el Alumno:** el Alumno no es un rol del sistema ni un actor: no inicia sesión ni opera la herramienta. Es una entidad gestionada (tabla `students`): su ABM lo realizan los roles Coordinador y Administrador, y el sistema conserva su historial de asistencia y de notas como beneficiario de los procesos académicos.

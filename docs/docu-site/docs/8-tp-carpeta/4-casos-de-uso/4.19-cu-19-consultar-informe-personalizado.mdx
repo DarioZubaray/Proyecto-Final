@@ -1,0 +1,282 @@
+---
+title: CU-19 Consultar Informe Personalizado
+sidebar_position: 17
+---
+
+# 4.19. Especificación de Casos de Uso: CU-19 Consultar Informe Personalizado
+## 4.19.0. Diagramas de Caso de Uso
+```mermaid
+usecase-beta
+actor Director("Director")
+
+UC19(CU-19 Consultar Informe Personalizado)
+
+Director --> UC19
+```
+## 4.19.1. Carátula
+| Campo                   | Valor                                                                                                                                                                      |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID y Nombre**         | CU-19 Consultar Informe Personalizado                                                                                                                                     |
+| **Estado**              | En Revisión                                                                                                                                                                |
+| **Descripción**         | Permite generar en pantalla un informe académico de un curso (asistencia o notas) según el tipo seleccionado, visualizar sus gráficos y exportarlo a un archivo CSV para su impresión. |
+| **Actor Principal**     | Director                                                                                                                                                                   |
+| **Actores Secundarios** | Ninguno                                                                                                                                                                    |
+| **Precondiciones**      | El usuario debe haber iniciado sesión con el permiso de informes personalizados (`FORM_REPORT_DETAIL`, otorgado a los roles Admin y Director) y debe existir al menos un curso. |
+| **Punto de extensión**  | No aplica                                                                                                                                                                  |
+| **Condición**           | El informe queda mostrado en pantalla (con los gráficos del tipo "Notas por curso") y, si se exporta, generado como archivo CSV en la ubicación elegida por el usuario.        |
+## 4.19.2. Historial de Revisiones
+| Versión | Fecha      | Descripción                                                                                                                                             | Autor         |
+| :------ | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------ |
+| 1.0     | 29/10/2026 | Creación inicial de la especificación del Caso de Uso (diseño del módulo de informes)                                                                    | Darío Zubaray |
+| 1.1     | 16/11/2026 | Renumeración de CU-14 a CU-19 y unificación de los flujos de generar y exportar en un solo Flujo Básico                                                  | Darío Zubaray |
+| 1.2     | 01/12/2026 | Pestañas "Datos" y "Gráficos": gráficos ScottPlot para el informe de notas (torta aprobados/reprobados, histograma de promedios y barras de promedio por alumno) | Darío Zubaray |
+## 4.19.3. Objetivo
+Brindar a los roles con permiso de reportes la posibilidad de generar informes académicos por curso (asistencia o notas) y exportarlos para su impresión o distribución.
+## 4.19.4. Precondiciones
+- El usuario debe haber iniciado sesión con el permiso `FORM_REPORT_DETAIL`.
+- Debe existir al menos un curso en el sistema.
+## 4.19.5. Puntos de Extensión y Condiciones
+- **Punto de Extensión:** No aplica.
+- **Condición:** Se seleccionan el tipo de informe y el curso, y el curso tiene datos que mostrar para el tipo elegido.
+## 4.19.6. Descripción analítica del Caso de Uso
+**Campos que completa el usuario:**
+| Campo           | Tipo               | Obligatorio | Validación                                                       |
+| :-------------- | :----------------- | :---------- | :--------------------------------------------------------------- |
+| Tipo de informe | Lista desplegable  | Sí          | Debe seleccionarse un tipo: "Asistencia por curso" o "Notas por curso". |
+| Curso           | Lista desplegable  | Sí          | Debe seleccionarse un curso.                                     |
+**Contenido de cada tipo de informe:**
+| Tipo de informe      | Columnas del informe                                    |
+| :------------------- | :------------------------------------------------------ |
+| Asistencia por curso | Alumno, Planillas, Presentes, Asistencia (%)           |
+| Notas por curso      | Alumno, Evaluaciones, Notas cargadas, Promedio de notas |
+Flujo Básico:
+1. El usuario elige **Informes Personalizados** en el menú "Reportes".
+2. El sistema muestra el formulario "Informes Personalizados" con la lista de tipos de informe, la lista de cursos y los botones "Generar" y "Exportar".
+3. El usuario selecciona el campo "Tipo de informe".
+4. El usuario selecciona el campo "Curso".
+5. El usuario presiona el botón "Generar".
+6. El sistema muestra la pestaña "Datos" con la grilla del informe del tipo y curso seleccionados; para el tipo "Notas por curso" también carga la pestaña "Gráficos" (torta de aprobados/reprobados, histograma de promedios y barras de promedio por alumno).
+7. El usuario presiona el botón "Exportar".
+8. El sistema muestra el diálogo "Guardar como" en formato CSV.
+9. El usuario confirma el nombre y la ubicación del archivo.
+10. El sistema muestra el mensaje "Informe exportado correctamente."
+11. Fin del Caso de Uso.
+Flujos Alternativos:
+- **5.a Tipo de informe sin seleccionar:**
+  1. El sistema muestra el mensaje "Seleccione el tipo de informe. (Código: VAL-005)".
+  2. El usuario selecciona el tipo de informe y vuelve a presionar "Generar".
+- **5.b Curso sin seleccionado:**
+  1. El sistema muestra el mensaje "Seleccione un curso de la lista. (Código: VAL-005)".
+  2. El usuario selecciona el curso y vuelve a presionar "Generar".
+- **5.c El curso no tiene datos para el tipo de informe seleccionado:**
+  1. El sistema muestra el mensaje "No hay datos para los criterios seleccionados." y no carga la grilla.
+  2. El usuario selecciona otro curso o cierra el formulario.
+- **7.a Exportar sin informe generado:**
+  1. El sistema muestra el mensaje "Genere el informe antes de exportarlo."
+  2. El usuario genera el informe y vuelve a presionar "Exportar".
+- **9.a El usuario cancela el diálogo "Guardar como":**
+  1. El sistema no exporta ningún archivo y mantiene el informe en pantalla.
+  2. El usuario puede volver a presionar "Exportar" o cerrar el formulario.
+## 4.19.7. Modelo de Dominio
+Participan las siguientes entidades:
+- Curso (seleccionado para el informe)
+- Alumno (inscripto al curso)
+- Asistencia (planillas del curso, para el informe de asistencia)
+- Evaluación y Nota (para el informe de notas)
+## 4.19.8. Diagramas de Secuencia
+#### Diagrama de secuencia simple
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Director
+    participant frm as frm : ReportForm
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant reportBLL as reportBLL : ReportBLL
+    participant reportMPP as reportMPP : ReportMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Director,bd: CU-19 Consultar Informe Personalizado - Diagrama de Secuencia Simple
+
+    Director->>frm: Elige "Informes Personalizados"
+    frm->>courseBLL: FindAll()
+    activate frm
+    courseBLL->>courseMPP: FindAll()
+    courseMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de cursos
+    bd-->>dal: Filas resultantes
+    dal-->>courseMPP: DataTable
+    courseMPP-->>courseBLL: List<CourseBE>
+    courseBLL-->>frm: List<CourseBE>
+    deactivate frm
+
+    frm-->>Director: Muestra el formulario "Informes Personalizados"
+    rect #9c9c9c
+        Director->>frm: Selecciona el campo "Tipo de informe"
+        Director->>frm: Selecciona el campo "Curso"
+        Director->>frm: Presiona el botón "Generar"
+    end
+    frm->>reportBLL: GetAttendanceReport(courseId)
+    activate frm
+    reportBLL->>reportMPP: GetAttendanceReport(courseId)
+    reportMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta que cruza inscripciones y asistencia del curso
+    bd-->>dal: Filas resultantes
+    dal-->>reportMPP: DataTable
+    reportMPP-->>reportBLL: List<AttendanceReportLineBE>
+    reportBLL-->>frm: List<AttendanceReportLineBE>
+    deactivate frm
+    frm-->>Director: Muestra informe del tipo y el curso seleccionados
+
+    opt Exportar
+        rect #9c9c9c
+            Director->>frm: Presiona el botón "Exportar"
+            frm-->>Director: Muestra "Guardar como" en formato CSV
+            Director->>frm: Confirma el nombre y la ubicación del archivo
+            frm-->>Director: Muestra "Informe exportado correctamente"
+        end
+    end
+
+    Note over Director,bd: CU-19 Consultar Informe Personalizado - Diagrama de Secuencia Simple
+```
+#### Diagrama de secuencia detallado
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Director
+    participant frm as frm : ReportForm
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant reportBLL as reportBLL : ReportBLL
+    participant reportMPP as reportMPP : ReportMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Director,bd: CU-19 Consultar Informe Personalizado - Diagrama de Secuencia Detallado
+
+    Director->>frm: Elige "Informes Personalizados"
+    frm->>courseBLL: FindAll()
+    activate frm
+    courseBLL->>courseMPP: FindAll()
+    courseMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de cursos
+    bd-->>dal: Filas resultantes
+    dal-->>courseMPP: DataTable
+    courseMPP-->>courseBLL: List<CourseBE>
+    courseBLL-->>frm: List<CourseBE>
+    deactivate frm
+    frm-->>Director: Muestra el formulario "Informes Personalizados"
+
+    rect #9c9c9c
+        Director->>frm: Selecciona "Tipo de informe"
+        Director->>frm: Selecciona "Curso"
+        Director->>frm: Presiona el botón "Generar"
+    end
+    alt Tipo de informe sin seleccionar
+        rect #9c9c9c
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Director: "Seleccione el tipo de informe(VAL-005)"
+        end
+    else Curso sin seleccionado
+        rect #9c9c9c
+            frm->>frm: ValidateInputs(): bool
+            frm-->>Director: "Seleccione un curso de la lista(VAL-005)"
+        end
+    else Tipo y curso seleccionados
+        alt Tipo de informe = Asistencia por curso
+            frm->>reportBLL: GetAttendanceReport(courseId)
+            activate frm
+            reportBLL->>reportMPP: GetAttendanceReport(courseId)
+            reportMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta inscripciones y asistencia
+            bd-->>dal: Filas resultantes
+            dal-->>reportMPP: DataTable
+            reportMPP-->>reportBLL: List<AttendanceReportLineBE>
+            reportBLL-->>frm: List<AttendanceReportLineBE>
+            deactivate frm
+        else Tipo de informe = Notas por curso
+            frm->>reportBLL: GetGradesReport(courseId)
+            activate frm
+            reportBLL->>reportMPP: GetGradesReport(courseId)
+            reportMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta inscripciones, evaluaciones y notas
+            bd-->>dal: Filas resultantes
+            dal-->>reportMPP: DataTable
+            reportMPP-->>reportBLL: List<GradeReportLineBE>
+            reportBLL-->>frm: List<GradeReportLineBE>
+            deactivate frm
+        end
+
+        alt El curso no tiene datos para el tipo de informe seleccionado
+            rect #9c9c9c
+                frm-->>Director: "No hay datos para los criterios seleccionados"
+            end
+        else Hay datos
+            rect rgba(200, 255, 200, 0.5)
+                frm-->>Director: Muestra informe del tipo y el curso seleccionados
+            end
+        end
+    end
+
+    opt Exportación
+        Director->>frm: Presiona el botón "Exportar"
+        alt Exportar sin informe generado
+            rect #9c9c9c
+                frm->>frm: ExportReport()
+                frm-->>Director: "Genere el informe antes de exportarlo"
+            end
+        else Hay informe generado
+            frm-->>Director: Muestra "Guardar como" en formato CSV
+            alt cancela el diálogo "Guardar como"
+                rect #9c9c9c
+                    frm-->>Director: No exporta ningún archivo
+                end
+            else confirma el nombre y la ubicación
+                rect rgba(200, 255, 200, 0.5)
+                    frm-->>Director: "Informe exportado correctamente"
+                end
+            end
+        end
+    end
+```
+## 4.19.9. Notas de implementación
+- Nuevas entidades y clases (implementadas en la 3ra entrega):
+  - `AttendanceReportLineBE` (`StudentId`, `StudentName`, `TotalPlans`, `PresentPlans`, `AttendancePercent`)
+  - `GradeReportLineBE` (`StudentId`, `StudentName`, `EvaluationsCount`, `GradesCount`, `Average` nullable)
+  - `ReportMPP.GetAttendanceReport(courseId: int): List<AttendanceReportLineBE>` y
+    `ReportMPP.GetGradesReport(courseId: int): List<GradeReportLineBE>`
+  - `ReportBLL.GetAttendanceReport(courseId: int): List<AttendanceReportLineBE>` y
+    `ReportBLL.GetGradesReport(courseId: int): List<GradeReportLineBE>`
+  - Se reutiliza `ServiceLocatorBLL.GetReportMPP` / `CreateReportBLL` (compartidos con CU-18)
+- La exportación a CSV se resuelve en la capa GUI (sin pasar por BLL) usando el diálogo `SaveFileDialog` y
+  escritura del archivo con separador punto y coma (compatible con Excel en español).
+- Recursos nuevos en `Resources.resx` (`ReportForm_*`).
+- Menú "Reportes" en `MainForm`: el ítem "Informes Personalizados" es visible con el permiso `FORM_REPORT_DETAIL`
+  (SQL v1.3.0, roles Admin y Director).
+- Gráficos (implementados en la 4ta entrega):
+  - Paquete NuGet `ScottPlot.WinForms` 5.1.59 (ScottPlot 5) referenciado por `GUI.csproj`; los gráficos se dibujan en
+    controles `FormsPlot` creados en tiempo de ejecución dentro de la pestaña "Gráficos".
+  - `GUI/ReportChartHelper.cs` (clase estática interna) construye los tres gráficos del informe de notas: torta
+    (aprobados/reprobados/sin notas con porcentaje por porción), histograma de promedios (bins de 1 punto sobre 0–10
+    con línea punteada en la nota 6) y barras horizontales de promedio por alumno (verde/rojo según `ReportStatisticsHelper.MinimumPassingGrade`,
+    con línea del promedio general). Aplica el estilo claro/oscuro según `ThemeHelper.ResolveTheme`.
+  - El área de resultados pasó a un `TabControl` con las pestañas "Datos" (la grilla, sin cambios) y "Gráficos".
+    Para el tipo "Asistencia por curso" la pestaña "Gráficos" muestra el mensaje "Sin gráficos disponibles para este
+    tipo de informe."; la exportación a CSV no cambió.
+  - Los conteos del donut se obtienen reutilizando `ReportStatisticsHelper.Compute(...)` (misma lógica testeada del CU-18).
+  - Recursos nuevos en los tres `Resources*.resx` (`Chart_*`).

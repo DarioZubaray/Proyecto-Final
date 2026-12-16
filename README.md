@@ -48,7 +48,7 @@ Además, aplica un **Dígito Verificador Horizontal (DVH)** sobre las tablas `us
 Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. Detalle completo en [`src/sql/README.md`](src/sql/README.md). Son **dos scripts idempotentes**:
 
 1. `01_v1.5.0_CreateTables.sql` — esquema completo (16 tablas, con las columnas `dvh` de `users`, `evaluations` y `grades` y `users.is_blocked`) + datos core (roles, matriz de 19 permisos, usuario `admin`, registro `1.5.0` en `schema_versions`).
-2. `02_v1.5.0_SeedDemoData.sql` — datos demo (usuarios de prueba, alumnos, aulas, cursos, asistencia, evaluaciones y notas, con backfill del DVH). Opcional.
+2. `02_v1.5.0_SeedDemoData.sql` — datos demo (usuarios de prueba, alumnos, aulas, cursos, asistencia, evaluaciones, notas, tickets y bitácora de actividad, con backfill del DVH). Opcional.
 
 **La aplicación aplica `01` sola al iniciar** si la base está vacía o le faltan columnas (`users.is_blocked`, `users.dvh`, `evaluations.dvh`, `grades.dvh`); `02` se corre a mano cuando se quieren los datos demo. Hasta la v1.4.0 había scripts incrementales `03`–`07` (migraciones y rollbacks): se eliminaron porque `01` ya aplica el estado final de forma idempotente sobre bases nuevas o existentes.
 

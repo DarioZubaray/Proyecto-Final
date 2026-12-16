@@ -16,6 +16,14 @@ GO
 -- director (rendimiento, asistencia y notas por
 -- curso) tengan datos desde la primera carga.
 --
+-- Los datos estan pensados para que los graficos se
+-- lean bien: en los 5 cursos hay aprobados y
+-- desaprobados (el donut no sale todo verde), un
+-- curso tiene ademas un alumno sin notas (leyenda
+-- "Sin notas"), un alumno queda con asistencia 50%
+-- y hay bitacora de actividad y tickets para las
+-- demas pantallas.
+--
 -- Idempotente por bloque: puede re-ejecutarse.
 -- =============================================
 
@@ -263,11 +271,31 @@ BEGIN
     	(4, 'alumno_benjamín', '2026-08-06', 0),
     	(4, 'alumno_enzo',     '2026-08-06', 1),
     	(5, 'alumno_juan',     '2026-08-07', 1),
-    	(5, 'alumno_ana',      '2026-08-07', 1)
+    	(5, 'alumno_maria',    '2026-08-07', 1)
     ) AS a(course_num, student_name, date, is_present)
     INNER JOIN [dbo].[courses] c ON c.id = a.course_num
     INNER JOIN [dbo].[students] s ON (s.[first_name] + '_' + s.[last_name]) = a.student_name;
 END
+
+-- Reparo de bases sembradas con la version anterior:
+-- la planilla inicial del curso 5 estaba cargada sobre
+-- alumno_ana, que no esta inscripta en ese curso; se
+-- reasigna a alumno_maria, que si lo esta.
+DELETE [dbo].[attendance]
+WHERE [course_id] = 5
+  AND [student_id] = 9
+  AND [date] = '2026-08-07'
+  AND NOT EXISTS (
+        SELECT 1 FROM [dbo].[course_students] cs
+        WHERE cs.[course_id] = 5 AND cs.[student_id] = 9
+  );
+
+IF NOT EXISTS (
+        SELECT 1 FROM [dbo].[attendance]
+        WHERE [course_id] = 5 AND [student_id] = 10 AND [date] = '2026-08-07'
+)
+    INSERT INTO [dbo].[attendance] (course_id, student_id, date, is_present, created_at)
+    VALUES (5, 10, '2026-08-07', 1, GETDATE());
 
 -- =============================================
 -- INSERT: asistencia - sesiones semanales (ago-oct)
@@ -333,6 +361,20 @@ WHERE NOT EXISTS (
 );
 
 -- =============================================
+-- UPDATE: asistencia baja demo
+-- romina (curso 2) queda con 5 de 10 planillas
+-- presentes (50%): el informe de rendimiento asi
+-- muestra un porcentaje claramente menor al resto
+-- (el resto ronda 67% - 90%).
+-- =============================================
+UPDATE a
+SET a.[is_present] = 0
+FROM [dbo].[attendance] a
+WHERE a.[course_id] = 2
+  AND a.[student_id] = 8
+  AND a.[date] IN ('2026-08-19', '2026-08-26', '2026-09-02', '2026-09-09');
+
+-- =============================================
 -- INSERT: evaluaciones (3 por curso)
 -- Creadas por el docente del curso, en el dia del
 -- curso y dentro del rango 2026-08-01 .. 2026-12-31.
@@ -365,14 +407,50 @@ WHERE NOT EXISTS (
 );
 
 -- =============================================
+-- PERFIL: notas demo (borrado previo)
+--
+-- Antes de insertar, se regeneran las notas de los
+-- alumnos con perfil "debil" (quedan con promedio
+-- menor a 6, para que el donut de aprobados/
+-- rechazados de los 5 cursos muestre la porcion
+-- roja) y se quitan todas las notas de julieta
+-- (curso 3, queda sin notas: muestra la leyenda
+-- gris "Sin notas" y el promedio vacio en las tablas).
+--
+-- Se borran y se vuelven a insertar con el valor de
+-- perfil (el backfill de dvh de abajo recalcula el
+-- digesto de las filas nuevas, que quedan en NULL).
+-- =============================================
+DELETE g
+FROM [dbo].[grades] g
+INNER JOIN [dbo].[evaluations] e ON e.[id] = g.[evaluation_id]
+WHERE (e.[course_id] = 3 AND g.[student_id] = 12)
+   OR (e.[course_id] = 1 AND g.[student_id] = 3)
+   OR (e.[course_id] = 2 AND g.[student_id] = 8)
+   OR (e.[course_id] = 3 AND g.[student_id] = 11)
+   OR (e.[course_id] = 4 AND g.[student_id] = 14)
+   OR (e.[course_id] = 5 AND g.[student_id] = 10);
+
+-- =============================================
 -- INSERT: notas - una por alumno inscripto y evaluacion
 -- Rango 4.00 a 10.00 (respeta ck_grades_range).
--- Se omiten 4 notas para mostrar alumnos con menos
+-- Perfil debil: modulo 15 -> 4.00 a 5.40 (siempre
+-- promedia menos de 6). Resto: modulo 61 -> 4.00 a
+-- 10.00 como hasta ahora.
+-- Se omiten 4 notas (Parcial 1 de los alumnos 3 y 11,
+-- Final de los 8 y 14) para mostrar alumnos con menos
 -- notas que cantidad de evaluaciones en los informes.
+-- julieta (curso 3) queda sin notas.
 -- =============================================
 INSERT INTO [dbo].[grades] (evaluation_id, student_id, grade)
 SELECT e.id, cs.student_id,
-       CAST(4 + ((e.id * 13 + cs.student_id * 7) % 61) / 10.0 AS DECIMAL(4,2))
+       CAST(4 + ((e.id * 13 + cs.student_id * 7) %
+            CASE WHEN (cs.course_id = 1 AND cs.student_id = 3)
+                   OR (cs.course_id = 2 AND cs.student_id = 8)
+                   OR (cs.course_id = 3 AND cs.student_id = 11)
+                   OR (cs.course_id = 4 AND cs.student_id = 14)
+                   OR (cs.course_id = 5 AND cs.student_id = 10)
+                 THEN 15 ELSE 61 END) / 10.0 AS DECIMAL(4,2))
 FROM [dbo].[evaluations] e
 INNER JOIN [dbo].[course_students] cs
         ON cs.course_id = e.course_id AND cs.is_active = 1
@@ -381,6 +459,7 @@ WHERE e.name IN ('Parcial 1', 'Parcial 2', 'Final')
         (e.name = 'Parcial 1' AND cs.student_id IN (3, 11)) OR
         (e.name = 'Final'     AND cs.student_id IN (8, 14))
   )
+  AND NOT (cs.course_id = 3 AND cs.student_id = 12)
   AND NOT EXISTS (
         SELECT 1 FROM [dbo].[grades] g
         WHERE g.evaluation_id = e.id
@@ -435,10 +514,106 @@ BEGIN
 END
 GO
 
--- Ticket
-IF NOT EXISTS (SELECT 1 FROM [dbo].[tickets])
-BEGIN
-    INSERT INTO [dbo].[tickets] (user_id, subject, description, is_closed, created_at, closed_at, closed_by) VALUES
-    (2, 'Open Ticket', 'This is an example of an open ticket created', 0, GETDATE(), NULL, NULL),
-    (2, 'Closed ticket', 'this ticket was closed due to missing information', 1, GETDATE(), GETDATE(), 1);
-END
+-- =============================================
+-- Tickets
+-- Se mantienen los 2 originales y se agregan 4 mas
+-- (abiertos y cerrados, de usuarios distintos) para
+-- que la grilla de Tickets tenga filas que mostrar.
+-- =============================================
+INSERT INTO [dbo].[tickets] ([user_id], [subject], [description], [is_closed], [created_at], [closed_at], [closed_by])
+SELECT u.[id], t.[subject], t.[description], t.[is_closed],
+       CAST(t.[created_at] AS DATETIME), CAST(t.[closed_at] AS DATETIME), cu.[id]
+FROM (VALUES
+    ('dario', 'Open Ticket',
+     'This is an example of an open ticket created', 0,
+     '2026-11-15T10:00:00', NULL, NULL),
+    ('dario', 'Closed ticket',
+     'this ticket was closed due to missing information', 1,
+     '2026-11-18T16:20:00', '2026-11-19T09:30:00', 'admin'),
+    ('dir_schwarzenegger', 'Problema con la planilla de asistencia',
+     'El curso 2 no muestra las planillas del mes de septiembre.', 0,
+     '2026-12-02T09:15:00', NULL, NULL),
+    ('coord1', 'Solicitud de cambio de aula',
+     'Se necesita un aula mas grande para el curso Ingles A1.', 1,
+     '2026-11-28T14:30:00', '2026-12-01T10:00:00', 'dir_schwarzenegger'),
+    ('prof_brooks', 'Error al cargar notas',
+     'La carga del Parcial 2 del curso 1 rechaza la nota por integridad.', 0,
+     '2026-12-08T18:45:00', NULL, NULL),
+    ('coord3', 'Usuario bloqueado',
+     'user_blocked supero los intentos permitidos y requiere desbloqueo.', 1,
+     '2026-11-20T11:20:00', '2026-11-21T09:05:00', 'dir_schwarzenegger')
+) AS t([user_name], [subject], [description], [is_closed], [created_at], [closed_at], [closed_by_name])
+INNER JOIN [dbo].[users] u  ON u.[user_name] = t.[user_name]
+LEFT  JOIN [dbo].[users] cu ON cu.[user_name] = t.[closed_by_name]
+WHERE NOT EXISTS (
+    SELECT 1 FROM [dbo].[tickets] x WHERE x.[subject] = t.[subject]
+);
+
+-- =============================================
+-- Bitacora de actividad (Historial de Actividad)
+--
+-- El historial se consulta por usuario, asi que se
+-- cargan sesiones completas (LOGIN / FORM_ACCESS /
+-- LOGOUT) de los usuarios con los que mas se prueba:
+-- admin, dario, el director, un coordinador y un
+-- profesor. Fechas fijas: la carga es reproducible
+-- y no se duplica al re-ejecutar el script.
+-- =============================================
+INSERT INTO [dbo].[activity_logs] ([user_id], [action], [form_name], [description], [created_at])
+SELECT u.[id], a.[action], a.[form_name], a.[description], CAST(a.[created_at] AS DATETIME)
+FROM (VALUES
+    ('admin', 'LOGIN', NULL, 'admin', '2026-12-01T09:00:12'),
+    ('admin', 'FORM_ACCESS', 'UserManagementForm', NULL, '2026-12-01T09:01:03'),
+    ('admin', 'FORM_ACCESS', 'RoleManagementForm', NULL, '2026-12-01T09:03:44'),
+    ('admin', 'FORM_ACCESS', 'IntegrityAuditForm', NULL, '2026-12-01T09:10:21'),
+    ('admin', 'FORM_ACCESS', 'BackupForm', NULL, '2026-12-01T09:25:07'),
+    ('admin', 'LOGOUT', NULL, 'admin', '2026-12-01T09:40:55'),
+    ('admin', 'LOGIN', NULL, 'admin', '2026-12-02T08:58:31'),
+    ('admin', 'FORM_ACCESS', 'StudentManagementForm', NULL, '2026-12-02T08:59:12'),
+    ('admin', 'FORM_ACCESS', 'ClassroomManagementForm', NULL, '2026-12-02T09:05:40'),
+    ('admin', 'FORM_ACCESS', 'TicketManagementForm', NULL, '2026-12-02T09:20:02'),
+    ('admin', 'LOGOUT', NULL, 'admin', '2026-12-02T09:35:19'),
+    ('admin', 'LOGIN', NULL, 'admin', '2026-12-03T10:02:44'),
+    ('admin', 'FORM_ACCESS', 'PreferencesForm', NULL, '2026-12-03T10:04:10'),
+    ('admin', 'FORM_ACCESS', 'AboutForm', NULL, '2026-12-03T10:15:33'),
+    ('admin', 'LOGOUT', NULL, 'admin', '2026-12-03T10:30:00'),
+    ('dario', 'LOGIN', NULL, 'dario', '2026-12-04T17:10:00'),
+    ('dario', 'FORM_ACCESS', 'CourseManagementForm', NULL, '2026-12-04T17:12:25'),
+    ('dario', 'FORM_ACCESS', 'EnrollmentManagementForm', NULL, '2026-12-04T17:18:47'),
+    ('dario', 'FORM_ACCESS', 'ReportForm', NULL, '2026-12-04T17:31:09'),
+    ('dario', 'FORM_ACCESS', 'PerformanceForm', NULL, '2026-12-04T17:36:52'),
+    ('dario', 'LOGOUT', NULL, 'dario', '2026-12-04T17:45:30'),
+    ('dario', 'LOGIN', NULL, 'dario', '2026-12-05T11:22:10'),
+    ('dario', 'FORM_ACCESS', 'AttendanceForm', NULL, '2026-12-05T11:24:03'),
+    ('dario', 'FORM_ACCESS', 'EvaluationForm', NULL, '2026-12-05T11:29:41'),
+    ('dario', 'LOGOUT', NULL, 'dario', '2026-12-05T11:40:18'),
+    ('coord1', 'LOGIN', NULL, 'coord1', '2026-12-06T14:00:00'),
+    ('coord1', 'FORM_ACCESS', 'StudentManagementForm', NULL, '2026-12-06T14:02:18'),
+    ('coord1', 'FORM_ACCESS', 'EnrollmentManagementForm', NULL, '2026-12-06T14:07:55'),
+    ('coord1', 'LOGOUT', NULL, 'coord1', '2026-12-06T14:20:41'),
+    ('coord1', 'LOGIN', NULL, 'coord1', '2026-12-07T09:15:00'),
+    ('coord1', 'FORM_ACCESS', 'ClassroomManagementForm', NULL, '2026-12-07T09:17:33'),
+    ('coord1', 'LOGOUT', NULL, 'coord1', '2026-12-07T09:25:12'),
+    ('dir_schwarzenegger', 'LOGIN', NULL, 'dir_schwarzenegger', '2026-12-08T08:30:00'),
+    ('dir_schwarzenegger', 'FORM_ACCESS', 'ReportForm', NULL, '2026-12-08T08:31:22'),
+    ('dir_schwarzenegger', 'FORM_ACCESS', 'PerformanceForm', NULL, '2026-12-08T08:34:55'),
+    ('dir_schwarzenegger', 'FORM_ACCESS', 'AttendanceViewForm', NULL, '2026-12-08T08:38:12'),
+    ('dir_schwarzenegger', 'FORM_ACCESS', 'TicketManagementForm', NULL, '2026-12-08T08:42:30'),
+    ('dir_schwarzenegger', 'LOGOUT', NULL, 'dir_schwarzenegger', '2026-12-08T08:50:00'),
+    ('dir_schwarzenegger', 'LOGIN', NULL, 'dir_schwarzenegger', '2026-12-09T08:31:00'),
+    ('dir_schwarzenegger', 'FORM_ACCESS', 'ReportForm', NULL, '2026-12-09T08:33:47'),
+    ('dir_schwarzenegger', 'LOGOUT', NULL, 'dir_schwarzenegger', '2026-12-09T08:47:15'),
+    ('prof_brooks', 'LOGIN', NULL, 'prof_brooks', '2026-12-09T18:00:00'),
+    ('prof_brooks', 'FORM_ACCESS', 'EvaluationForm', NULL, '2026-12-09T18:02:44'),
+    ('prof_brooks', 'FORM_ACCESS', 'AttendanceForm', NULL, '2026-12-09T18:06:19'),
+    ('prof_brooks', 'LOGOUT', NULL, 'prof_brooks', '2026-12-09T18:15:00'),
+    ('prof_brooks', 'LOGIN', NULL, 'prof_brooks', '2026-12-10T18:05:00'),
+    ('prof_brooks', 'FORM_ACCESS', 'CourseManagementForm', NULL, '2026-12-10T18:07:26'),
+    ('prof_brooks', 'LOGOUT', NULL, 'prof_brooks', '2026-12-10T18:20:05')
+) AS a([user_name], [action], [form_name], [description], [created_at])
+INNER JOIN [dbo].[users] u ON u.[user_name] = a.[user_name]
+WHERE NOT EXISTS (
+    SELECT 1 FROM [dbo].[activity_logs] l
+    WHERE l.[user_id] = u.[id]
+      AND l.[created_at] = CAST(a.[created_at] AS DATETIME)
+);

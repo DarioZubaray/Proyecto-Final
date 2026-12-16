@@ -1,0 +1,41 @@
+---
+title: Documento TP (Carpeta)
+sidebar_position: 1
+---
+
+# Documento TP (Carpeta)
+
+Este apartado reproduce el contenido de la **carpeta del Trabajo Final** (el documento principal de la entrega) dentro del sitio: descripción de los casos de uso, secuencia de pasos, diagramas y el resto de las secciones del TP.
+
+[Descargar el PDF de la Carpeta (Google Drive)](https://drive.google.com/file/d/1oVZGFP7z2ove-uC-zir8E0qJMlK45mvA/view?usp=sharing)
+
+:::note Fuente de este apartado
+Copia manual de `docs/md/` (especificaciones de los CU) y `docs/mermaid-live/` (diagramas Mermaid embebidos). Si esos archivos cambian, hay que actualizar este apartado a mano. Los diagramas se muestran como bloques Mermaid en línea (misma fuente que los PNG del PDF).
+:::
+
+## Índice del documento
+
+| Sección | Contenido |
+|---------|-----------|
+| [1. Descripción global del Producto](./1-descripcion-producto.mdx) | Descripción, propósito, alcance y definiciones. |
+| [2. Participantes y roles](./2-roles.mdx) | Personas consultadas, roles del sistema y permisos. |
+| [3. Especificación funcional](./3-especificacion-funcional.mdx) | Procesos de negocio: roles, entradas/salidas, diagramas de proceso (3.1.3) y modelo conceptual (3.1.4). |
+| [4. Especificación de Casos de Uso](./4-casos-de-uso/4.1-diagrama-general.mdx) | Diagrama general de CU y las especificaciones CU-04 a CU-21 (carátula, objetivo, precondiciones, flujo básico y alternativos, modelo de dominio y diagramas de secuencia). |
+| [5. Otros Requisitos (No funcionales)](./5-requisitos-no-funcionales.mdx) | Interfaz, rendimiento, seguridad y disponibilidad. |
+| [6. Aspectos Técnicos (CU-01 a CU-03)](./6-cu-autenticacion/6.1-cu-01-login.mdx) | CU-01 Login, CU-02 Logout y CU-03 Register. |
+| [7. Diagrama de Clases Global del Sistema](./7-diagrama-clases.mdx) | Clases por módulo (seguridad, académico, tickets, actividad/integridad, infraestructura). |
+| [8. DER Global del Sistema](./8-der.mdx) | Entidad-relación por módulo (seguridad, académico, tickets). |
+| [Actores, menús y permisos](./actores-matrices.mdx) | Material de apoyo: matriz CU × actor, menús y permisos (fuera de la numeración del TP). |
+
+## Casos de uso (CU-01 a CU-21)
+
+| Módulo | Casos de uso |
+|--------|--------------|
+| Autenticación | [CU-01 Login](./6-cu-autenticacion/6.1-cu-01-login.mdx), [CU-02 Logout](./6-cu-autenticacion/6.2-cu-02-logout.mdx), [CU-03 Register](./6-cu-autenticacion/6.3-cu-03-register.mdx) |
+| Usuarios | [CU-04 Crear Usuario](./4-casos-de-uso/4.4-cu-04-crear-usuario.mdx), [CU-05 Editar Usuario](./4-casos-de-uso/4.5-cu-05-editar-usuario.mdx), [CU-06 Eliminar Usuario](./4-casos-de-uso/4.6-cu-06-eliminar-usuario.mdx) |
+| Roles | [CU-07 Crear Rol](./4-casos-de-uso/4.7-cu-07-crear-rol.mdx), [CU-08 Editar Rol y Permisos](./4-casos-de-uso/4.8-cu-08-editar-rol-y-permisos.mdx), [CU-09 Eliminar Rol](./4-casos-de-uso/4.9-cu-09-eliminar-rol.mdx) |
+| Oferta académica | [CU-10 Crear Aula](./4-casos-de-uso/4.10-cu-10-crear-aula.mdx), [CU-11 Crear Curso](./4-casos-de-uso/4.11-cu-11-crear-curso.mdx), [CU-12 Crear Alumno](./4-casos-de-uso/4.12-cu-12-crear-alumno.mdx), [CU-13 Crear Inscripción](./4-casos-de-uso/4.13-cu-13-crear-inscripcion.mdx) |
+| Tickets | [CU-14 Crear Ticket](./4-casos-de-uso/4.14-cu-14-crear-ticket.mdx), [CU-15 Cerrar Ticket](./4-casos-de-uso/4.15-cu-15-cerrar-ticket.mdx) |
+| Operaciones académicas | [CU-16 Registrar Asistencia](./4-casos-de-uso/4.16-cu-16-registrar-asistencia.mdx), [CU-17 Registrar Evaluación y Notas](./4-casos-de-uso/4.17-cu-17-registrar-evaluacion-y-notas.mdx) |
+| Reportes | [CU-18 Consultar Rendimiento Académico](./4-casos-de-uso/4.18-cu-18-consultar-rendimiento-academico.mdx), [CU-19 Consultar Informe Personalizado](./4-casos-de-uso/4.19-cu-19-consultar-informe-personalizado.mdx) |
+| Respaldo | [CU-20 Crear Respaldo](./4-casos-de-uso/4.20-cu-20-crear-respaldo.mdx), [CU-21 Restaurar Respaldo](./4-casos-de-uso/4.21-cu-21-restaurar-respaldo.mdx) |

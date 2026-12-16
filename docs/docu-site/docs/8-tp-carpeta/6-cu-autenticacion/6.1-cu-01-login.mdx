@@ -1,0 +1,441 @@
+---
+title: CU-01 Login
+sidebar_position: 1
+---
+
+# 6.1. Especificación de Casos de Uso: CU-01 Login
+## 6.1.0. Diagramas de Caso de uso
+```mermaid
+usecase-beta
+actor Administrador("Administrador")
+actor Coordinador("Coordinador")
+actor Profesor("Profesor")
+actor Director("Director")
+
+UC1(CU-1 Login)
+
+Administrador --> UC1
+Coordinador --> UC1
+Profesor --> UC1
+Director --> UC1
+```
+## 6.1.1. Carátula
+| Campo | Valor |
+| :--- | :--- |
+| **ID y Nombre** | CU-01 Login |
+| **Estado** | En Revisión |
+| **Descripción** | Permitir que cualquier usuario del sistema acceda autenticándose con su nombre de usuario y contraseña. |
+| **Actor Principal** | Administrador, Coordinador, Profesor, Director |
+| **Actores Secundarios** | Ninguno |
+| **Precondiciones** | La base de datos del sistema está disponible. |
+| **Punto de extensión** | No aplica |
+| **Condición** | El usuario queda autenticado y se abre la pantalla principal con las opciones habilitadas según su rol. |
+## 6.1.2. Historial de Revisiones
+| Versión | Fecha      | Descripción                                                                                                                           | Autor         |
+| :------ | :--------- | :------------------------------------------------------------------------------------------------------------------------------------ | :------------ |
+| 1.0     | 13/09/2026 | Creación inicial de la especificación del Caso de Uso                                                                                 | Darío Zubaray |
+| 1.1     | 08/10/2026 | Se detalla el procedimiento de 3 reintentos previo al bloqueo de la cuenta (flujos alternativos 3.b/3.c y diagramas de secuencia)     | Darío Zubaray |
+| 1.2     | 28/10/2026 | Incorporación del dígito de verificación de integridad horizontal (DVH) y actores, y regeneración de los diagramas por capa (DSS/DSD) | Darío Zubaray |
+| 1.3     | 29/10/2026 | Ajuste de actores al modelo final con 4 roles.                                                                                        | Darío Zubaray |
+| 1.1     | 16/11/2026 | Alternativas reancladas al flujo básico (Fase 2) | Darío Zubaray |
+## 6.1.3. Objetivo
+Permitir que un usuario registrado acceda a la plataforma autenticando su identidad mediante el ingreso de su nombre de usuario y contraseña.
+## 6.1.4. Precondiciones
+- La base de datos del sistema está disponible.
+- El usuario se encuentra registrado en la base de datos (si no lo está, ver flujo alternativo 4.b).
+## 6.1.5. Puntos de Extensión y Condiciones
+- **Punto de Extensión:** No aplica.
+- **Condición:** Las credenciales ingresadas son válidas y la cuenta está activa.
+## 6.1.6. Descripción analítica del Caso de Uso
+**Campos que completa el usuario:**
+| Campo      | Tipo           | Obligatorio | Validación            |
+| :--------- | :------------- | :---------- | :-------------------- |
+| Usuario    | Texto          | Sí          | No puede estar vacío. |
+| Contraseña | Texto (oculta) | Sí          | No puede estar vacía. |
+Flujo Básico:
+1. El usuario inicia el programa y se muestra la pantalla de inicio de sesión.
+2. El usuario completa el campo "Usuario".
+3. El usuario completa el campo "Contraseña".
+4. El usuario presiona el botón "Ingresar".
+5. El sistema muestra la pantalla principal con las opciones habilitadas según el rol del usuario.
+6. Fin del Caso de Uso.
+Flujos Alternativos:
+- **4.a Campos obligatorios incompletos:**
+  1. El sistema muestra el mensaje "Usuario y contraseña son obligatorios. (Código: AUTH-001)".
+  2. El usuario completa los campos y vuelve a presionar "Ingresar".
+- **4.b Credenciales incorrectas con intentos disponibles (1er y 2do fallo):**
+  1. El sistema muestra el mensaje "Usuario o contraseña incorrectos. Intentos restantes: N (Código: AUTH-005)" (N = 2 tras el primer fallo, N = 1 tras el segundo).
+  2. El usuario reingresa las credenciales y vuelve a presionar "Ingresar".
+  Nota: el contador de reintentos se persiste en la tabla `users` (`retries_count`) y se restablece al iniciar sesión correctamente. Cada actualización de ese campo obliga a regenerar el DVH de la fila.
+- **4.c Credenciales incorrectas en el tercer intento (cuenta bloqueada):**
+  1. Al tercer intento fallido el sistema desactiva la cuenta y muestra el mensaje "Usuario bloqueado por exceso de intentos fallidos. Contacte al administrador. (Código: AUTH-004)".
+  2. Fin del Caso de Uso: la cuenta queda desactivada.
+- **4.d Cuenta bloqueada al ingresar:**
+  1. El sistema muestra el mensaje "Usuario bloqueado. Contacte al administrador. (Código: AUTH-003)".
+  2. Fin del Caso de Uso: la cuenta permanece bloqueada.
+Nota: un inicio de sesión exitoso restablece los reintentos de la cuenta y actualiza la bitácora de última sesión (`last_update`); ambas columnas cubiertas por el DVH se regeneran junto con el hash. El Administrador nunca acumula reintentos fallidos (su cuenta no se bloquea por contraseña incorrecta).
+## 6.1.7. Modelo de Dominio
+Participan las siguientes entidades:
+- Usuario
+- Rol
+- Permiso
+- Bitácora de actividad
+## 6.1.8. Diagramas de Secuencia
+#### Diagrama de secuencia simple
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Usuario
+    participant frm as frm : LoginForm
+    participant loginResult as loginResult : LoginResultBE
+    participant authBLL as authBLL : AuthBLL
+    participant integrityBLL as integrityBLL : IntegrityBLL
+    participant user as user : UserBE
+    participant userBLL as userBLL : UserBLL
+    participant userMPP as userMPP : UserMPP
+    participant activityBLL as activityBLL : ActivityBLL
+    participant activityMPP as activityMPP : ActivityMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Usuario,bd: CU-01 Login - Diagrama de secuencia Simple
+
+    Usuario->>frm: Completa login y click "Ingresar"
+
+    rect #9c9c9c
+        frm->>integrityBLL: Scan()
+        loop 
+            integrityBLL->>integrityBLL: verifier: FindViolations()
+        end
+        integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
+        integrityBLL-->>frm: List<IntegrityViolationBE>
+    end
+
+    frm->>authBLL: Login(userName, password)
+    activate frm
+    authBLL->>userMPP: GetByUserName(userName)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP->>user: new UserBE()
+    user-->>userMPP: usuario creado
+    userMPP-->>authBLL: user : UserBE
+    deactivate authBLL
+
+    rect #9c9c9c
+        authBLL->>authBLL: VerifyPassword(password, passwordHash)
+    end
+
+    authBLL->>userMPP: UpdateLastUpdate(userId, lastUpdate)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+
+    authBLL->>userMPP: UpdateDvh(userId, dvh)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+    
+    authBLL->>loginResult: LoginSuccessful(user)
+    loginResult-->>authBLL: DTO creado
+    authBLL-->>frm: loginResult (Success = true)
+    deactivate frm
+
+    frm->>activityBLL: LogLogin(userId, description)
+    activate frm
+    activityBLL->>activityMPP: Save(log)
+    activityMPP->>dal: Save(operacion, parameters)bool
+    dal->>bd: Registro de auditoría de acceso
+    bd-->>dal: 1 fila afectada
+    dal-->>activityMPP: true
+    activityMPP-->>activityBLL: true
+    activityBLL-->>frm: void
+    deactivate frm
+
+    rect #9c9c9c
+        frm->>frm: SessionManagerBLL.CreateSession(user)
+        frm->>frm: AppPreferencesBLL.SavePreferences(language, theme)
+    end
+
+    frm-->>Usuario: Muestra la pantalla principal
+
+    Note over Usuario,bd: CU-01 Login - Diagrama de secuencia Simple
+```
+#### Diagrama de secuencia detallado
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Usuario
+    participant frm as frm : LoginForm
+    participant loginResult as loginResult : LoginResultBE
+    participant authBLL as authBLL : AuthBLL
+    participant integrityBLL as integrityBLL : IntegrityBLL
+    participant userBLL as userBLL : UserBLL
+    participant user as user : UserBE
+    participant userMPP as userMPP : UserMPP
+    participant activityBLL as activityBLL : ActivityBLL
+    participant activityMPP as activityMPP : ActivityMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Usuario,bd: CU-01 Login - Diagrama de Secuencia Detallado
+
+    Usuario->>frm: Completa "Usuario" y "Contraseña" y presiona "Ingresar"
+
+    rect #9c9c9c
+        frm->>integrityBLL: Scan()
+        loop 
+            integrityBLL->>integrityBLL: verifier: FindViolations()
+        end
+        integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
+        integrityBLL-->>frm: List<IntegrityViolationBE>
+    end
+
+    frm->>authBLL: Login(userName, password)
+    activate frm
+    authBLL->>userMPP: GetByUserName(userName)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+
+    userMPP->>user: new UserBE()
+    user-->>userMPP: usuario creado
+    userMPP-->>authBLL: user : UserBE
+    deactivate authBLL
+
+    rect #9c9c9c
+        authBLL->>authBLL: VerifyPassword(password, passwordHash): bool
+    end
+    
+    authBLL->>userMPP: UpdateLastUpdate(userId, lastUpdate)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+
+    alt Cuenta con reintentos acumulados
+        rect #9c9c9c
+            authBLL->>userMPP: UpdateRetries(userId, retriesCount)
+            activate authBLL
+            userMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta parametrizada de usuarios
+            bd-->>dal: Filas resultantes
+            dal-->>userMPP: DataTable
+            userMPP-->>authBLL: true
+            deactivate authBLL
+        end
+    end
+    
+    authBLL->>userMPP: UpdateDvh(userId, dvh)
+    activate authBLL
+    userMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de usuarios
+    bd-->>dal: Filas resultantes
+    dal-->>userMPP: DataTable
+    userMPP-->>authBLL: true
+    deactivate authBLL
+    
+    authBLL->>loginResult: LoginSuccessful(user: UserBE): LoginResultBE
+    loginResult-->>authBLL: DTO creado
+    authBLL-->>frm: loginResult (Success = true)
+    deactivate frm
+
+    rect #9c9c9c
+        frm->>activityBLL: LogLogin(userId, description)
+        activate frm
+        activityBLL->>activityMPP: Save(log)
+        activityMPP->>dal: Save(operacion, parameters)
+        dal->>bd: Registro de auditoría de acceso
+        bd-->>dal: 1 fila afectada
+        dal-->>activityMPP: true
+        activityMPP-->>activityBLL: true
+        activityBLL-->>frm: void
+        deactivate frm
+    end
+
+    rect #9c9c9c
+        frm->>frm: SessionManagerBLL.CreateSession(user)
+        frm->>frm: AppPreferencesBLL.SavePreferences(language, theme)
+    end
+    frm-->>Usuario: Muestra la pantalla principal con las opciones de su rol
+```
+#### Diagrama de secuencia detallado (flujos alternativos)
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Usuario
+    participant frm as frm : LoginForm
+    participant loginResult as loginResult : LoginResultBE
+    participant authBLL as authBLL : AuthBLL
+    participant integrityBLL as integrityBLL : IntegrityBLL
+    participant user as user : UserBE
+    participant userMPP as userMPP : UserMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Usuario,bd: CU-01 Login - Diagrama de Secuencia Detallado - Flujos Alternativos
+
+    Usuario->>frm: Completa "Usuario" y "Contraseña" y presiona "Ingresar"
+
+    alt Campos "Usuario" o "Contraseña" vacíos
+        frm-->>Usuario: "Usuario y contraseña son obligatorios (AUTH-001)"
+    else Campos completos
+
+        rect #9c9c9c
+            frm->>integrityBLL: Scan()
+            loop 
+                integrityBLL->>integrityBLL: verifier: FindViolations()
+            end
+            integrityBLL->>integrityBLL: IntegrityStateBLL.RecordScan(violations.Count)
+            integrityBLL-->>frm: List<IntegrityViolationBE>
+        end
+
+        frm->>authBLL: Login(userName, password)
+        rect #9c9c9c
+            authBLL->>authBLL: if IntegrityStateBLL.LastScanHasFailures && !IsAdminName(userName)
+        end
+
+        alt Integridad violada y userName no es el Administrador
+            rect #9c9c9c
+                authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                loginResult-->>authBLL: LoginResultBE creado
+                authBLL-->>frm: loginResult (Success=false, ErrorCode=INT-001)
+                frm-->>Usuario: "Acceso bloqueado: inconsistencias en BD(INT-001)"
+            end
+        else userName válido o integridad correcta
+            authBLL->>userMPP: GetByUserName(userName)
+            activate authBLL
+            userMPP->>dal: Read(consulta, parameters)
+            dal->>bd: Consulta parametrizada de usuarios
+            bd-->>dal: Filas resultantes
+            dal-->>userMPP: DataTable
+            userMPP->>user: new UserBE()
+            user-->>userMPP: usuario creado
+            userMPP-->>authBLL: user : UserBE
+            deactivate authBLL
+
+            alt Usuario inexistente
+                rect #9c9c9c
+                    authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                    loginResult-->>authBLL: LoginResultBE creado
+                    authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-002)
+                    frm-->>Usuario: "Usuario o contraseña incorrectos(AUTH-002)"
+                end
+            else Integridad violada y el usuario recuperado no es el sysadmin
+                rect #9c9c9c
+                    authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                    loginResult-->>authBLL: LoginResultBE creado
+                    authBLL-->>frm: loginResult (Success=false, ErrorCode=INT-001)
+                    frm-->>Usuario: "Acceso bloqueado: inconsistencias en BD(INT-001)"
+                end
+            else Cuenta inactiva (distinta del Administrador)
+                rect #9c9c9c
+                    authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                    loginResult-->>authBLL: LoginResultBE creado
+                    authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-003)
+                    frm-->>Usuario: "Usuario bloqueado. Contacte al administrador(AUTH-003)"
+                end
+            else Cuenta activa
+                rect #9c9c9c
+                    authBLL->>authBLL: VerifyPassword(password, passwordHash): bool
+                end
+
+                alt Contraseña inválida y el usuario es el Administrador
+                    rect #9c9c9c
+                        authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                        loginResult-->>authBLL: LoginResultBE creado
+                        authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-002)
+                        frm-->>Usuario: "Usuario o contraseña incorrectos(AUTH-002)"
+                    end
+                else Contraseña inválida con reintentos disponibles
+                    authBLL->>userMPP: UpdateRetries(userId, retriesCount)
+                    activate authBLL
+                    userMPP->>dal: Save(operacion, parameters)
+                    dal->>bd: Actualización del contador de reintentos
+                    bd-->>dal: 1 fila afectada
+                    dal-->>userMPP: true
+                    userMPP-->>authBLL: true
+                    deactivate authBLL
+
+                    authBLL->>userMPP: UpdateDvh(userId, dvh)
+                    activate authBLL
+                    userMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de usuarios
+                    bd-->>dal: Filas resultantes
+                    dal-->>userMPP: DataTable
+                    userMPP-->>authBLL: true
+                    deactivate authBLL
+                    
+                    rect #9c9c9c
+                        authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                        authBLL-->>frm: loginResult (Success=false, ErrorCode=AUTH-005)
+                        frm-->>Usuario: "Usuario o contraseña incorrectos. Intentos restantes: N(AUTH-005)"
+                    end
+                else Tercer intento fallido (la cuenta queda desactivada)
+                    authBLL->>userMPP: Deactivate(userId)
+                    activate authBLL
+                    userMPP->>dal: Save(operacion, parameters)
+                    dal->>bd: Desactivación de la cuenta
+                    bd-->>dal: 1 fila afectada
+                    dal-->>userMPP: true
+                    userMPP-->>authBLL: true
+                    deactivate authBLL
+
+                    authBLL->>userMPP: UpdateDvh(userId, dvh)
+                    activate authBLL
+                    userMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de usuarios
+                    bd-->>dal: Filas resultantes
+                    dal-->>userMPP: DataTable
+                    userMPP-->>authBLL: true
+                    deactivate authBLL
+
+                    rect #9c9c9c
+                        authBLL->>loginResult: CreateLoginFailed(message, errorCode)
+                        authBLL-->>frm: loginResult(Success=false, ErrorCode=AUTH-004)
+                        frm-->>Usuario: "Usuario bloqueado por exceso de intentos fallidos(AUTH-004)"
+                    end
+                else Contraseña válida
+                    authBLL-->>frm: loginResult (Success = true)
+                    Note over authBLL,frm: El flujo exitoso continúa en el diagrama de flujo básico
+                end
+            end
+        end
+    end
+```

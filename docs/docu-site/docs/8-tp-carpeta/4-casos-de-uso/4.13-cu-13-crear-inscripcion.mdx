@@ -1,0 +1,304 @@
+---
+title: CU-13 Crear Inscripción
+sidebar_position: 11
+---
+
+# 4.13. Especificación de Casos de Uso: CU-13 Crear Inscripción
+## 4.13.0. Diagramas de Caso de Uso
+```mermaid
+usecase-beta
+actor Admin("Admin")
+actor Coordinador("Coordinador")
+
+UC13(CU-13 Crear Inscripción)
+
+Admin --> UC13
+Coordinador --> UC13
+```
+## 4.13.1. Carátula
+| Campo                   | Valor                                                                                                                                                                                |
+| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ID y Nombre**         | CU-13 Crear Inscripción                                                                                                                                                              |
+| **Estado**              | En Revisión                                                                                                                                                                          |
+| **Descripción**         | Permite al Coordinador inscribir a un alumno en un curso activo, validando que el alumno no esté ya inscripto y que no tenga solapamiento de horario con sus inscripciones vigentes. |
+| **Actor Principal**     | Coordinador                                                                                                                                                                          |
+| **Actores Secundarios** | Ninguno                                                                                                                                                                              |
+| **Precondiciones**      | El usuario debe haber iniciado sesión con el rol correspondiente; debe existir al menos un alumno y un curso activo con horario definido.                                            |
+| **Punto de extensión**  | No aplica                                                                                                                                                                            |
+| **Condición**           | El alumno queda inscripto en el curso seleccionado, sin duplicados ni solapamiento de horario.                                                                                       |
+## 4.13.2. Historial de Revisiones
+| Versión | Fecha      | Descripción                                                                                                                                                                                                                                                         | Autor         |
+| :------ | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------ |
+| 1.0     | 13/09/2026 | Creación inicial de la especificación del Caso de Uso                                                                                                                                                                                                               | Darío Zubaray |
+| 1.1     | 24/09/2026 | Cambio de actor: la inscripción es registrada por el Coordinador                                                                                                                                                                                                    | Darío Zubaray |
+| 1.2     | 28/10/2026 | Flujo en ping-pong paso por paso con la tabla de campos, incorporación de Bedelía como actor y regeneración de los diagramas por capa (DSS/DSD); el alta se implementó en `EnrollmentManagementForm` para que el código responda al rol del personal de la academia | Darío Zubaray |
+| 1.3     | 29/10/2026 | Ajuste de actores al modelo final con 4 roles.                                                                                                                                                                                                                      | Darío Zubaray |
+| 1.4     | 16/11/2026 | Reenumeración a CU-13 (CUs atómicos)                                                                                                                                                                                                                                | Darío Zubaray |
+## 4.13.3. Objetivo
+Registrar la inscripción de un alumno a un curso, dejándolo matriculado oficialmente en la oferta académica vigente.
+## 4.13.4. Precondiciones
+- El usuario ha iniciado sesión como Coordinador.
+- Existen alumnos registrados en el sistema.
+- Existen cursos activos con horario definido (día y hora de inicio y fin).
+## 4.13.5. Puntos de Extensión y Condiciones
+- **Punto de Extensión:** No aplica.
+- **Condición:** El alumno no se encuentra inscripto en el curso y no tiene traslape de horario con otra inscripción vigente.
+## 4.13.6. Descripción analítica del Caso de Uso
+**Campos que completa el usuario:**
+| Campo | Tipo | Obligatorio | Validación |
+| :--- | :--- | :--- | :--- |
+| Alumno a inscribir | Lista desplegable | Sí | Debe seleccionarse un alumno. |
+| Curso | Lista desplegable | Sí | Debe seleccionarse un curso; el curso debe existir, estar activo y tener horario definido. |
+Flujo Básico:
+1. El usuario accede al formulario "Gestión de Inscripciones" del menú "Académico".
+2. El sistema muestra las listas de alumnos y de cursos activos, la grilla de inscripciones vigentes y el campo de búsqueda.
+3. El usuario selecciona el campo "Alumno a inscribir".
+4. El usuario selecciona el campo "Curso".
+5. El usuario presiona el botón "Inscribir alumno".
+6. El sistema muestra la confirmación "¿Desea inscribir a '\<alumno\>' en el curso '\<curso\>'?"
+7. El usuario presiona "Sí".
+8. El sistema muestra el mensaje "Inscripción realizada exitosamente." y actualiza la grilla con la nueva inscripción.
+9. Fin del Caso de Uso.
+Flujos Alternativos:
+- **5.a Alumno no seleccionado:**
+  1. El sistema muestra el mensaje "Seleccione un alumno para inscribir."
+  2. El usuario selecciona el campo "Alumno a inscribir" y vuelve a presionar "Inscribir alumno".
+- **5.b Curso no seleccionado:**
+  1. El sistema muestra el mensaje "Debe seleccionar un curso."
+  2. El usuario selecciona el campo "Curso" y vuelve a presionar "Inscribir alumno".
+- **7.a El usuario cancela la confirmación:**
+  1. El usuario presiona "No".
+  2. El sistema no realiza ningún cambio y permanece en el formulario (fin del intento).
+- **7.b Alumno ya inscripto en el curso:**
+  1. El sistema muestra el mensaje "Ya está inscripto en este curso."
+  2. El usuario selecciona otro curso o cancela la operación.
+- **7.c Curso inexistente o inactivo:**
+  1. El sistema muestra el mensaje "El curso seleccionado no existe."
+  2. El usuario selecciona otro curso y vuelve a inscribir.
+- **7.d Curso sin horario definido:**
+  1. El sistema muestra el mensaje "El curso seleccionado no tiene horario definido."
+  2. El usuario selecciona otro curso y vuelve a inscribir.
+- **7.e Traslape de horario con otra inscripción vigente:**
+  1. El sistema muestra el mensaje "Tiene traslape de horario con el curso '\<curso\>' (\<día\> \<hora inicio\> - \<hora fin\>)."
+  2. El usuario selecciona otro curso sin traslape o cancela la operación.
+## 4.13.7. Modelo de Dominio
+Participan las siguientes entidades:
+- Usuario (alumno y personal de la academia)
+- Curso
+- Inscripción
+## 4.13.8. Diagramas de Secuencia
+#### Diagrama de secuencia simple
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 12, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4 
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Coordinador
+    participant frm as frm : EnrollmentManagementForm
+    participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
+    participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Coordinador,bd: CU-13 Crear Inscripción - Diagrama de Secuencia Simple
+
+    Coordinador->>frm: Accede a "Alumnos" y click "Nuevo"
+    frm-->>Coordinador: Muestra el formulario de inscripciones
+
+    rect #9c9c9c
+        Coordinador->>frm: Selecciona un Alumno
+        Coordinador->>frm: Selecciona un Curso
+        Coordinador->>frm: Presiona el botón "Inscribir alumno"
+    end
+    frm-->>Coordinador: Muestra "¿Desea inscribir a 'alumno' en el curso 'curso'?"
+    Coordinador->>frm: Presiona "Sí"
+
+    frm->>enrollmentBLL: Enroll(courseId, studentId)
+    activate frm
+
+    enrollmentBLL->>enrollmentMPP: ExistsActiveEnrollment(courseId, studentId)
+    activate enrollmentBLL
+    enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Consulta de inscripción activa
+    bd-->>dal: Cantidad de coincidencias
+    dal-->>enrollmentMPP: int
+    enrollmentMPP-->>enrollmentBLL: false
+    deactivate enrollmentBLL
+
+    enrollmentBLL->>courseBLL: FindById(courseId)
+    activate enrollmentBLL
+    courseBLL->>courseMPP: FindById(courseId)
+    courseMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada del curso
+    bd-->>dal: Filas resultantes
+    dal-->>courseMPP: DataTable
+    courseMPP-->>courseBLL: CourseBE
+    courseBLL-->>enrollmentBLL: CourseBE
+    deactivate enrollmentBLL
+
+    enrollmentBLL->>enrollmentMPP: FindByStudentId(studentId)
+    activate enrollmentBLL
+    enrollmentMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de inscripciones del alumno
+    bd-->>dal: Filas resultantes
+    dal-->>enrollmentMPP: DataTable
+    enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
+    deactivate enrollmentBLL
+
+    enrollmentBLL->>enrollmentMPP: ExistsScheduleOverlap(studentId, ...)
+    activate enrollmentBLL
+    enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+    dal->>bd: Consulta de traslape de horario
+    bd-->>dal: Cantidad de coincidencias
+    dal-->>enrollmentMPP: int
+    enrollmentMPP-->>enrollmentBLL: false
+    deactivate enrollmentBLL
+
+    enrollmentBLL->>enrollmentMPP: Enroll(courseId, studentId)
+    activate enrollmentBLL
+    enrollmentMPP->>dal: Save(operacion, parameters)
+    dal->>bd: Registro de la inscripción
+    bd-->>dal: 1 fila afectada
+    dal-->>enrollmentMPP: true
+    enrollmentMPP-->>enrollmentBLL: true
+    enrollmentBLL-->>frm: true
+    deactivate enrollmentBLL
+    deactivate frm
+
+    frm->>enrollmentBLL: FindAll()
+    activate frm
+    enrollmentBLL->>enrollmentMPP: FindAll()
+    enrollmentMPP->>dal: Read(consulta, parameters)
+    dal->>bd: Consulta parametrizada de inscripciones
+    bd-->>dal: Filas resultantes
+    dal-->>enrollmentMPP: DataTable
+    enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
+    enrollmentBLL-->>frm: List<EnrollmentBE>
+    deactivate frm
+
+    frm-->>Coordinador: Muestra "Inscripción realizada exitosamente"
+
+    Note over Coordinador,bd: CU-13 Crear Inscripción - Diagrama de Secuencia Simple
+```
+#### Diagrama de secuencia detallado
+```mermaid
+%%{init: {"sequence": {
+    "boxMargin": 15, 
+    "boxTextMargin": 10, 
+    "messageMargin": 1, 
+    "actorMargin": 15, 
+    "noteMargin": 4
+}}}%%
+sequenceDiagram
+    autonumber
+    actor Coordinador
+    participant frm as frm : EnrollmentManagementForm
+    participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
+    participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
+    participant courseBLL as courseBLL : CourseBLL
+    participant courseMPP as courseMPP : CourseMPP
+    participant dal as dal : AccessDAL
+    participant bd@{ "type" : "database" } as Base de Datos
+
+    Note over Coordinador,bd: CU-13 Crear Inscripción - Diagrama de Secuencia Detallado
+
+    Coordinador->>frm: Accede a "Alumnos" y click "Nuevo"
+    frm-->>Coordinador: Muestra el formulario de inscripciones
+    rect #9c9c9c
+        Coordinador->>frm: Selecciona un Alumno
+        Coordinador->>frm: Selecciona un Curso
+        Coordinador->>frm: Presiona el botón "Inscribir alumno"
+    end
+
+    alt Alumno no seleccionado
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "Seleccione un alumno para inscribir"
+        end
+    else Curso no seleccionado
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "Debe seleccionar un curso"
+        end
+    else Alumno y curso seleccionados
+        rect #9c9c9c
+            frm-->>Coordinador: Muestra "¿Desea inscribir a 'alumno' en el curso 'curso'?"
+        end
+
+        alt El usuario presiona "No"
+            frm-->>Coordinador: No realiza ningún cambio y permanece en el formulario
+        else El usuario presiona "Sí"
+            rect rgba(200, 255, 200, 0.5)
+                frm->>enrollmentBLL: Enroll(courseId, studentId)
+                enrollmentBLL->>enrollmentMPP: ExistsActiveEnrollment(courseId, studentId)
+                enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+                dal->>bd: Consulta de inscripción activa
+                bd-->>dal: Cantidad de coincidencias
+                dal-->>enrollmentMPP: int
+                enrollmentMPP-->>enrollmentBLL: false
+            end
+
+            alt Alumno ya inscripto en el curso
+                rect #9c9c9c
+                    enrollmentBLL-->>frm: false
+                    frm-->>Coordinador: "Ya está inscripto en este curso."
+                end
+            else Sin inscripción previa
+                enrollmentBLL->>courseBLL: FindById(courseId)
+                activate enrollmentBLL
+                courseBLL->>courseMPP: FindById(courseId)
+                courseMPP->>dal: Read(consulta, parameters)
+                dal->>bd: Consulta parametrizada del curso
+                bd-->>dal: Filas resultantes
+                dal-->>courseMPP: DataTable
+                courseMPP-->>courseBLL: CourseBE
+                courseBLL-->>enrollmentBLL: CourseBE
+                deactivate enrollmentBLL
+
+                alt Curso inexistente o inactivo
+                    rect #9c9c9c
+                        enrollmentBLL-->>frm: false
+                        frm-->>Coordinador: "El curso seleccionado no existe"
+                    end
+                else Curso sin horario definido
+                    rect #9c9c9c
+                        enrollmentBLL-->>frm: false
+                        frm-->>Coordinador: "El curso seleccionado no tiene horario definido"
+                    end
+                else Curso con horario definido
+                    enrollmentBLL->>enrollmentMPP: FindByStudentId(studentId)
+                    activate enrollmentBLL
+                    enrollmentMPP->>dal: Read(consulta, parameters)
+                    dal->>bd: Consulta parametrizada de inscripciones del alumno
+                    bd-->>dal: Filas resultantes
+                    dal-->>enrollmentMPP: DataTable
+                    enrollmentMPP-->>enrollmentBLL: List<EnrollmentBE>
+                    deactivate enrollmentBLL
+
+                    enrollmentBLL->>enrollmentMPP: ExistsScheduleOverlap(studentId:, ...)
+                    activate enrollmentBLL
+                    enrollmentMPP->>dal: ReadScalar(consulta, parameters)
+                    dal->>bd: Consulta de traslape de horario
+                    bd-->>dal: Cantidad de coincidencias
+                    dal-->>enrollmentMPP: int
+                    enrollmentMPP-->>enrollmentBLL: false
+                    deactivate enrollmentBLL
+
+                    alt Solapamiento de horario
+                        rect #9c9c9c
+                            enrollmentBLL-->>frm: false
+                            frm-->>Coordinador: "Tiene solapamiento de horario"
+                        end
+                    else Sin Solapamiento
+                        Note over Coordinador, enrollmentBLL: El alta de la inscripción y la actualización de la grilla continúan en el flujo básico
+                    end
+                end
+            end
+        end
+    end
+```

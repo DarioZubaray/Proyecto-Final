@@ -7,7 +7,7 @@ Scripts para crear, poblar y consultar la base de datos **`DarioZubaray_TF`** (S
 | Archivo | Descripción |
 |---------|-------------|
 | [`01_v1.5.0_CreateTables.sql`](01_v1.5.0_CreateTables.sql) | **Esquema completo** (16 tablas: `roles`, `permissions`, `role_permissions`, `role_hierarchy`, `users`, `activity_logs`, `schema_versions`, `classrooms`, `courses`, `course_teachers`, `students`, `course_students`, `attendance`, `tickets`, `evaluations`, `grades`) con las columnas `dvh` de `users`, `evaluations` y `grades` y la columna `users.is_blocked` (v1.5.0). Incluye los datos core: roles (1–4), la matriz de 19 permisos, sus asignaciones por rol, el usuario `admin` por defecto y el registro de `1.5.0` en `schema_versions`. Idempotente: cada `CREATE`/`ALTER`/`INSERT`/`UPDATE` va con su guarda, por lo que puede re-ejecutarse sobre una base nueva **o** existente (en una base previa a v1.5.0 agrega `is_blocked`, crea índices/constraints faltantes, backfillea el DVH de `users` y marca `is_blocked = 1` donde `is_active = 0` y `retries_count >= 3`). |
-| [`02_v1.5.0_SeedDemoData.sql`](02_v1.5.0_SeedDemoData.sql) | **Datos demo**: usuarios de prueba (ver tabla abajo), 15 alumnos, aulas, cursos con horario y docentes, inscripciones, asistencia semanal, evaluaciones (3 por curso) y notas, con backfill del DVH de `users`, `evaluations` y `grades`. Idempotente por bloque: puede re-ejecutarse (p. ej. desde *Respaldo y Restauración → Restaurar desde script*). |
+| [`02_v1.5.0_SeedDemoData.sql`](02_v1.5.0_SeedDemoData.sql) | **Datos demo**: usuarios de prueba (ver tabla abajo), 15 alumnos, aulas, cursos con horario y docentes, inscripciones, asistencia semanal, evaluaciones (3 por curso), notas, tickets y bitácora de actividad, con backfill del DVH de `users`, `evaluations` y `grades`. Idempotente por bloque: puede re-ejecutarse (p. ej. desde *Respaldo y Restauración → Restaurar desde script*) y también sobre una base sembrada con versiones previas (corrige la planilla del curso 5, regenera las notas de perfil y agrega tickets/bitácora que falten). |
 | `docker-compose.yml` | SQL Server en contenedor para desarrollo. |
 
 > **Nota**: hasta la v1.4.0 existían los scripts incrementales `03`–`07` (migraciones y rollbacks). Desde v1.5.0 el esquema vive en un único `01` idempotente que se aplica automáticamente al arrancar la aplicación, por lo que esos archivos se eliminaron.
@@ -124,8 +124,10 @@ Los 5 permisos base (menú Archivo y Ayuda, `is_system = 1`, aplicados **siempre
 
 | Dato | Filas | Detalle |
 |------|-------|---------|
-| Asistencia | 161 | 2–10 sesiones por curso (ago–oct 2026), fechas alineadas al día del curso; presencia determinística (~80 %). |
+| Asistencia | 161 | 2–10 sesiones por curso (ago–oct 2026), fechas alineadas al día del curso; presencia determinística (~80 %), con un alumno al 50 % (romina, curso 2) para que el porcentaje más bajo se note en el informe de rendimiento. |
 | Evaluaciones | 15 | `Parcial 1`, `Parcial 2` y `Final` por curso, creadas por el docente del curso. |
-| Notas | 47 | Una por alumno inscripto y evaluación (rango 4.00–10.00); se omiten 4 para mostrar alumnos con menos notas que evaluaciones. |
+| Notas | 44 | Una por alumno inscripto y evaluación (rango 4.00–10.00); se omiten 4 para mostrar alumnos con menos notas que evaluaciones y julieta (curso 3) queda sin notas (leyenda «Sin notas»). Un alumno por curso queda con promedio menor a 6, de modo que el donut de aprobados/rechazados muestra la porción roja en los 5 cursos. |
+| Tickets | 6 | 2 originales + 4 en español (abiertos y cerrados, de `dario`, `dir_schwarzenegger`, `coord1`, `coord3` y `prof_brooks`), con cierre trazado. |
+| Bitácora de actividad | 48 | Sesiones completas (`LOGIN` / `FORM_ACCESS` / `LOGOUT`) de `admin` (15), `dario` (10), `dir_schwarzenegger` (9), `coord1` (7) y `prof_brooks` (7): el Historial de Actividad se consulta por usuario y pagina a 10 filas. |
 
-Con esto los informes muestran porcentajes de asistencia, cantidades de notas y promedios desde la primera carga.
+Con esto los informes muestran porcentajes de asistencia, cantidades de notas y promedios desde la primera carga, y los gráficos (donut, histograma y barras) tienen distribución de datos real.
