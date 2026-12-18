@@ -33,7 +33,7 @@ flowchart LR
     R --> B
     M --> B
     B --> D[ActivityLoggingDecoratorBLL<br/>Decorator]
-    D -->|Execute: 1) actividad 2) Save| MPP[ActivityMPP]
+    D -->|"Execute: 1) actividad 2) Save"| MPP[ActivityMPP]
     MPP --> DB[(activity_logs)]
     DB --> Q[ActivityMPP<br/>GetByUserPaginated]
     Q --> F[ActivityHistoryForm<br/>grilla paginada]
