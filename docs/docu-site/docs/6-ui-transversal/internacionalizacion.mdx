@@ -23,7 +23,7 @@ La aplicación soporta **tres idiomas**: `es` (por defecto), `en` y `pt-BR`. No 
 flowchart LR
     A[Program.Main] -->|SetCulture LastLanguage| B[Thread.CurrentUICulture = es/en/pt-BR]
     B --> C[ResourceManager resuelve<br/>satellite assembly correspondiente]
-    C --> D[Resources.Login_Title →<br/>'Iniciar Sesión' | 'Sign In' | 'Iniciar Sessão']
+    C -->     D[Resources.Login_Title →<br/>'Iniciar Sesión' / 'Sign In' / 'Iniciar Sessão']
     D --> E[ApplyResources() en cada Form:<br/>control.Text = Resources.X]
 ```
 
