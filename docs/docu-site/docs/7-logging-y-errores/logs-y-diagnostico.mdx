@@ -107,7 +107,7 @@ private static void ShowUnhandledError(Exception exception)
 ```
 
 :::warning
-**No persiste nada**: ni archivo, ni BD, ni stack trace. Muestra un mensaje amigable con `(Código: GEN-001)` y listo. Es una limitación conocida — ver [FAQ de defensa](../faq-defensa.mdx#qué-mejorarías-en-el-manejo-de-errores).
+**No persiste nada**: ni archivo, ni BD, ni stack trace. Muestra un mensaje amigable con `(Código: GEN-001)` y listo. Es una limitación conocida — ver [FAQ](../faq.mdx#qué-mejorarías-en-el-manejo-de-errores).
 :::
 
 ## 5. `Console.WriteLine` ad-hoc
@@ -139,7 +139,7 @@ sqlcmd -S localhost\SQLEXPRESS -d DarioZubaray_TF -Q "SELECT TOP 20 * FROM activ
 
 ## Si en el futuro se quiere un logger real
 
-El camino natural (por DIP): introducir una abstracción `ILogger` en BLL, inyectarla por constructor (ya hay inyección en los servicios) y elegir un sink (archivo + rolling). Queda como mejora propuesta en el [FAQ](../faq-defensa.mdx#qué-mejorarías-en-el-manejo-de-errores).
+El camino natural (por DIP): introducir una abstracción `ILogger` en BLL, inyectarla por constructor (ya hay inyección en los servicios) y elegir un sink (archivo + rolling). Queda como mejora propuesta en el [FAQ](../faq.mdx#qué-mejorarías-en-el-manejo-de-errores).
 
 ## Relacionado
 

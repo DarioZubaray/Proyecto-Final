@@ -33,16 +33,10 @@ const features = [
     to: '/docs/7-logging-y-errores/historial-de-actividad',
   },
   {
-    title: 'Pruebas',
+    title: 'FAQ',
     description:
-      'BLL.Tests con mocks (sin base) y MPP.Tests de integración contra SQL Server, con MSTest + Moq.',
-    to: '/docs/pruebas',
-  },
-  {
-    title: 'FAQ de defensa',
-    description:
-      'Preguntas típicas de la defensa del TP con respuestas: por qué cada decisión y cómo funciona cada parte.',
-    to: '/docs/faq-defensa',
+      'Preguntas típicas del TP con respuestas: por qué cada decisión y cómo funciona cada parte.',
+    to: '/docs/faq',
   },
 ];
 
@@ -63,9 +57,9 @@ function HomepageHeader() {
           </Link>
           <Link
             className="button button--outline button--secondary button--lg"
-            to="/docs/faq-defensa"
+            to="/docs/faq"
             style={{marginLeft: '1rem'}}>
-            FAQ de defensa
+            FAQ
           </Link>
         </div>
       </div>

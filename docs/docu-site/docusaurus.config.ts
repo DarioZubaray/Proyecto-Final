@@ -77,9 +77,15 @@ const config: Config = {
         },
         {
           type: 'doc',
-          docId: 'faq-defensa',
+          docId: '8-tp-carpeta/index',
           position: 'left',
-          label: 'FAQ de defensa',
+          label: 'Carpeta',
+        },
+        {
+          type: 'doc',
+          docId: 'faq',
+          position: 'left',
+          label: 'FAQ',
         },
       ],
     },
@@ -98,8 +104,8 @@ const config: Config = {
               to: '/docs/1-empezar/arquitectura-general',
             },
             {
-              label: 'FAQ de defensa',
-              to: '/docs/faq-defensa',
+              label: 'FAQ',
+              to: '/docs/faq',
             },
           ],
         },

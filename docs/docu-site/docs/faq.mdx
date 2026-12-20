@@ -1,11 +1,11 @@
 ---
-title: FAQ de defensa
+title: FAQ
 sidebar_position: 11
 ---
 
-# FAQ de defensa
+# FAQ
 
-Preguntas típicas de la **defensa del trabajo final**, con respuestas argumentadas. Cada respuesta enlaza a la página de detalle donde está el código real.
+Preguntas típicas sobre el trabajo final, con respuestas argumentadas. Cada respuesta enlaza a la página de detalle donde está el código real.
 
 ---
 
@@ -194,8 +194,6 @@ Y abriendo la app: splash → login con `admin`/`admin`. Si falla, `bootstrap.lo
 
 **MSTest + Moq** en dos niveles: `BLL.Tests` (unitarias con mocks, **sin base**: auth, usuarios, permisos, i18n, preferencias, DVH…) y `MPP.Tests` (integración contra SQL Server local: CRUD y paridad del DVH con el backfill T-SQL). La inyección por constructor e interfaces por entidad es lo que hace posible el mocking.
 
-👉 [Pruebas](./pruebas.mdx)
-
 ### ¿Por qué usan Moq y no una base de datos en memoria?
 
 Porque los tests de BLL deben ser rápidos y aislados: lo que se verifica son **reglas de negocio** (p. ej. «no se puede renombrar al admin»), no el SQL. El SQL real se verifica en `MPP.Tests`, que sí levanta contra la instancia local — separación clara entre unitarias e integración.
@@ -204,7 +202,7 @@ Porque los tests de BLL deben ser rápidos y aislados: lo que se verifica son **
 
 ## Cierre rápido: las 5 respuestas de oro
 
-Si solo podés responder cinco cosas en la defensa:
+Si solo podés responder cinco cosas:
 
 1. **Arquitectura en capas** con dependencias solo hacia abajo y BE raíz → [capas](./4-arquitectura/capas.mdx).
 2. **Patrones**: Composite (permisos), Multiton (sesiones), Decorator (historial), Strategy (hash) con su *por qué* → [patrones](./4-arquitectura/patrones.mdx).

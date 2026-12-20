@@ -4,7 +4,7 @@ title: Principios SOLID
 
 # Principios SOLID
 
-El proyecto aplica SOLID en gran medida de la mano de los patrones ya vistos. Esta página es la versión «para la defensa»: qué evidencia hay de cada principio **y** dónde reconocemos limitaciones (la honestidad acá suma).
+El proyecto aplica SOLID en gran medida de la mano de los patrones ya vistos. Esta página resume qué evidencia hay de cada principio **y** dónde reconocemos limitaciones (la honestidad acá suma).
 
 ## S — Single Responsibility
 
@@ -73,7 +73,7 @@ flowchart LR
 
 ## Limitaciones y puntos de mejora
 
-Para no sobrevender el cumplimiento, estas son las decisiones con margen de mejora (pregunta probable en la defensa: *«¿qué mejorarías?»*):
+Para no sobrevender el cumplimiento, estas son las decisiones con margen de mejora (pregunta probable en una revisión: *«¿qué mejorarías?»*):
 
 | Limitación | Por qué | Mejoraría hacia |
 |------------|---------|-----------------|
@@ -83,11 +83,11 @@ Para no sobrevender el cumplimiento, estas son las decisiones con margen de mejo
 | `EnrollmentBLL` recibe `ICourseBLL` por constructor (buen DIP), pero `ServiceLocatorBLL` lo crea internamente | Complica el testing aislado | Recibirlo desde afuera (inyección completa) |
 
 :::tip
-En la defensa, reconocer estas limitaciones **con la mejora propuesta** demuestra criterio técnico mucho más que afirmar «todo es perfecto».
+Reconocer estas limitaciones **con la mejora propuesta** demuestra criterio técnico mucho más que afirmar «todo es perfecto».
 :::
 
 ## Relacionado
 
 - [Patrones de diseño](./patrones.mdx)
 - [Capas](./capas.mdx)
-- [FAQ de defensa](../faq-defensa.mdx)
+- [FAQ](../faq.mdx)
