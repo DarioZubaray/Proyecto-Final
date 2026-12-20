@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : EnrollmentManagementForm
+    participant course as course : CourseBE
     participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
     participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
     participant courseBLL as courseBLL : CourseBLL
@@ -65,6 +66,8 @@ sequenceDiagram
                 dal->>bd: Consulta parametrizada del curso
                 bd-->>dal: Filas resultantes
                 dal-->>courseMPP: DataTable
+                courseMPP->>course: new CourseBE()
+                course-->>courseMPP: curso creado
                 courseMPP-->>courseBLL: CourseBE
                 courseBLL-->>enrollmentBLL: CourseBE
                 deactivate enrollmentBLL

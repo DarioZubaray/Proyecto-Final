@@ -9,6 +9,8 @@ sequenceDiagram
     autonumber
     actor Profesor
     participant frm as frm : EvaluationForm
+    participant evaluation as evaluation : EvaluationBE
+    participant grade as grade : GradeBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant evaluationBLL as evaluationBLL : EvaluationBLL
@@ -57,6 +59,10 @@ sequenceDiagram
                 end
             else Datos válidos en la interfaz
                 rect rgba(200, 255, 200, 0.5)
+                    frm->>evaluation: new EvaluationBE()
+                    evaluation-->>frm: evaluación creada
+                    frm->>grade: new GradeBE() (por alumno)
+                    grade-->>frm: nota creada
                     frm->>evaluationBLL: Save(evaluation, grades)
                     evaluationBLL->>evaluationMPP: FindByTeacherId(teacherId)
                     evaluationMPP->>dal: Read(consulta, parameters)

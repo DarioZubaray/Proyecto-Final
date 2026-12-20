@@ -10,6 +10,7 @@ sequenceDiagram
     actor Administrador
     participant mgmtForm as mgmtForm : UserManagementForm
     participant frm as frm : UserForm
+    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
@@ -20,6 +21,8 @@ sequenceDiagram
     Administrador->>mgmtForm: Presiona botón "Nuevo"
     mgmtForm-->>frm: ShowDialog()
 
+    frm->>user: new UserBE()
+    user-->>frm: usuario creado
     frm-->>Administrador: Muestra el formulario "Nuevo Usuario" 
     rect #ffabab
         Administrador->>frm: Completa el campo "Nombre de usuario"

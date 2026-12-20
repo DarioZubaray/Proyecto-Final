@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : RegisterForm
+    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
@@ -52,6 +53,8 @@ sequenceDiagram
         end
     else Datos correctos
         rect rgba(200, 255, 200, 0.5)
+            frm->>user: new UserBE()
+            user-->>frm: usuario creado
             frm->>userBLL: Save(user: UserBE): bool
             activate frm
             userBLL->>userMPP: Save(user: UserBE): bool

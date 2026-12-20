@@ -9,6 +9,8 @@ sequenceDiagram
     autonumber
     actor Profesor
     participant frm as frm : EvaluationForm
+    participant evaluation as evaluation : EvaluationBE
+    participant grade as grade : GradeBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
@@ -54,6 +56,10 @@ sequenceDiagram
     frm-->>Profesor: Muestra los alumnos inscriptos
     Profesor->>frm: Completa "Nota" y presiona "Guardar"
 
+    frm->>evaluation: new EvaluationBE()
+    evaluation-->>frm: evaluación creada
+    frm->>grade: new GradeBE() (por alumno)
+    grade-->>frm: nota creada
     frm->>evaluationBLL: Save(evaluation, grades)
     activate frm
     evaluationBLL->>evaluationMPP: FindByTeacherId(teacherId)

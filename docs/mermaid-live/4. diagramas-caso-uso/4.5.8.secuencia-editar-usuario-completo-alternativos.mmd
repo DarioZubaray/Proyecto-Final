@@ -10,6 +10,7 @@ sequenceDiagram
     actor Administrador
     participant mgmtForm as mgmtForm : UserManagementForm
     participant frm as frm : UserForm
+    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
@@ -39,7 +40,7 @@ sequenceDiagram
         end
     else Usuario seleccionado
         Administrador->>mgmtForm: Selecciona usuario de grilla y click "Editar"
-        mgmtForm-->>frm: ShowDialog()
+        mgmtForm-->>frm: ShowDialog(user : UserBE)
         frm-->>Administrador: Muestra "Editar Usuario" (sin contraseña)
         
         opt edición de usuario

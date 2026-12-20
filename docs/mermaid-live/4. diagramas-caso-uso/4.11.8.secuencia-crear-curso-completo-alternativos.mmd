@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : CourseForm
+    participant course as course : CourseBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant dal as dal : AccessDAL
@@ -17,6 +18,8 @@ sequenceDiagram
     Note over Coordinador,bd: CU-11 Crear Curso - Diagrama de Secuencia Detallado
 
     Coordinador->>frm: Accede a "Cursos" y presiona "Nuevo"
+    frm->>course: new CourseBE()
+    course-->>frm: curso creado
     frm-->>Coordinador: Muestra el alta de cursos
     rect #9c9c9c
         Coordinador->>frm: Completa el campo "Nombre"

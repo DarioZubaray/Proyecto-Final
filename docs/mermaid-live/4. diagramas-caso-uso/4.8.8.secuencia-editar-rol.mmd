@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
+    participant role as role : RoleBE
     participant roleBLL as roleBLL : RoleBLL
     participant roleMPP as roleMPP : RoleMPP
     participant dal as dal : AccessDAL
@@ -27,6 +28,8 @@ sequenceDiagram
     dal->>bd: Consulta del rol por id
     bd-->>dal: Fila resultante
     dal-->>roleMPP: DataTable
+    roleMPP->>role: new RoleBE()
+    role-->>roleMPP: rol creado
     roleMPP-->>roleBLL: RoleBE
     roleBLL-->>frm: RoleBE
     frm-->>Administrador: Muestra "Asignados" y "Disponibles"

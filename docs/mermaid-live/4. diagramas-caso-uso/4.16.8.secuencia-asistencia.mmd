@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Profesor
     participant frm as frm : AttendanceForm
+    participant attendance as attendance : AttendanceBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant attendanceBLL as attendanceBLL : AttendanceBLL
@@ -81,6 +82,8 @@ sequenceDiagram
     attendanceBLL-->>frm: true
     deactivate frm
 
+    frm->>attendance: new AttendanceBE() (por alumno de la grilla)
+    attendance-->>frm: registro de asistencia creado
     frm->>attendanceBLL: RegisterAttendanceBulk()
     activate frm
     attendanceBLL->>attendanceMPP: RegisterAttendanceBulk()
