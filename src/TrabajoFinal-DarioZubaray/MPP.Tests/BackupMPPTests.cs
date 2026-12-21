@@ -150,6 +150,83 @@ namespace MPP.Tests
             Assert.ThrowsException<FileNotFoundException>(
                 () => _backupMPP.RestoreFromScript(missingPath));
         }
+
+        [TestMethod]
+        public void RestoreBackup_IntoMissingDatabase_CreatesDatabaseAndMovesFiles()
+        {
+            // Escenario de arranque: la base destino no existe y tiene otro
+            // nombre que la origen (los archivos fisicos del .bak apuntan a
+            // la base viva; sin MOVE el RESTORE fallaria).
+            const string targetName = "TF_DarioZubaray_RestoreTarget";
+            DropDatabaseIfExists(targetName);
+            _backupMPP.CreateBackup(_backupFilePath);
+
+            try
+            {
+                var builder = new SqlConnectionStringBuilder(_connectionString)
+                {
+                    InitialCatalog = targetName
+                };
+
+                var targetMPP = new BackupMPP(builder.ConnectionString);
+                bool result = targetMPP.RestoreBackup(_backupFilePath);
+
+                Assert.IsTrue(result);
+                Assert.IsNotNull(ExecuteOnMaster($"SELECT DB_ID(N'{targetName}')"));
+                object users = ExecuteScalarOn(builder.ConnectionString, "SELECT COUNT(*) FROM users");
+                Assert.AreEqual(3, Convert.ToInt32(users));
+            }
+            finally
+            {
+                DropDatabaseIfExists(targetName);
+            }
+        }
+
+        private void DropDatabaseIfExists(string databaseName)
+        {
+            var builder = new SqlConnectionStringBuilder(_connectionString)
+            {
+                InitialCatalog = "master"
+            };
+
+            using (var connection = new SqlConnection(builder.ConnectionString))
+            {
+                connection.Open();
+                var cmd = new SqlCommand(
+                    "IF DB_ID(N'" + databaseName + "') IS NOT NULL " +
+                    "BEGIN " +
+                    "ALTER DATABASE [" + databaseName + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " +
+                    "DROP DATABASE [" + databaseName + "]; " +
+                    "END",
+                    connection);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private object ExecuteOnMaster(string sql)
+        {
+            var builder = new SqlConnectionStringBuilder(_connectionString)
+            {
+                InitialCatalog = "master"
+            };
+
+            using (var connection = new SqlConnection(builder.ConnectionString))
+            {
+                connection.Open();
+                var cmd = new SqlCommand(sql, connection);
+                return cmd.ExecuteScalar();
+            }
+        }
+
+        private object ExecuteScalarOn(string connectionString, string sql)
+        {
+            using (var connection = new SqlConnection(connectionString))
+            {
+                connection.Open();
+                var cmd = new SqlCommand(sql, connection);
+                return cmd.ExecuteScalar();
+            }
+        }
         #endregion
     }
 }

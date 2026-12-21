@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using BE.Properties;
 using BLL.Helpers;
 using DAL;
+using Microsoft.Data.SqlClient;
 
 namespace TrabajoFinal_DarioZubaray
 {
@@ -22,8 +23,10 @@ namespace TrabajoFinal_DarioZubaray
             Ready,
             /// <summary>Solo existe el admin por defecto: RegisterForm.</summary>
             NeedRegister,
-            /// <summary>Servidor caido, base inexistente o fallo al instalar.</summary>
-            Unavailable
+            /// <summary>Servidor caido o fallo al instalar el esquema.</summary>
+            Unavailable,
+            /// <summary>El servidor responde pero la base configurada no existe.</summary>
+            DatabaseMissing
         }
 
         /// <summary>
@@ -46,9 +49,12 @@ namespace TrabajoFinal_DarioZubaray
 
             CultureHelperBLL.SetCulture(AppPreferencesBLL.LastLanguage);
 
+            bool missingDatabasePrompted = false;
+
             while (true)
             {
-                Form startupForm = RunStartupWithSplash();
+                ProbeOutcome outcome;
+                Form startupForm = RunStartupWithSplash(out outcome);
 
                 if (startupForm != null)
                 {
@@ -56,8 +62,22 @@ namespace TrabajoFinal_DarioZubaray
                     return ExitOk;
                 }
 
-                // Verificacion fallida (servidor caido, instancia inexistente,
-                // base inexistente o fallo al instalar el esquema).
+                // Base inexistente: se ofrece crearla desde los scripts o
+                // restaurarla desde un respaldo .bak, sin salir del arranque.
+                if (outcome == ProbeOutcome.DatabaseMissing && !missingDatabasePrompted)
+                {
+                    missingDatabasePrompted = true;
+
+                    if (HandleMissingDatabase())
+                    {
+                        // Se creo o restauro: se vuelve a sondear con splash
+                        // hasta llegar a Login/Register.
+                        continue;
+                    }
+                }
+
+                // Verificacion fallida (servidor caido, instancia inexistente
+                // o fallo al instalar el esquema).
                 string dbError = string.Format(
                     Resources.Auth_DbUnavailable,
                     ErrorCodesBLL.Database.Unavailable);
@@ -95,10 +115,11 @@ namespace TrabajoFinal_DarioZubaray
         /// Muestra el splash y verifica la base de datos en segundo plano,
         /// con el bucle de mensajes activo (la barra de progreso anima).
         /// Devuelve la primera pantalla (Login/Register) o null si la
-        /// verificacion fallo.
+        /// verificacion fallo; en outcome informa el resultado de la sonda.
         /// </summary>
-        private static Form RunStartupWithSplash()
+        private static Form RunStartupWithSplash(out ProbeOutcome outcome)
         {
+            ProbeOutcome probed = ProbeOutcome.Unavailable;
             Form startupForm = null;
             DateTime startedAt = DateTime.MinValue;
 
@@ -110,12 +131,14 @@ namespace TrabajoFinal_DarioZubaray
 
                     try
                     {
-                        ProbeOutcome outcome =
+                        ProbeOutcome result =
                             await Task.Run(() => ProbeDatabase(splash));
+
+                        probed = result;
 
                         // Se construye en el hilo de UI: los constructores
                         // tocan controles e inician verificaciones async.
-                        switch (outcome)
+                        switch (result)
                         {
                             case ProbeOutcome.Ready:
                                 startupForm = new LoginForm();
@@ -130,6 +153,7 @@ namespace TrabajoFinal_DarioZubaray
                     }
                     catch
                     {
+                        probed = ProbeOutcome.Unavailable;
                         startupForm = null;
                     }
                     finally
@@ -142,6 +166,7 @@ namespace TrabajoFinal_DarioZubaray
                 Application.Run(splash);
             }
 
+            outcome = probed;
             return startupForm;
         }
 
@@ -154,9 +179,25 @@ namespace TrabajoFinal_DarioZubaray
             try
             {
                 // AccessDAL relea la configuracion en cada intento.
-                if (!new AccessDAL().TestConnection())
+                // Open() lanza SqlException si la base no existe o el
+                // servidor no responde: se trata como "sin conexion".
+                bool connected;
+                try
                 {
-                    return ProbeOutcome.Unavailable;
+                    connected = new AccessDAL().TestConnection();
+                }
+                catch
+                {
+                    connected = false;
+                }
+
+                if (!connected)
+                {
+                    // Servidor responde pero la base no existe: caso
+                    // tipico de primera instalacion (dialogo de creacion).
+                    return IsDatabaseMissing()
+                        ? ProbeOutcome.DatabaseMissing
+                        : ProbeOutcome.Unavailable;
                 }
 
                 int tables = new AccessDAL().ReadScalar(
@@ -179,10 +220,185 @@ namespace TrabajoFinal_DarioZubaray
             }
             catch
             {
-                // Conexion caida, instancia inexistente, base inexistente
-                // o fallo al instalar el esquema: se trata como DB-001.
+                // Conexion caida, instancia inexistente o fallo al
+                // instalar el esquema: se trata como DB-001.
                 return ProbeOutcome.Unavailable;
             }
+        }
+
+        /// <summary>
+        /// Detecta el caso "servidor responde pero la base configurada
+        /// no existe". Si el servidor esta caido o la configuracion esta
+        /// vacia devuelve false (no es creacion, es DB-001).
+        /// </summary>
+        private static bool IsDatabaseMissing()
+        {
+            try
+            {
+                string server;
+                string database;
+                ConnectionConfigDAL.GetCurrent(out server, out database);
+
+                if (string.IsNullOrWhiteSpace(server) ||
+                    string.IsNullOrWhiteSpace(database))
+                {
+                    return false;
+                }
+
+                var builder = new SqlConnectionStringBuilder(
+                    ConnectionConfigDAL.Build(server, "master"))
+                {
+                    ConnectTimeout = 4
+                };
+
+                using (var connection = new SqlConnection(builder.ConnectionString))
+                {
+                    connection.Open();
+
+                    using (var command = new SqlCommand(
+                        "SELECT CASE WHEN DB_ID(@db) IS NULL THEN 1 ELSE 0 END",
+                        connection))
+                    {
+                        command.Parameters.AddWithValue("@db", database);
+                        return Convert.ToInt32(command.ExecuteScalar()) == 1;
+                    }
+                }
+            }
+            catch
+            {
+                // Servidor caido o sin permisos: no es "base inexistente".
+                return false;
+            }
+        }
+
+        private enum MissingDatabaseAction
+        {
+            Create,
+            Restore,
+            Cancel
+        }
+
+        /// <summary>
+        /// Ofrece crear la base desde los scripts o restaurarla desde un
+        /// respaldo .bak. Devuelve true si se ejecuto una accion que puede
+        /// dejar la base disponible (se reintenta el arranque); false si
+        /// el usuario cancelo (sigue el flujo DB-001 de reconfiguracion).
+        /// </summary>
+        private static bool HandleMissingDatabase()
+        {
+            string server;
+            string database;
+            ConnectionConfigDAL.GetCurrent(out server, out database);
+
+            MissingDatabaseAction action =
+                ShowMissingDatabaseDialog(server, database);
+
+            if (action == MissingDatabaseAction.Create)
+            {
+                try
+                {
+                    Cursor.Current = Cursors.WaitCursor;
+
+                    string sqlDir = Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory, "sql");
+
+                    new SqlScriptRunner().RunDirectory(sqlDir);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        ErrorFormatter.WithCode(
+                            string.Format(Resources.Db_CreateFailed, ex.Message),
+                            ErrorCodesBLL.Database.Unavailable),
+                        Resources.Main_Title,
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                    return false;
+                }
+                finally
+                {
+                    Cursor.Current = Cursors.Default;
+                }
+            }
+
+            if (action == MissingDatabaseAction.Restore)
+            {
+                using (var dialog = new OpenFileDialog())
+                {
+                    dialog.Title = Resources.Db_RestoreSelectFile;
+                    dialog.Filter = Resources.Db_RestoreFilter;
+
+                    if (dialog.ShowDialog() != DialogResult.OK)
+                    {
+                        return false;
+                    }
+
+                    try
+                    {
+                        Cursor.Current = Cursors.WaitCursor;
+                        ServiceLocatorBLL.CreateBackupBLL()
+                            .RestoreBackup(dialog.FileName);
+                        return true;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            ErrorFormatter.WithCode(
+                                string.Format(Resources.Db_RestoreFailed, ex.Message),
+                                ErrorCodesBLL.Database.Unavailable),
+                            Resources.Main_Title,
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                        return false;
+                    }
+                    finally
+                    {
+                        Cursor.Current = Cursors.Default;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Dialogo "La base X no existe en Y" con las tres acciones:
+        /// crear desde scripts, restaurar desde .bak o cancelar.
+        /// </summary>
+        private static MissingDatabaseAction ShowMissingDatabaseDialog(
+            string server, string database)
+        {
+            var createButton = new TaskDialogButton(Resources.Db_ButtonCreate);
+            var restoreButton = new TaskDialogButton(Resources.Db_ButtonRestore);
+            var cancelButton = new TaskDialogButton(Resources.Db_ButtonCancel);
+
+            var page = new TaskDialogPage
+            {
+                Caption = Resources.Main_Title,
+                Heading = Resources.Db_MissingHeading,
+                Text = string.Format(Resources.Db_MissingText, database, server),
+                AllowCancel = true,
+                SizeToContent = true
+            };
+
+            page.Buttons.Add(createButton);
+            page.Buttons.Add(restoreButton);
+            page.Buttons.Add(cancelButton);
+
+            TaskDialogButton result = TaskDialog.ShowDialog(page);
+
+            if (result == createButton)
+            {
+                return MissingDatabaseAction.Create;
+            }
+
+            if (result == restoreButton)
+            {
+                return MissingDatabaseAction.Restore;
+            }
+
+            return MissingDatabaseAction.Cancel;
         }
 
         /// <summary>

@@ -1496,6 +1496,33 @@ Deseja configurar a conexão?</value>
   <data name="Db_InstallingSchema" xml:space="preserve">
     <value>Instalando esquema do banco de dados...</value>
   </data>
+  <data name="Db_MissingHeading" xml:space="preserve">
+    <value>O banco de dados não existe</value>
+  </data>
+  <data name="Db_MissingText" xml:space="preserve">
+    <value>O banco '{0}' não existe no servidor '{1}'. O que você deseja fazer?</value>
+  </data>
+  <data name="Db_ButtonCreate" xml:space="preserve">
+    <value>Criar a partir dos scripts</value>
+  </data>
+  <data name="Db_ButtonRestore" xml:space="preserve">
+    <value>Restaurar a partir de .bak</value>
+  </data>
+  <data name="Db_ButtonCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Db_RestoreSelectFile" xml:space="preserve">
+    <value>Selecionar backup (.bak)</value>
+  </data>
+  <data name="Db_RestoreFilter" xml:space="preserve">
+    <value>Backups do SQL Server (*.bak)|*.bak|Todos os arquivos (*.*)|*.*</value>
+  </data>
+  <data name="Db_CreateFailed" xml:space="preserve">
+    <value>Não foi possível criar o banco de dados: {0}</value>
+  </data>
+  <data name="Db_RestoreFailed" xml:space="preserve">
+    <value>Não foi possível restaurar o backup: {0}</value>
+  </data>
   <data name="Chart_TabData" xml:space="preserve">
     <value>Dados</value>
   </data>

@@ -3329,5 +3329,86 @@ namespace BE.Properties {
                 return ResourceManager.GetString("Db_InstallingSchema", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a La base de datos no existe.
+        /// </summary>
+        public static string Db_MissingHeading {
+            get {
+                return ResourceManager.GetString("Db_MissingHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a La base &apos;{0}&apos; no existe en el servidor &apos;{1}&apos;. ¿Qué desea hacer?.
+        /// </summary>
+        public static string Db_MissingText {
+            get {
+                return ResourceManager.GetString("Db_MissingText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Crear desde scripts.
+        /// </summary>
+        public static string Db_ButtonCreate {
+            get {
+                return ResourceManager.GetString("Db_ButtonCreate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Restaurar desde .bak.
+        /// </summary>
+        public static string Db_ButtonRestore {
+            get {
+                return ResourceManager.GetString("Db_ButtonRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Cancelar.
+        /// </summary>
+        public static string Db_ButtonCancel {
+            get {
+                return ResourceManager.GetString("Db_ButtonCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Seleccionar respaldo (.bak).
+        /// </summary>
+        public static string Db_RestoreSelectFile {
+            get {
+                return ResourceManager.GetString("Db_RestoreSelectFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Respaldos de SQL Server (*.bak)|*.bak|Todos los archivos (*.*)|*.*.
+        /// </summary>
+        public static string Db_RestoreFilter {
+            get {
+                return ResourceManager.GetString("Db_RestoreFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a No se pudo crear la base de datos: {0}.
+        /// </summary>
+        public static string Db_CreateFailed {
+            get {
+                return ResourceManager.GetString("Db_CreateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a No se pudo restaurar el respaldo: {0}.
+        /// </summary>
+        public static string Db_RestoreFailed {
+            get {
+                return ResourceManager.GetString("Db_RestoreFailed", resourceCulture);
+            }
+        }
     }
 }

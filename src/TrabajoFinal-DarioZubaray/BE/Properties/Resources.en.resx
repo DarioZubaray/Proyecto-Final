@@ -1496,6 +1496,33 @@ Do you want to configure the connection?</value>
   <data name="Db_InstallingSchema" xml:space="preserve">
     <value>Installing database schema...</value>
   </data>
+  <data name="Db_MissingHeading" xml:space="preserve">
+    <value>The database does not exist</value>
+  </data>
+  <data name="Db_MissingText" xml:space="preserve">
+    <value>Database '{0}' does not exist on server '{1}'. What do you want to do?</value>
+  </data>
+  <data name="Db_ButtonCreate" xml:space="preserve">
+    <value>Create from scripts</value>
+  </data>
+  <data name="Db_ButtonRestore" xml:space="preserve">
+    <value>Restore from .bak</value>
+  </data>
+  <data name="Db_ButtonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Db_RestoreSelectFile" xml:space="preserve">
+    <value>Select backup (.bak)</value>
+  </data>
+  <data name="Db_RestoreFilter" xml:space="preserve">
+    <value>SQL Server backups (*.bak)|*.bak|All files (*.*)|*.*</value>
+  </data>
+  <data name="Db_CreateFailed" xml:space="preserve">
+    <value>Could not create the database: {0}</value>
+  </data>
+  <data name="Db_RestoreFailed" xml:space="preserve">
+    <value>Could not restore the backup: {0}</value>
+  </data>
   <data name="Chart_TabData" xml:space="preserve">
     <value>Data</value>
   </data>

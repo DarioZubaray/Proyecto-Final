@@ -1496,6 +1496,33 @@
   <data name="Db_InstallingSchema" xml:space="preserve">
     <value>Instalando esquema de la base de datos...</value>
   </data>
+  <data name="Db_MissingHeading" xml:space="preserve">
+    <value>La base de datos no existe</value>
+  </data>
+  <data name="Db_MissingText" xml:space="preserve">
+    <value>La base '{0}' no existe en el servidor '{1}'. ¿Qué desea hacer?</value>
+  </data>
+  <data name="Db_ButtonCreate" xml:space="preserve">
+    <value>Crear desde scripts</value>
+  </data>
+  <data name="Db_ButtonRestore" xml:space="preserve">
+    <value>Restaurar desde .bak</value>
+  </data>
+  <data name="Db_ButtonCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Db_RestoreSelectFile" xml:space="preserve">
+    <value>Seleccionar respaldo (.bak)</value>
+  </data>
+  <data name="Db_RestoreFilter" xml:space="preserve">
+    <value>Respaldos de SQL Server (*.bak)|*.bak|Todos los archivos (*.*)|*.*</value>
+  </data>
+  <data name="Db_CreateFailed" xml:space="preserve">
+    <value>No se pudo crear la base de datos: {0}</value>
+  </data>
+  <data name="Db_RestoreFailed" xml:space="preserve">
+    <value>No se pudo restaurar el respaldo: {0}</value>
+  </data>
   <data name="Chart_TabData" xml:space="preserve">
     <value>Datos</value>
   </data>
