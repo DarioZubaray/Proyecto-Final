@@ -85,7 +85,7 @@ flowchart LR
     end
     subgraph SIS[Sistema]
         direction TB
-        S1[Valida duplicados, cupo y traslape de horario]
+        S1[Valida duplicados, cupo y solapamiento de horario]
         S2[Registra la inscripción en la base de datos]
     end
     A1 --> A2 --> C1 --> C2 --> S1
@@ -288,4 +288,5 @@ classDiagram
 
     ActivityLogEntryBE ..|> IActivityLogEntryBE
 ```
-El modelo describe las entidades centrales del sistema: usuarios, roles y permisos (seguridad); cursos, aulas, inscripciones y asistencia (ámbito académico); alumnos como entidad propia (gestionados por la academia, no son usuarios); evaluaciones y notas (cargas del Profesor); tickets (reclamos) y la bitácora de actividad (trazabilidad).
+
+El modelo describe las entidades centrales del sistema: usuarios, roles y permisos; cursos, aulas, inscripciones y asistencia; alumnos; evaluaciones y notas; tickets; y la bitácora de actividad.

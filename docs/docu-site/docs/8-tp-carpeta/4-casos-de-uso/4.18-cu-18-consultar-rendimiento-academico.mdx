@@ -13,6 +13,7 @@ UC18(CU-18 Consultar Rendimiento Académico)
 
 Director --> UC18
 ```
+
 ## 4.18.1. Carátula
 | Campo                   | Valor                                                                                                                                                                       |
 | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,33 +25,41 @@ Director --> UC18
 | **Precondiciones**      | El usuario debe haber iniciado sesión con el permiso de reportes (`FORM_REPORTS`) y debe existir al menos un curso.                                                         |
 | **Punto de extensión**  | No aplica                                                                                                                                                                   |
 | **Condición**           | El sistema muestra en pantalla la grilla de rendimiento del curso seleccionado (pestaña "Datos") y sus gráficos (pestaña "Gráficos").                                        |
+
 ## 4.18.2. Historial de Revisiones
 | Versión | Fecha | Descripción | Autor |
 | :--- | :--- | :--- | :--- |
 | 1.0 | 29/10/2026 | Creación inicial de la especificación del Caso de Uso (diseño del módulo de rendimiento) | Darío Zubaray |
-| 1.1 | 31/10/2026 | Módulo implementado en la 3ra entrega: SQL v1.3.0 (permisos `FORM_REPORTS`), `ReportMPP`/`ReportBLL` y `PerformanceForm` (menú Reportes → Rendimiento Académico) | Darío Zubaray |
-| 1.2 | 04/11/2026 | Alineación con el modelo de actores: CU-18 solo Director; se revoca `FORM_REPORTS` de los roles Profesor y Coordinador (SQL v1.3.0) | Darío Zubaray |
+| 1.1 | 31/10/2026 | Módulo implementado: (permisos `FORM_REPORTS`), `ReportMPP`/`ReportBLL` y `PerformanceForm` (menú Reportes → Rendimiento Académico) | Darío Zubaray |
+| 1.2 | 04/11/2026 | Alineación con el modelo de actores: CU-18 solo Director; se revoca `FORM_REPORTS` de los roles Profesor y Coordinador | Darío Zubaray |
 | 1.3 | 16/11/2026 | Reenumeración a CU-18 (CUs atómicos) | Darío Zubaray |
 | 1.4 | 01/12/2026 | Pestañas "Datos" y "Gráficos": se agregan gráficos ScottPlot (torta aprobados/reprobados, histograma de promedios y barras de promedio por alumno) | Darío Zubaray |
+| 1.6 | 01/03/2027 | Se añade la entidad a los diagramas de secuencia | Darío Zubaray |
+
 ## 4.18.3. Objetivo
 Brindar a los roles con permiso de reportes una vista consolidada del rendimiento de los alumnos de un curso, combinando asistencia y notas.
+
 ## 4.18.4. Precondiciones
 - El usuario debe haber iniciado sesión con el permiso `FORM_REPORTS`.
 - Debe existir al menos un curso en el sistema.
+
 ## 4.18.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** Se selecciona un curso y el curso tiene al menos un alumno inscripto.
+
 ## 4.18.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo | Tipo | Obligatorio | Validación |
 | :--- | :--- | :--- | :--- |
 | Curso | Lista desplegable | Sí | Debe seleccionarse un curso. Los demás roles ven todos los cursos. |
+
 **Indicadores que muestra el sistema (calculados por curso):**
 | Indicador | Definición | Sin datos |
 | :--- | :--- | :--- |
 | Asistencia (%) | (planillas de asistencia con estado presente / total de planillas de asistencia del curso) × 100, redondeado a entero. | "—" si el curso no tiene planillas cargadas. |
 | Notas cargadas | Cantidad de notas registradas del alumno en las evaluaciones del curso. | "—" si el alumno no tiene notas. |
 | Promedio de notas | Promedio aritmético de las notas cargadas del alumno, con dos decimales. | "—" si el alumno no tiene notas. |
+
 Flujo Básico:
 1. El usuario elige **Rendimiento Académico** en el menú "Reportes".
 2. El sistema muestra el formulario "Rendimiento Académico" con la lista de cursos y el botón "Consultar".
@@ -58,28 +67,29 @@ Flujo Básico:
 4. El usuario presiona el botón "Consultar".
 5. El sistema muestra la pestaña "Datos" con la grilla (una fila por alumno inscripto y las columnas "Alumno", "Asistencia (%)", "Notas cargadas" y "Promedio de notas") y la pestaña "Gráficos" con la torta de aprobados/reprobados, el histograma de promedios y las barras de promedio por alumno.
 6. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **2.a No hay cursos para el usuario:**
   1. El sistema muestra el mensaje "No hay cursos para consultar." y deja deshabilitado el botón "Consultar".
   2. Fin del Caso de Uso.
 - **4.a Sin curso seleccionado:**
   1. El sistema muestra el mensaje "Seleccione un curso de la lista. (Código: VAL-005)".
-  2. El usuario selecciona el campo "Curso" y vuelve a presionar "Consultar".
 - **4.b El curso no tiene alumnos inscriptos:**
   1. El sistema muestra el mensaje "El curso seleccionado no tiene alumnos inscriptos." y no carga la grilla.
-  2. El usuario selecciona otro curso o cierra el formulario.
 - **4.c El curso no tiene planillas de asistencia cargadas:**
   1. El sistema muestra la columna "Asistencia (%)" con el valor "—" para todos los alumnos.
   2. Fin del Caso de Uso.
 - **4.d Un alumno no tiene notas cargadas:**
   1. El sistema muestra "—" en las columnas "Notas cargadas" y "Promedio de notas" de ese alumno.
   2. Fin del Caso de Uso.
+
 ## 4.18.7. Modelo de Dominio
 Participan las siguientes entidades:
-- Curso (seleccionado para la consulta)
-- Alumno (inscripto al curso)
-- Asistencia (planillas de asistencia del curso, para el porcentaje)
-- Evaluación y Nota (para el promedio y la cantidad de notas cargadas)
+- Curso
+- Alumno
+- Asistencia
+- Evaluación
+
 ## 4.18.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -95,6 +105,7 @@ sequenceDiagram
     actor Director
     participant frm as frm : PerformanceForm
     participant courseBLL as courseBLL : CourseBLL
+    participant course@{"type": "entity"} as course : CourseBE
     participant courseMPP as courseMPP : CourseMPP
     participant reportBLL as reportBLL : ReportBLL
     participant reportMPP as reportMPP : ReportMPP
@@ -111,6 +122,10 @@ sequenceDiagram
     dal->>bd: Consulta parametrizada de cursos
     bd-->>dal: Filas resultantes
     dal-->>courseMPP: DataTable
+    loop
+        courseMPP->>course: new CourseBE()
+        course-->>courseMPP: entidad creada
+    end
     courseMPP-->>courseBLL: List<CourseBE>
     courseBLL-->>frm: List<CourseBE>
     deactivate frm
@@ -147,6 +162,7 @@ sequenceDiagram
     actor Director
     participant frm as frm : PerformanceForm
     participant courseBLL as courseBLL : CourseBLL
+    participant course@{"type": "entity"} as course : CourseBE
     participant courseMPP as courseMPP : CourseMPP
     participant reportBLL as reportBLL : ReportBLL
     participant reportMPP as reportMPP : ReportMPP
@@ -163,6 +179,11 @@ sequenceDiagram
     dal->>bd: Consulta parametrizada de cursos
     bd-->>dal: Filas resultantes
     dal-->>courseMPP: DataTable
+    
+    loop
+        courseMPP->>course: new CourseBE()
+        course-->>courseMPP: entidad creada
+    end
     courseMPP-->>courseBLL: List<CourseBE>
     courseBLL-->>frm: List<CourseBE>
     deactivate frm
@@ -207,16 +228,7 @@ sequenceDiagram
     end
 ```
 ## 4.18.9. Notas de implementación
-- Nueva entidad y clases (implementadas en la 3ra entrega):
-  - `StudentPerformanceBE` (`StudentId`, `StudentName`, `AttendancePercent` nullable, `GradesCount`, `Average` nullable)
-  - `ReportMPP.GetCoursePerformance(courseId: int): List<StudentPerformanceBE>` (una consulta con `JOIN` a `students`, `course_students`, `attendance` y `grades`)
-  - `ReportBLL.GetCoursePerformance(courseId: int): List<StudentPerformanceBE>`
-  - `ServiceLocatorBLL.GetReportMPP` / `CreateReportBLL`
-- Recursos nuevos en `Resources.resx` (`PerformanceForm_*`).
-- Menú nuevo "Reportes" en `MainForm` (visibilidad por permiso `FORM_REPORTS`), con el ítem "Rendimiento Académico".
-- Permiso `FORM_REPORTS` (SQL v1.3.0, otorgado a los roles Admin y Director).
-- Las columnas con "—" se implementan con valores nulos en `StudentPerformanceBE` y formato de celda personalizado.
-- Gráficos (implementados en la 4ta entrega):
+- Gráficos:
   - Paquete NuGet `ScottPlot.WinForms` 5.1.59 (ScottPlot 5) referenciado por `GUI.csproj`; los gráficos se dibujan en controles `FormsPlot` creados en tiempo de ejecución dentro de la pestaña "Gráficos".
   - `GUI/ReportChartHelper.cs` (clase estática interna): construye los tres gráficos (torta con porcentaje por porción, histograma de promedios con línea punteada en la nota 6 y barras horizontales de promedio por alumno con línea del promedio general) y aplica el estilo claro/oscuro según `ThemeHelper.ResolveTheme`.
   - El área de resultados pasó a un `TabControl` con las pestañas "Datos" (la grilla, sin cambios) y "Gráficos"; la exportación a CSV no cambió.

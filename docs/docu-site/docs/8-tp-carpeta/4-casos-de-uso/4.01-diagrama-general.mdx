@@ -19,7 +19,7 @@ graph LR
     CU05(["CU-05 Editar Usuario"])
     CU06(["CU-06 Eliminar Usuario"])
     CU07(["CU-07 Crear Rol"])
-    CU08(["CU-08 Editar Rol y Permisos"])
+    CU08(["CU-08 Editar Rol"])
     CU09(["CU-09 Eliminar Rol"])
 
     CU10(["CU-10 Crear Aula"])
@@ -31,7 +31,7 @@ graph LR
     CU15(["CU-15 Cerrar Ticket"])
 
     CU16(["CU-16 Registrar Asistencia"])
-    CU17(["CU-17 Registrar Evaluación y Notas"])
+    CU17(["CU-17 Registrar Evaluación"])
 
     CU18(["CU-18 Consultar Rendimiento Académico"])
     CU19(["CU-19 Consultar Informe Personalizado"])
@@ -85,6 +85,7 @@ graph LR
     DIR --> CU18
     DIR --> CU19
 ```
+
 **Actores del sistema**
 | Actor | Tipo | Descripción |
 | :--- | :--- | :--- |
@@ -92,6 +93,7 @@ graph LR
 | **Coordinador** | Principal | Realiza las tareas diarias de la academia: alta de alumnos, cursos, aulas e inscripciones (CU-10 a CU-13) y gestión de tickets (CU-14 y CU-15). |
 | **Profesor** | Principal | Operador del ámbito académico de sus cursos: crea tickets (CU-14) y registra asistencia, evaluaciones y notas (CU-16 y CU-17). |
 | **Director** | Principal | Supervisa el resultado académico en modo solo lectura: consulta el rendimiento y los informes personalizados de la institución (CU-18 y CU-19). |
+
 **Notas**
 - La lista de casos de uso se renumeró a **21 CUs atómicos** (un flujo básico por CU):
   los antiguos CU-04/05/10/15 se dividieron en Crear/Editar/Eliminar (usuarios, roles),

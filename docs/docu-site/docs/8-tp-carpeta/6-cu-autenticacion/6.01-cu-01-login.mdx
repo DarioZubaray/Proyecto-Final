@@ -19,6 +19,7 @@ Coordinador --> UC1
 Profesor --> UC1
 Director --> UC1
 ```
+
 ## 6.1.1. Carátula
 | Campo | Valor |
 | :--- | :--- |
@@ -30,6 +31,7 @@ Director --> UC1
 | **Precondiciones** | La base de datos del sistema está disponible. |
 | **Punto de extensión** | No aplica |
 | **Condición** | El usuario queda autenticado y se abre la pantalla principal con las opciones habilitadas según su rol. |
+
 ## 6.1.2. Historial de Revisiones
 | Versión | Fecha      | Descripción                                                                                                                           | Autor         |
 | :------ | :--------- | :------------------------------------------------------------------------------------------------------------------------------------ | :------------ |
@@ -37,21 +39,27 @@ Director --> UC1
 | 1.1     | 08/10/2026 | Se detalla el procedimiento de 3 reintentos previo al bloqueo de la cuenta (flujos alternativos 3.b/3.c y diagramas de secuencia)     | Darío Zubaray |
 | 1.2     | 28/10/2026 | Incorporación del dígito de verificación de integridad horizontal (DVH) y actores, y regeneración de los diagramas por capa (DSS/DSD) | Darío Zubaray |
 | 1.3     | 29/10/2026 | Ajuste de actores al modelo final con 4 roles.                                                                                        | Darío Zubaray |
-| 1.1     | 16/11/2026 | Alternativas reancladas al flujo básico (Fase 2) | Darío Zubaray |
+| 1.4     | 16/11/2026 | Alternativas reancladas al flujo básico | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia | Darío Zubaray   |
+
 ## 6.1.3. Objetivo
 Permitir que un usuario registrado acceda a la plataforma autenticando su identidad mediante el ingreso de su nombre de usuario y contraseña.
+
 ## 6.1.4. Precondiciones
 - La base de datos del sistema está disponible.
 - El usuario se encuentra registrado en la base de datos (si no lo está, ver flujo alternativo 4.b).
+
 ## 6.1.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** Las credenciales ingresadas son válidas y la cuenta está activa.
+
 ## 6.1.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo      | Tipo           | Obligatorio | Validación            |
 | :--------- | :------------- | :---------- | :-------------------- |
 | Usuario    | Texto          | Sí          | No puede estar vacío. |
 | Contraseña | Texto (oculta) | Sí          | No puede estar vacía. |
+
 Flujo Básico:
 1. El usuario inicia el programa y se muestra la pantalla de inicio de sesión.
 2. El usuario completa el campo "Usuario".
@@ -59,6 +67,7 @@ Flujo Básico:
 4. El usuario presiona el botón "Ingresar".
 5. El sistema muestra la pantalla principal con las opciones habilitadas según el rol del usuario.
 6. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **4.a Campos obligatorios incompletos:**
   1. El sistema muestra el mensaje "Usuario y contraseña son obligatorios. (Código: AUTH-001)".
@@ -69,12 +78,14 @@ Flujos Alternativos:
   1. Al tercer intento fallido el sistema desactiva la cuenta y muestra el mensaje "Usuario bloqueado por exceso de intentos fallidos. Contacte al administrador. (Código: AUTH-004)".
 - **4.d Cuenta bloqueada al ingresar:**
   1. El sistema muestra el mensaje "Usuario bloqueado. Contacte al administrador. (Código: AUTH-003)".
+
 ## 6.1.7. Modelo de Dominio
 Participan las siguientes entidades:
 - Usuario
 - Rol
 - Permiso
 - Bitácora de actividad
+
 ## 6.1.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -89,10 +100,10 @@ sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : LoginForm
-    participant loginResult as loginResult : LoginResultBE
+    participant loginResult@{"type": "entity"} as loginResult : LoginResultBE
     participant authBLL as authBLL : AuthBLL
     participant integrityBLL as integrityBLL : IntegrityBLL
-    participant user as user : UserBE
+    participant user@{"type": "entity"} as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant activityBLL as activityBLL : ActivityBLL
@@ -186,11 +197,11 @@ sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : LoginForm
-    participant loginResult as loginResult : LoginResultBE
+    participant loginResult@{ "type" : "entity" }  as loginResult : LoginResultBE
     participant authBLL as authBLL : AuthBLL
     participant integrityBLL as integrityBLL : IntegrityBLL
     participant userBLL as userBLL : UserBLL
-    participant user as user : UserBE
+    participant user@{ "type" : "entity" } as user : UserBE
     participant userMPP as userMPP : UserMPP
     participant activityBLL as activityBLL : ActivityBLL
     participant activityMPP as activityMPP : ActivityMPP
@@ -296,10 +307,10 @@ sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : LoginForm
-    participant loginResult as loginResult : LoginResultBE
+    participant loginResult@{ "type" : "entity" } as loginResult : LoginResultBE
     participant authBLL as authBLL : AuthBLL
     participant integrityBLL as integrityBLL : IntegrityBLL
-    participant user as user : UserBE
+    participant user@{ "type" : "entity" } as user : UserBE
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos

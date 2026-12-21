@@ -15,6 +15,7 @@ UC11(CU-11 Crear Curso)
 Admin --> UC11
 Coordinador --> UC11
 ```
+
 ## 4.11.1. Carátula
 | Campo                   | Valor                                                                                                                                                                    |
 | :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,20 +27,26 @@ Coordinador --> UC11
 | **Precondiciones**      | El usuario debe haber iniciado sesión con el rol correspondiente y el sistema debe contar con aulas y docentes registrados.                                              |
 | **Punto de extensión**  | No aplica                                                                                                                                                                |
 | **Condición**           | Los datos obligatorios son válidos, el aula y los docentes no tienen solapamiento de horario y el curso queda registrado activo.                                         |
+
 ## 4.11.2. Historial de Revisiones
 | Versión | Fecha      | Descripción                                                                                                                                                     | Autor         |
 | :------ | :--------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------ |
 | 1.0     | 13/09/2026 | Creación inicial de la especificación del Caso de Uso                                                                                                           | Darío Zubaray |
 | 1.1     | 28/10/2026 | Flujo en ping-pong paso por paso con la tabla de campos, alineación de los flujos alternativos con el código y regeneración de los diagramas por capa (DSS/DSD) | Darío Zubaray |
 | 1.2     | 16/11/2026 | Reenumeración a CU-11 (CUs atómicos)                                                                                                                          | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia                                                       | Darío Zubaray   |
+
 ## 4.11.3. Objetivo
 Permitir el alta de un nuevo curso en el sistema para que quede disponible en la oferta académica y en las inscripciones.
+
 ## 4.11.4. Precondiciones
 - El usuario debe estar autenticado como Coordinador.
 - El sistema debe contar con aulas y docentes registrados para asociar al curso.
+
 ## 4.11.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** Los datos ingresados cumplen las reglas de validación del formulario y el aula y los docentes no tienen solapamiento de horario.
+
 ## 4.11.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo | Tipo | Obligatorio | Validación |
@@ -52,7 +59,9 @@ Permitir el alta de un nuevo curso en el sistema para que quede disponible en la
 | Hora de inicio | Texto (máscara hh:mm) | Sí | Debe estar completa, con formato hh:mm, horas entre 00 y 23, minutos en 00/15/30/45 y anterior a la hora de fin. |
 | Hora de fin | Texto (máscara hh:mm) | Sí | Igual que la hora de inicio. |
 | Docentes a cargo | Lista (mínimo uno) | Sí | Debe agregar al menos un docente; ninguno puede tener un curso el mismo día y horario. |
+
 Nota: el **día de dictado no es un campo del formulario**: el sistema lo deduce de la fecha de inicio del curso.
+
 Flujo Básico:
 1. El usuario accede al formulario "Cursos" del menú "Administración" y presiona "Nuevo".
 2. El sistema muestra el formulario de alta de curso con sus campos y las listas de aulas y docentes disponibles.
@@ -69,24 +78,23 @@ Flujo Básico:
 13. El usuario presiona el botón "Guardar".
 14. El sistema muestra el mensaje "Curso creado exitosamente.", cierra el formulario y el curso aparece en el listado.
 15. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **13.a Campos obligatorios incompletos o inválidos:**
   1. El sistema muestra el mensaje del primer campo observado ("El nombre es obligatorio.", "La fecha de inicio debe ser anterior a la fecha de fin.", "Debe completar el horario.", "Formato de horario inválido.", "Las horas deben estar entre 00 y 23.", "Los minutos deben ser 00, 15, 30 o 45.", "La hora de inicio debe ser anterior a la hora de fin.", "Debe seleccionar un aula." o "Debe asignar al menos un docente.") y devuelve el foco a ese campo.
-  2. El usuario corrige los datos señalados y vuelve a presionar "Guardar".
 - **13.b Ningún docente asignado:**
   1. El sistema muestra el mensaje "Debe asignar al menos un docente."
-  2. El usuario agrega un docente (pasos 10 y 11) y vuelve a presionar "Guardar".
 - **13.c Docente con curso en el mismo día y horario:**
   1. El sistema muestra el mensaje "Uno o más docentes tienen un curso asignado en el mismo día y horario."
-  2. El usuario selecciona otro docente u otro horario y vuelve a presionar "Guardar".
 - **13.d Aula ocupada en el día y horario:**
   1. El sistema muestra el mensaje "El aula ya está ocupada en ese horario."
-  2. El usuario cambia el aula, el horario o las fechas y vuelve a presionar "Guardar".
+
 ## 4.11.7. Modelo de Dominio
 Participan las siguientes entidades:
 - Curso
 - Aula
 - Usuario
+
 ## 4.11.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -100,7 +108,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : CourseForm
-    participant course as course : CourseBE
+    participant course@{ "type" : "entity" } as course : CourseBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant dal as dal : AccessDAL
@@ -184,7 +192,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : CourseForm
-    participant course as course : CourseBE
+    participant course@{ "type" : "entity" } as course : CourseBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant dal as dal : AccessDAL
@@ -245,7 +253,7 @@ sequenceDiagram
             activate frm
             courseBLL->>courseMPP: ExistsClassroomOverlap(classroomId, ...)
             courseMPP->>dal: ReadScalar(consulta, parameters)
-            dal->>bd: Consulta de traslape del aula
+            dal->>bd: Consulta de solapamiento del aula
             bd-->>dal: Cantidad de coincidencias
             dal-->>courseMPP: int
             courseMPP-->>courseBLL: false

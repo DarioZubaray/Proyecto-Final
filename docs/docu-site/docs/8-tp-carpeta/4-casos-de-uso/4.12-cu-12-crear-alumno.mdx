@@ -15,6 +15,7 @@ UC12(CU-12 Crear Alumno)
 Admin --> UC12
 Coordinador --> UC12
 ```
+
 ## 4.12.1. Carátula
 | Campo                   | Valor                                                                                                                                     |
 | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,18 +27,24 @@ Coordinador --> UC12
 | **Precondiciones**      | El usuario debe haber iniciado sesión con el rol correspondiente.                                                                         |
 | **Punto de extensión**  | No aplica                                                                                                                                 |
 | **Condición**           | Los datos obligatorios son válidos y el alumno queda registrado activo.                                                                   |
+
 ## 4.12.2. Historial de Revisiones
 | Versión | Fecha      | Descripción                                           | Autor         |
 | :------ | :--------- | :---------------------------------------------------- | :------------ |
 | 1.0     | 29/10/2026 | Creación inicial de la especificación del Caso de Uso | Darío Zubaray |
 | 1.1     | 16/11/2026 | Reenumeración a CU-12 (CUs atómicos)                  | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia      | Darío Zubaray |
+
 ## 4.12.3. Objetivo
 Permitir el alta de un nuevo alumno en el sistema para que quede disponible en los registros académicos.
+
 ## 4.12.4. Precondiciones
 - El usuario debe estar autenticado como Coordinador.
+
 ## 4.12.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** Los datos ingresados cumplen las reglas de validación del formulario.
+
 ## 4.12.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo              | Tipo                  | Obligatorio | Validación                                                                                                       |
@@ -47,6 +54,7 @@ Permitir el alta de un nuevo alumno en el sistema para que quede disponible en l
 | Documento          | Texto                 | Sí          | Debe ser un documento válido.                                                                                    |
 | Email              | Texto                 | No          | Sin validación (campo opcional).                                                                             |
 | Número de Teléfono | Texto                 | No          | Sin validación (campo opcional).                                                                                      |
+
 Flujo Básico:
 1. El usuario accede al formulario "Alumnos" del menú "Administración" y presiona "Nuevo".
 2. El sistema muestra el formulario de alta de alumno con sus campos.
@@ -58,17 +66,18 @@ Flujo Básico:
 8. El usuario presiona el botón "Guardar".
 9. El sistema muestra el mensaje "Alumno guardado correctamente.", cierra el formulario y el alumno aparece en el listado.
 10. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **8.a Campos obligatorios incompletos:**
   1. El sistema muestra el mensaje del primer campo observado ("El nombre es obligatorio.", "El apellido es obligatorio." o "El documento es obligatorio.") y devuelve el foco a ese campo.
-  2. El usuario corrige los datos señalados y vuelve a presionar "Guardar".
 - **8.b Documento ya registrado:**
   1. El sistema muestra el mensaje "Ya existe un alumno registrado con ese documento."
-  2. El usuario modifica el campo "Documento" o presiona "Cancelar" para abandonar el alta.
+
 ## 4.12.7. Modelo de Dominio
 Participan las siguientes entidades:
 - Alumno
 - Usuario
+
 ## 4.12.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -83,7 +92,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : StudentForm
-    participant student as student : StudentBE
+    participant student@{ "type" : "entity" } as student : StudentBE
     participant studentBLL as studentBLL : StudentBLL
     participant studentMPP as studentMPP : StudentMPP
     participant dal as dal : AccessDAL
@@ -127,6 +136,7 @@ sequenceDiagram
 
     Note over Coordinador,bd: CU-12 Crear Alumno - Diagrama de Secuencia Simple
 ```
+
 #### Diagrama de secuencia detallado
 ```mermaid
 %%{init: {"sequence": {
@@ -140,7 +150,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : StudentForm
-    participant student as student : StudentBE
+    participant student@{ "type" : "entity" } as student : StudentBE
     participant studentBLL as studentBLL : StudentBLL
     participant studentMPP as studentMPP : StudentMPP
     participant dal as dal : AccessDAL

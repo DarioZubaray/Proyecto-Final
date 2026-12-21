@@ -151,7 +151,7 @@ Detalle en [Integridad DVH](./integridad-dvh.mdx).
 |---------|-----|-----|-------|
 | Usuario | `UserBLL.Save` | `UserMPP` (Insert/Update/WriteAndReload) | Sí (`users.dvh`) |
 | Evaluación y notas | `EvaluationBLL.Save` | `EvaluationMPP` + `GradeMPP` | Sí (`evaluations.dvh`, `grades.dvh`) |
-| Curso | `CourseBLL.Save` (valida traslape de aula/docente) | `CourseMPP` | No |
+| Curso | `CourseBLL.Save` (valida solapamiento de aula/docente) | `CourseMPP` | No |
 | Aula / Alumno / Ticket | `*BLL.Save` | `*MPP` | No |
 
 ## Cómo verificarlo

@@ -19,7 +19,7 @@ sidebar_position: 10
 - CU-05 Editar Usuario
 - CU-06 Eliminar Usuario
 - CU-07 Crear Rol
-- CU-08 Editar Rol y Permisos
+- CU-08 Editar Rol
 - CU-09 Eliminar Rol
 - CU-10 Crear Aula
 - CU-11 Crear Curso
@@ -28,7 +28,7 @@ sidebar_position: 10
 - CU-14 Crear Ticket
 - CU-15 Cerrar Ticket
 - CU-16 Registrar Asistencia
-- CU-17 Registrar Evaluación y Notas
+- CU-17 Registrar Evaluación
 - CU-18 Consultar Rendimiento Académico
 - CU-19 Consultar Informe Personalizado
 - CU-20 Crear Respaldo
@@ -42,7 +42,7 @@ sidebar_position: 10
   - CU-05 Editar Usuario
   - CU-06 Eliminar Usuario
   - CU-07 Crear Rol
-  - CU-08 Editar Rol y Permisos
+  - CU-08 Editar Rol
   - CU-09 Eliminar Rol
   - CU-10 Crear Aula
   - CU-11 Crear Curso
@@ -66,7 +66,7 @@ sidebar_position: 10
   - CU-02 Logout
   - CU-14 Crear Ticket
   - CU-16 Registrar Asistencia
-  - CU-17 Registrar Evaluación y Notas
+  - CU-17 Registrar Evaluación
 - Director
   - CU-01 Login
   - CU-02 Logout
@@ -81,7 +81,7 @@ Leyenda: "sin CU" = funcionalidad auxiliar sin caso de uso propio; "-" = sin per
 | Archivo | Historial de actividad | - | sin CU | FORM_ACTIVITY_HISTORY | todos |
 | Archivo | Cerrar sesión | - | CU-02 Logout | FORM_LOGOUT | todos |
 | Administración | Usuarios | Ctrl+U | CU-04 Crear Usuario / CU-05 Editar Usuario / CU-06 Eliminar Usuario | FORM_USER_MGMT | Admin |
-| Administración | Roles y permisos | Ctrl+R | CU-07 Crear Rol / CU-08 Editar Rol y Permisos / CU-09 Eliminar Rol | FORM_ROLE_MGMT | Admin |
+| Administración | Roles y permisos | Ctrl+R | CU-07 Crear Rol / CU-08 Editar Rol / CU-09 Eliminar Rol | FORM_ROLE_MGMT | Admin |
 | Administración | Alumnos | Ctrl+A | CU-12 Crear Alumno | FORM_STUDENT_MGMT | Admin, Coordinador |
 | Administración | Aulas | Ctrl+X | CU-10 Crear Aula | FORM_CLASSROOM_MGMT | Admin, Coordinador |
 | Administración | Cursos | Ctrl+C | CU-11 Crear Curso | FORM_CURSO_MGMT | Admin, Coordinador |
@@ -90,7 +90,7 @@ Leyenda: "sin CU" = funcionalidad auxiliar sin caso de uso propio; "-" = sin per
 | Administración | Respaldo y restauración | - | CU-20 Crear Respaldo / CU-21 Restaurar Respaldo | FORM_BACKUP_MGMT | Admin |
 | Soporte | Tickets | - | CU-14 Crear Ticket / CU-15 Cerrar Ticket | FORM_TICKET_CREATE + FORM_TICKET_MGMT (un mismo formulario con caminos alternativos) | CREATE: Admin, Coordinador, Profesor / MGMT: Admin, Coordinador |
 | Académico | Asistencia | - | CU-16 Registrar Asistencia | FORM_ASISTENCIA_MGMT + FORM_ASISTENCIA_VIEW (dos formularios, un ítem de menú) | MGMT: Admin, Profesor / VIEW: Admin, Coordinador |
-| Académico | Evaluaciones | - | CU-17 Registrar Evaluación y Notas | FORM_EVAL_MGMT | Admin, Profesor |
+| Académico | Evaluaciones | - | CU-17 Registrar Evaluación | FORM_EVAL_MGMT | Admin, Profesor |
 | Reportes | Rendimiento académico | - | CU-18 Consultar Rendimiento Académico | FORM_REPORTS | Admin, Director |
 | Reportes | Informes personalizados | - | CU-19 Consultar Informe Personalizado | FORM_REPORT_DETAIL | Admin, Director |
 | Ayuda | Acerca de | - | sin CU | FORM_ABOUT | todos |

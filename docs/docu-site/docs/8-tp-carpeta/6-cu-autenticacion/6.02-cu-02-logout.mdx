@@ -19,6 +19,7 @@ Coordinador --> UC2
 Profesor --> UC2
 Director --> UC2
 ```
+
 ## 6.2.1. Carátula
 | Campo                   | Valor                                                                                    |
 | :---------------------- | :--------------------------------------------------------------------------------------- |
@@ -30,6 +31,7 @@ Director --> UC2
 | **Precondiciones**      | El usuario debe haber iniciado sesión previamente y poseer una sesión activa.            |
 | **Punto de extensión**  | No aplica                                                                                |
 | **Condición**           | La sesión queda finalizada y se vuelve a la pantalla de inicio de sesión.                |
+
 ## 6.2.2. Historial de Revisiones
 | Versión | Fecha      | Descripción                                                                                                                                                                  | Autor         |
 | :------ | :--------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------ |
@@ -37,33 +39,42 @@ Director --> UC2
 | 1.1     | 28/10/2026 | Flujo en ping-pong paso por paso, todos los actores del sistema y regeneración de los diagramas por capa (DSS/DSD) incluyendo el cierre de la ventana como flujo alternativo | Darío Zubaray |
 | 1.2     | 29/10/2026 | Ajuste de actores al modelo final con 4 roles                                                                                                                                | Darío Zubaray |
 | 1.1     | 16/11/2026 | Alternativas reancladas al flujo básico (Fase 2) | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia | Darío Zubaray   |
+
 ## 6.2.3. Objetivo
 Permitir que un usuario cierre su sesión de forma segura, finalizando el acceso al sistema y evitando el uso no autorizado de la cuenta.
+
 ## 6.2.4. Precondiciones
 - El usuario debe encontrarse autenticado.
 - Debe existir una sesión activa.
+
 ## 6.2.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** El usuario posee una sesión activa.
+
 ## 6.2.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 Este caso de uso no tiene campos: el usuario solo selecciona una opción del menú.
+
 Flujo Básico:
 1. El usuario selecciona la opción "Cerrar Sesión" del menú principal.
 2. El sistema muestra la pantalla de inicio de sesión con los campos vacíos; la sesión finalizada queda registrada en la bitácora de actividad.
 3. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **1.a El usuario cierra la ventana principal con el botón "X":**
   1. La aplicación finaliza por completo sin registrar el cierre de sesión en la bitácora.
   2. Fin del Caso de Uso.
-Nota: al volver a la pantalla de inicio de sesión el sistema restituye el idioma y el tema
-guardados, y la sesión del usuario queda finalizada.
+
+Nota: al volver a la pantalla de inicio de sesión el sistema restituye el idioma y el tema guardados, y la sesión del usuario queda finalizada.
+
 ## 6.2.7. Modelo de Dominio
 Participan las siguientes entidades:
 - Usuario
 - Rol
 - Permiso
 - Bitácora de actividad
+
 ## 6.2.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -87,7 +98,8 @@ sequenceDiagram
     Note over Usuario,bd: CU-02 Logout - Diagrama de Secuencia Simple
 
     Usuario->>mainForm: "Cerrar Sesión" de menú principal
-    mainForm-->>frm: ShowDialog()
+    mainForm->>mainForm: this.Close()
+    mainForm-->>frm: DialogResult.OK
 
     rect #9c9c9c
         frm->>frm: AppPreferencesBLL.SavePreferences(language, theme): void
@@ -137,7 +149,9 @@ sequenceDiagram
 
     alt Selecciona "Cerrar Sesión" del menú principal
         Usuario->>mainForm: "Cerrar Sesión" de menú principal
-        mainForm-->>frm: ShowDialog()
+        
+    mainForm->>mainForm: this.Close()
+    mainForm-->>frm: DialogResult.OK
 
         rect #9c9c9c
             frm->>frm: AppPreferencesBLL.SavePreferences(language, theme): void

@@ -13,6 +13,7 @@ UC7(CU-07 Crear Rol)
 
 Admin --> UC7
 ```
+
 ## 4.7.1. Carátula
 | Campo                   | Valor                                                                                                                                 |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
@@ -24,23 +25,30 @@ Admin --> UC7
 | **Precondiciones**      | El usuario debe haber iniciado sesión como Administrador.                                                                             |
 | **Punto de extensión**  | No aplica                                                                                                                             |
 | **Condición**           | El rol queda registrado en el sistema.                                                                                                |
+
 ## 4.7.2. Historial de Revisiones
 | Versión | Fecha | Descripción | Autor |
 | :--- | :--- | :--- | :--- |
 | 1.0 | 29/10/2026 | Creación inicial de la especificación del Caso de Uso (alineada con `RoleManagementForm` y `RoleBLL`) | Darío Zubaray |
 | 1.1 | 16/11/2026 | Reestructuración en CU atómico: este documento queda como caso de uso individual de alta de roles | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia                                                       | Darío Zubaray   |
+
 ## 4.7.3. Objetivo
 Permitir al Administrador registrar un nuevo rol en el sistema para controlar el acceso de los usuarios.
+
 ## 4.7.4. Precondiciones
 - El usuario debe haber iniciado sesión como Administrador.
+
 ## 4.7.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** El nombre del rol está informado.
+
 ## 4.7.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo | Tipo | Obligatorio | Validación |
 | :--- | :--- | :--- | :--- |
 | Rol | Texto | Sí | No puede estar vacío. |
+
 Flujo Básico:
 1. El usuario elige **Roles** en el menú "Administración".
 2. El sistema muestra la ventana "Gestión de Roles" con la lista de roles, el campo "Rol:", los botones "Crear Rol" y "Eliminar", las listas "Disponibles" y "Asignados", los botones ">>" y "\<\<" y el botón "Guardar".
@@ -48,13 +56,15 @@ Flujo Básico:
 4. El usuario presiona el botón "Crear Rol".
 5. El sistema registra el rol, lo agrega a la lista de roles, lo selecciona y limpia el campo "Rol:".
 6. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **4.a Nombre de rol vacío:**
   1. El sistema muestra el mensaje "El nombre del rol es obligatorio. (Código: VAL-004)" y devuelve el foco al campo.
-  2. El usuario completa el nombre y vuelve a presionar "Crear Rol".
+
 ## 4.7.7. Modelo de Dominio
 Participan las siguientes entidades:
-- Rol (con su nombre y su lista de permisos)
+- Rol
+
 ## 4.7.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -69,7 +79,7 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
-    participant role as role : RoleBE
+    participant role@{ "type" : "entity" }  as role : RoleBE
     participant roleBLL as roleBLL : RoleBLL
     participant roleMPP as roleMPP : RoleMPP
     participant dal as dal : AccessDAL
@@ -118,7 +128,7 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
-    participant role as role : RoleBE
+    participant role@{ "type" : "entity" } as role : RoleBE
     participant roleBLL as roleBLL : RoleBLL
     participant roleMPP as roleMPP : RoleMPP
     participant dal as dal : AccessDAL

@@ -13,6 +13,7 @@ UC3(CU-3 Register)
 
 Administrador --> UC3
 ```
+
 ## 6.3.1. Carátula
 | Campo                   | Valor                                                            |
 | :---------------------- | :--------------------------------------------------------------- |
@@ -24,18 +25,24 @@ Administrador --> UC3
 | **Precondiciones**      | El sistema no debe contar con datos de usuarios.                 |
 | **Punto de extensión**  | No aplica                                                        |
 | **Condición**           | el usuario queda registrado y se avanza a la pantalla principal (MainForm) con la sesión iniciada. |
+
 ## 6.3.2. Historial de Revisiones
 | Versión | Fecha      | Descripción                                                                                                                                                                  | Autor         |
 | :------ | :--------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------ |
 | 1.0     | 29/10/2026 | Creación inicial de la especificación del Caso de Uso                                                                                                                        | Darío Zubaray |
 | 1.1     | 16/11/2026 | Alternativas reancladas al flujo básico (Fase 2) | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia | Darío Zubaray |
+
 ## 6.3.3. Objetivo
 Permitir que un usuario administrador cree su cuenta por primera vez en el sistema.
+
 ## 6.3.4. Precondiciones
 - El sistema no debe contar con datos en la tabla de usuarios.
+
 ## 6.3.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** El usuario no debe poseer una cuenta activa.
+
 ## 6.3.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo                | Tipo                                   | Obligatorio | Validación                                                                            |
@@ -45,6 +52,7 @@ Permitir que un usuario administrador cree su cuenta por primera vez en el siste
 | Reingreso Contraseña | Texto (oculta)                         | Sí          | No puede estar vacía, debe coincidir con la contraseña ingresada en el paso anterior. |
 | Idioma               | Selección (Español, Portugues, Inglés) | No          |                                                                                       |
 | Tema                 | Selección (Sistema, claro, oscuro)     | No          |                                                                                       |
+
 Flujo Básico:
 1. El usuario abre la aplicación cuando aún no existe ninguna cuenta de usuario registrada.
 2. El sistema muestra el formulario de registro de la cuenta administrador.
@@ -55,25 +63,24 @@ Flujo Básico:
 7. El usuario presiona el botón "Registrarse".
 8. El sistema muestra el mensaje "Cuenta creada exitosamente." y avanza a la pantalla principal (MainForm) con la sesión iniciada.
 9. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **7.a Usuario vacío:**
   1. El sistema muestra el mensaje "El nombre de usuario es obligatorio. (Código: VAL-001)" y devuelve el foco al campo.
-  2. El usuario completa el nombre de usuario y vuelve a presionar "Registrarse".
 - **7.b Contraseña vacía:**
   1. El sistema muestra el mensaje "La contraseña es obligatoria. (Código: VAL-002)" y devuelve el foco al campo.
-  2. El usuario completa la contraseña y vuelve a presionar "Registrarse".
 - **7.c Reingreso de contraseña no coincide:**
   1. El sistema muestra el mensaje "Las contraseñas no coinciden. (Código: VAL-003)" y devuelve el foco al campo.
-  2. El usuario corrige el reingreso de la contraseña y vuelve a presionar "Registrarse".
 - **7.d El usuario ya existe:**
   1. El sistema muestra el mensaje "El usuario ya existe. (Código: VAL-008)" y mantiene el formulario abierto.
-  2. El usuario ingresa otro nombre de usuario y vuelve a presionar "Registrarse".
+
 ## 6.3.7. Modelo de Dominio
 Participan las siguientes entidades:
 - Usuario
 - Rol
 - Permiso
 - Bitácora de actividad
+
 ## 6.3.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -88,7 +95,7 @@ sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : RegisterForm
-    participant user as user : UserBE
+    participant user@{ "type" : "entity" } as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
@@ -154,7 +161,7 @@ sequenceDiagram
     autonumber
     actor Usuario
     participant frm as frm : RegisterForm
-    participant user as user : UserBE
+    participant user@{ "type" : "entity" }  as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL

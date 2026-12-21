@@ -26,25 +26,31 @@ Coordinador --> UC10
 | **Precondiciones**      | El usuario debe haber iniciado sesión con el rol autorizado.                                               |
 | **Punto de extensión**  | No aplica                                                                                                  |
 | **Condición**           | Los datos obligatorios son válidos y el aula queda registrada activa.                                      |
+
 ## 4.10.2. Historial de Revisiones
 | Versión | Fecha | Descripción | Autor |
 | :--- | :--- | :--- | :--- |
 | 1.0 | 13/09/2026 | Creación inicial de la especificación del Caso de Uso | Darío Zubaray |
 | 1.1 | 28/10/2026 | Flujo en ping-pong paso por paso con la tabla de campos, alineación con el código (se elimina el control de nombre duplicado, que no existe) y regeneración de los diagramas por capa (DSS/DSD) | Darío Zubaray |
 | 1.2 | 16/11/2026 | Reenumeración a CU-10 (CUs atómicos) | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia                                                       | Darío Zubaray   |
 ## 4.10.3. Objetivo
 Dar de alta una nueva aula dentro de la academia.
+
 ## 4.10.4. Precondiciones
 - El usuario se encuentra autenticado con perfil de Coordinador.
+
 ## 4.10.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
 - **Condición:** El nombre y la capacidad ingresados cumplen las reglas de validación del formulario.
+
 ## 4.10.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo | Tipo | Obligatorio | Validación |
 | :--- | :--- | :--- | :--- |
 | Nombre | Texto | Sí | No puede estar vacío. |
 | Capacidad | Numérico entero | Sí | Debe ser mayor a 0. |
+
 Flujo Básico:
 1. El usuario accede al formulario "Aulas" del menú "Administración" y presiona "Nuevo".
 2. El sistema muestra el formulario de alta de aula con sus campos.
@@ -53,16 +59,17 @@ Flujo Básico:
 5. El usuario presiona el botón "Guardar".
 6. El sistema muestra el mensaje "Aula creada exitosamente.", cierra el formulario y el aula aparece en el listado.
 7. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **5.a Nombre vacío:**
   1. El sistema muestra el mensaje "El nombre es obligatorio." y devuelve el foco al campo "Nombre".
-  2. El usuario completa el campo "Nombre" y vuelve a presionar "Guardar".
 - **5.b Capacidad no válida:**
   1. El sistema muestra el mensaje "La capacidad debe ser mayor a 0." y devuelve el foco al campo "Capacidad".
-  2. El usuario corrige la capacidad y vuelve a presionar "Guardar".
+
 ## 4.10.7. Modelo de Dominio
 Participan las siguientes entidades:
 - Aula
+
 ## 4.10.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -77,7 +84,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : ClassroomForm
-    participant classroom as classroom : ClassroomBE
+    participant classroom@{ "type" : "entity" } as classroom : ClassroomBE
     participant classroomBLL as classroomBLL : ClassroomBLL
     participant classroomMPP as classroomMPP : ClassroomMPP
     participant dal as dal : AccessDAL
@@ -122,13 +129,13 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : ClassroomForm
-    participant classroom as classroom : ClassroomBE
+    participant classroom@{ "type" : "entity" } as classroom : ClassroomBE
     participant classroomBLL as classroomBLL : ClassroomBLL
     participant classroomMPP as classroomMPP : ClassroomMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Coordinador,bd: CU-10 Crear Aula - Diagrama Secuencia Completo
+    Note over Coordinador,bd: CU-10 Crear Aula - Diagrama Secuencia Detallado
 
     Coordinador->>frm: Accede a "Aulas" y presiona "Nuevo"
     frm->>classroom: new ClassroomBE()

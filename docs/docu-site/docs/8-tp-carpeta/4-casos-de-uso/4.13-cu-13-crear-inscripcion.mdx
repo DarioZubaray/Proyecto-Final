@@ -15,6 +15,7 @@ UC13(CU-13 Crear Inscripción)
 Admin --> UC13
 Coordinador --> UC13
 ```
+
 ## 4.13.1. Carátula
 | Campo                   | Valor                                                                                                                                                                                |
 | :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,6 +27,7 @@ Coordinador --> UC13
 | **Precondiciones**      | El usuario debe haber iniciado sesión con el rol correspondiente; debe existir al menos un alumno y un curso activo con horario definido.                                            |
 | **Punto de extensión**  | No aplica                                                                                                                                                                            |
 | **Condición**           | El alumno queda inscripto en el curso seleccionado, sin duplicados ni solapamiento de horario.                                                                                       |
+
 ## 4.13.2. Historial de Revisiones
 | Versión | Fecha      | Descripción                                                                                                                                                                                                                                                         | Autor         |
 | :------ | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------ |
@@ -34,21 +36,27 @@ Coordinador --> UC13
 | 1.2     | 28/10/2026 | Flujo en ping-pong paso por paso con la tabla de campos, incorporación de Bedelía como actor y regeneración de los diagramas por capa (DSS/DSD); el alta se implementó en `EnrollmentManagementForm` para que el código responda al rol del personal de la academia | Darío Zubaray |
 | 1.3     | 29/10/2026 | Ajuste de actores al modelo final con 4 roles.                                                                                                                                                                                                                      | Darío Zubaray |
 | 1.4     | 16/11/2026 | Reenumeración a CU-13 (CUs atómicos)                                                                                                                                                                                                                                | Darío Zubaray |
+| 1.6     | 01/03/2027 | Se añade la entidad a los diagramas de secuencia      | Darío Zubaray |
+
 ## 4.13.3. Objetivo
 Registrar la inscripción de un alumno a un curso, dejándolo matriculado oficialmente en la oferta académica vigente.
+
 ## 4.13.4. Precondiciones
 - El usuario ha iniciado sesión como Coordinador.
 - Existen alumnos registrados en el sistema.
 - Existen cursos activos con horario definido (día y hora de inicio y fin).
+
 ## 4.13.5. Puntos de Extensión y Condiciones
 - **Punto de Extensión:** No aplica.
-- **Condición:** El alumno no se encuentra inscripto en el curso y no tiene traslape de horario con otra inscripción vigente.
+- **Condición:** El alumno no se encuentra inscripto en el curso y no tiene solapamiento de horario con otra inscripción vigente.
+
 ## 4.13.6. Descripción analítica del Caso de Uso
 **Campos que completa el usuario:**
 | Campo | Tipo | Obligatorio | Validación |
 | :--- | :--- | :--- | :--- |
 | Alumno a inscribir | Lista desplegable | Sí | Debe seleccionarse un alumno. |
 | Curso | Lista desplegable | Sí | Debe seleccionarse un curso; el curso debe existir, estar activo y tener horario definido. |
+
 Flujo Básico:
 1. El usuario accede al formulario "Gestión de Inscripciones" del menú "Académico".
 2. El sistema muestra las listas de alumnos y de cursos activos, la grilla de inscripciones vigentes y el campo de búsqueda.
@@ -59,33 +67,30 @@ Flujo Básico:
 7. El usuario presiona "Sí".
 8. El sistema muestra el mensaje "Inscripción realizada exitosamente." y actualiza la grilla con la nueva inscripción.
 9. Fin del Caso de Uso.
+
 Flujos Alternativos:
 - **5.a Alumno no seleccionado:**
   1. El sistema muestra el mensaje "Seleccione un alumno para inscribir."
-  2. El usuario selecciona el campo "Alumno a inscribir" y vuelve a presionar "Inscribir alumno".
 - **5.b Curso no seleccionado:**
   1. El sistema muestra el mensaje "Debe seleccionar un curso."
-  2. El usuario selecciona el campo "Curso" y vuelve a presionar "Inscribir alumno".
 - **7.a El usuario cancela la confirmación:**
   1. El usuario presiona "No".
   2. El sistema no realiza ningún cambio y permanece en el formulario (fin del intento).
 - **7.b Alumno ya inscripto en el curso:**
   1. El sistema muestra el mensaje "Ya está inscripto en este curso."
-  2. El usuario selecciona otro curso o cancela la operación.
 - **7.c Curso inexistente o inactivo:**
   1. El sistema muestra el mensaje "El curso seleccionado no existe."
-  2. El usuario selecciona otro curso y vuelve a inscribir.
 - **7.d Curso sin horario definido:**
   1. El sistema muestra el mensaje "El curso seleccionado no tiene horario definido."
-  2. El usuario selecciona otro curso y vuelve a inscribir.
-- **7.e Traslape de horario con otra inscripción vigente:**
-  1. El sistema muestra el mensaje "Tiene traslape de horario con el curso '\<curso\>' (\<día\> \<hora inicio\> - \<hora fin\>)."
-  2. El usuario selecciona otro curso sin traslape o cancela la operación.
+- **7.e solapamiento de horario con otra inscripción vigente:**
+  1. El sistema muestra el mensaje "Tiene solapamiento de horario con el curso '\<curso\>' (\<día\> \<hora inicio\> - \<hora fin\>)."
+
 ## 4.13.7. Modelo de Dominio
 Participan las siguientes entidades:
-- Usuario (alumno y personal de la academia)
+- Usuario
 - Curso
 - Inscripción
+
 ## 4.13.8. Diagramas de Secuencia
 #### Diagrama de secuencia simple
 ```mermaid
@@ -100,7 +105,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : EnrollmentManagementForm
-    participant course as course : CourseBE
+    participant course@{ "type" : "entity" } as course : CourseBE
     participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
     participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
     participant courseBLL as courseBLL : CourseBLL
@@ -121,6 +126,9 @@ sequenceDiagram
     frm-->>Coordinador: Muestra "¿Desea inscribir a 'alumno' en el curso 'curso'?"
     Coordinador->>frm: Presiona "Sí"
 
+    frm->>frm: GetSelectedStudent()
+    frm->>course: CurrentRow.DataBoundItem as StudentBE
+    course-->>frm: entidad obtenida
     frm->>enrollmentBLL: Enroll(courseId, studentId)
     activate frm
 
@@ -203,7 +211,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : EnrollmentManagementForm
-    participant course as course : CourseBE
+    participant course@{ "type" : "entity" } as course : CourseBE
     participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
     participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
     participant courseBLL as courseBLL : CourseBLL
@@ -238,6 +246,9 @@ sequenceDiagram
             frm-->>Coordinador: No realiza ningún cambio y permanece en el formulario
         else El usuario presiona "Sí"
             rect rgba(200, 255, 200, 0.5)
+                frm->>frm: GetSelectedStudent()
+                frm->>course: CurrentRow.DataBoundItem as StudentBE
+                course-->>frm: entidad obtenida
                 frm->>enrollmentBLL: Enroll(courseId, studentId)
                 enrollmentBLL->>enrollmentMPP: ExistsActiveEnrollment(courseId, studentId)
                 enrollmentMPP->>dal: ReadScalar(consulta, parameters)
