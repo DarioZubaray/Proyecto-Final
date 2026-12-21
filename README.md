@@ -1,103 +1,105 @@
 # Proyecto Final
 
-Repositorio de la materia **Proyecto Final** de la carrera **Analista Programador a Distancia**, Facultad de Tecnología Informática, Universidad Abierta Interamericana (UAI).
+**English** | [Español](README.es.md)
+
+Repository for the **Final Project** course of the **Analista Programador a Distancia** (Distance Programming Analyst) program, Faculty of Information Technology, Universidad Abierta Interamericana (UAI).
 
 ![demostracion](demo.gif)
 
-## Contenido del repositorio
+## Repository contents
 
-Este repositorio agrupa **todas las partes** que conforman el trabajo final. A continuación se describe cada una y dónde encontrarla.
+This repository groups **all the parts** that make up the final project. Each one is described below along with where to find it.
 
-| Parte | Ubicación | Descripción |
-|-------|-----------|-------------|
-| **Aplicación .NET** | [`src/TrabajoFinal-DarioZubaray/`](src/TrabajoFinal-DarioZubaray/) | Solución de escritorio (WinForms, **.NET 10**, `net10.0-windows`) con arquitectura en capas. Incluye su propio README. |
-| **Aplicación .NET — README** | [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md) | Documentación del proyecto .NET: clases, capas, responsabilidades, patrones (Composite, Singleton/Multiton, Decorator, Strategy) y principios SOLID. |
-| **Base de datos — scripts SQL** | [`src/sql/`](src/sql/) | Scripts ordenados para crear, poblar y consultar la base de datos `DarioZubaray_TF`. Ver [`src/sql/README.md`](src/sql/README.md). |
-| **Instalador** | [`installer/`](installer/) | Instalador de escritorio (Inno Setup) en dos modos: offline (self-contained) y online (descarga .NET 10 Desktop Runtime). Ver [Instalación](#instalación-exe). |
-| **Diagramas (Mermaid Live)** | [`docs/mermaid-live/`](docs/mermaid-live/) | Diagramas en formato Mermaid: casos de uso, clases, ER y secuencias de login/logout. |
-| **Sitio de documentación (Docusaurus)** | [`docs/docu-site/`](docs/docu-site/) | Guía de desarrollo (know-how transfer) publicada en GitHub Pages: https://dariozubaray.github.io/Proyecto-Final/ |
-| **Documentación general (`docs/`)** | [`docs/README.md`](docs/README.md) | Guía de navegación del material de documentación (diagramas, modelos EA y cursada). |
+| Part | Location | Description |
+|------|----------|-------------|
+| **.NET application** | [`src/TrabajoFinal-DarioZubaray/`](src/TrabajoFinal-DarioZubaray/) | Desktop solution (WinForms, **.NET 10**, `net10.0-windows`) with a layered architecture. Includes its own README. |
+| **.NET application — README** | [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md) | Documentation of the .NET project: classes, layers, responsibilities, patterns (Composite, Singleton/Multiton, Decorator, Strategy) and SOLID principles. |
+| **Database — SQL scripts** | [`src/sql/`](src/sql/) | Ordered scripts to create, populate and query the `DarioZubaray_TF` database. See [`src/sql/README.md`](src/sql/README.md). |
+| **Installer** | [`installer/`](installer/) | Desktop installer (Inno Setup) in two modes: offline (self-contained) and online (downloads the .NET 10 Desktop Runtime). See [Installation](#installation-exe). |
+| **Diagrams (Mermaid Live)** | [`docs/mermaid-live/`](docs/mermaid-live/) | Diagrams in Mermaid format: use cases, classes, ER and login/logout sequences. |
+| **Documentation site (Docusaurus)** | [`docs/docu-site/`](docs/docu-site/) | Development guide (know-how transfer) published on GitHub Pages: https://dariozubaray.github.io/Proyecto-Final/ |
+| **General documentation (`docs/`)** | [`docs/README.md`](docs/README.md) | Navigation guide for the documentation material (diagrams, EA models and course work). |
 
-### Aplicación .NET (`src/TrabajoFinal-DarioZubaray/`)
+### .NET application (`src/TrabajoFinal-DarioZubaray/`)
 
-Solución con la siguiente arquitectura en capas (cada capa es un proyecto):
+Solution with the following layered architecture (each layer is a project):
 
-- **GUI** — interfaz gráfica (WinForms).
-- **BLL** — lógica de negocio y servicios.
-- **DAL** — acceso a datos de bajo nivel (SQL Server).
-- **MPP** — capa de **mapeo**: transforma los objetos de base de datos (`DataTable`) en entidades de **BE** (y viceversa).
-- **BE** — *Business Entities*: entidades, DTOs y el patrón **Composite** de roles/permisos.
+- **GUI** — graphical user interface (WinForms).
+- **BLL** — business logic and services.
+- **DAL** — low-level data access (SQL Server).
+- **MPP** — **mapping** layer: transforms database objects (`DataTable`) into **BE** entities (and vice versa).
+- **BE** — *Business Entities*: entities, DTOs and the **Composite** pattern for roles/permissions.
 
-Se destacan **cuatro** patrones de diseño:
+Four design patterns stand out:
 
-- **Composite** — `RoleComponentBE` (entidad genérica abstracta), `RoleCompositeBE` (compuesto) y `PermissionLeafBE` (hoja) representan la jerarquía de roles/permisos como un árbol.
-- **Singleton / Multiton** — `ServiceLocatorBLL` (singleton de servicios) y `SessionManagerBLL` (multiton de sesiones, una por usuario).
-- **Decorator** — `ActivityLoggingDecoratorBLL` envuelve una actividad (`IActivityLogEntryBE`/`ActivityLogEntryBE`) y, al finalizar, guarda un registro en el **Historial de Actividad**.
-- **Strategy** — `PasswordHasherBLL` elige entre algoritmos de hash intercambiables (`BcryptPasswordStrategyBLL` y `LegacySha256PasswordStrategyBLL`) para el cifrado/verificación de contraseñas.
+- **Composite** — `RoleComponentBE` (abstract generic entity), `RoleCompositeBE` (composite) and `PermissionLeafBE` (leaf) represent the roles/permissions hierarchy as a tree.
+- **Singleton / Multiton** — `ServiceLocatorBLL` (services singleton) and `SessionManagerBLL` (sessions multiton, one per user).
+- **Decorator** — `ActivityLoggingDecoratorBLL` wraps an activity (`IActivityLogEntryBE`/`ActivityLogEntryBE`) and, when finished, stores a record in the **Activity History**.
+- **Strategy** — `PasswordHasherBLL` chooses among interchangeable hash algorithms (`BcryptPasswordStrategyBLL` and `LegacySha256PasswordStrategyBLL`) for password encryption/verification. The SHA-256 implementation exists **only once** in the system (`LegacySha256PasswordStrategyBLL.HashPayload`) and is shared with the horizontal integrity check (DVH).
 
-Además, la aplicación aplica los **principios SOLID** (SRP, Open/Closed, Liskov, Interface Segregation y Dependency Inversion) — los patrones anteriores los materializan (p. ej. **Strategy** hace Open/Closed y facilita la inyección de dependencias) — todo documentado en el README del proyecto.
+In addition, the application applies the **SOLID principles** (SRP, Open/Closed, Liskov, Interface Segregation and Dependency Inversion) — the patterns above materialize them (e.g. **Strategy** implements Open/Closed and enables dependency injection) — all documented in the project README.
 
-Para el detalle completo de clases, capas, responsabilidades y patrones, ver [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md).
+For the full detail of classes, layers, responsibilities and patterns, see [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md).
 
-La aplicación también centraliza un **catálogo de códigos de error** por dominio (`ErrorCodesBLL`, prefijos `DB-`, `AUTH-`, `VAL-`, `BIZ-`, `GEN-`, `INT-`) con un **handler global** de excepciones en `Program.cs`. Ver la sección *"Manejo de errores y códigos de error"* en el README del proyecto .NET.
+The application also centralizes an **error code catalog** by domain (`ErrorCodesBLL`, prefixes `DB-`, `AUTH-`, `VAL-`, `BIZ-`, `GEN-`, `INT-`) with a **global exception handler** in `Program.cs`. See the section *"Manejo de errores y códigos de error"* in the .NET project README.
 
-Además, aplica un **Dígito Verificador Horizontal (DVH)** sobre las tablas `users`, `evaluations` y `grades`: cada fila guarda su SHA-256 en la columna `dvh`; al iniciar, la aplicación recalcula los hashes y **bloquea el acceso** si detecta filas alteradas fuera de la app (solo el sysadmin puede auditarlas y regenerarlas). Ver la sección *"Integridad de datos (DVH)"* en el README del proyecto .NET.
+It also applies a **Horizontal Verification Digit (DVH)** on the `users`, `evaluations` and `grades` tables: each row stores its SHA-256 in the `dvh` column; on startup the application recomputes the hashes and **blocks access** if it detects rows altered outside the app (only the sysadmin can audit and regenerate them). See the section *"Integridad de datos (DVH)"* in the .NET project README.
 
-### Base de datos (`src/sql/`)
+### Database (`src/sql/`)
 
-Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. Detalle completo en [`src/sql/README.md`](src/sql/README.md). Son **dos scripts idempotentes**:
+Contains the scripts to create, populate and query the `DarioZubaray_TF` database. Full details in [`src/sql/README.md`](src/sql/README.md). There are **two idempotent scripts**:
 
-1. `01_v1.5.0_CreateTables.sql` — esquema completo (16 tablas, con las columnas `dvh` de `users`, `evaluations` y `grades` y `users.is_blocked`) + datos core (roles, matriz de 19 permisos, usuario `admin`, registro `1.5.0` en `schema_versions`).
-2. `02_v1.5.0_SeedDemoData.sql` — datos demo (usuarios de prueba, alumnos, aulas, cursos, asistencia, evaluaciones, notas, tickets y bitácora de actividad, con backfill del DVH). Opcional.
+1. `01_v1.5.0_CreateTables.sql` — full schema (16 tables, including the `dvh` columns on `users`, `evaluations` and `grades`, plus `users.is_blocked`) + core data (roles, 19-permission matrix, `admin` user, `1.5.0` entry in `schema_versions`).
+2. `02_v1.5.0_SeedDemoData.sql` — demo data (test users, students, classrooms, courses, attendance, evaluations, grades, tickets and activity log, with DVH backfill). Optional.
 
-**La aplicación aplica `01` sola al iniciar** si la base está vacía o le faltan columnas (`users.is_blocked`, `users.dvh`, `evaluations.dvh`, `grades.dvh`); `02` se corre a mano cuando se quieren los datos demo. Hasta la v1.4.0 había scripts incrementales `03`–`07` (migraciones y rollbacks): se eliminaron porque `01` ya aplica el estado final de forma idempotente sobre bases nuevas o existentes.
+**The application runs `01` on its own at startup** if the database is empty or missing columns (`users.is_blocked`, `users.dvh`, `evaluations.dvh`, `grades.dvh`); `02` is run manually when demo data is wanted. Until v1.4.0 there were incremental scripts `03`–`07` (migrations and rollbacks): they were removed because `01` already applies the final state idempotently over new or existing databases.
 
-**Estado de usuarios (v1.5.0):** `is_active` es la baja lógica del ABM (oculta el usuario de la grilla salvo «Ver eliminados») e `is_blocked` es el bloqueo por 3 intentos fallidos (el usuario sigue visible en la grilla con Estado «Bloqueado» y se desbloquea desde el formulario de edición). El 3er intento fallido solo pone `is_blocked = 1` sin tocar `is_active`; el DVH de `users` incluye `is_blocked` al final del payload.
+**User states (v1.5.0):** `is_active` is the logical delete in the CRUD (hides the user from the grid unless "Show deleted") and `is_blocked` is the lockout after 3 failed attempts (the user stays visible in the grid with status "Blocked" and is unblocked from the edit form). The 3rd failed attempt only sets `is_blocked = 1` without touching `is_active`; the `users` DVH includes `is_blocked` at the end of the payload.
 
-### Instalación (`.exe`)
+### Installation (`.exe`)
 
-El repositorio incluye un instalador de escritorio (Inno Setup, sin elevación de privilegios) en `installer/Output/`:
+The repository includes a desktop installer (Inno Setup, no privilege elevation required) in `installer/Output/`:
 
-| Instalador | Descripción |
-|------------|-------------|
-| `Setup-TrabajoFinal-offline.exe` | Recomendado. Incluye .NET 10 runtime (no requiere internet ni .NET previo). |
-| `Setup-TrabajoFinal-online.exe` | Instalador liviano; descarga e instala .NET 10 Desktop Runtime si el equipo no lo tiene. |
+| Installer | Description |
+|-----------|-------------|
+| `Setup-TrabajoFinal-offline.exe` | Recommended. Bundles the .NET 10 runtime (no internet or prior .NET required). |
+| `Setup-TrabajoFinal-online.exe` | Lightweight installer; downloads and installs the .NET 10 Desktop Runtime if the machine does not have it. |
 
-El asistente:
+The wizard:
 
-1. Pide la cadena de conexión (servidor y base de datos; por defecto `localhost\SQLEXPRESS` / `DarioZubaray_TF`) y la guarda en el `App.config` de la aplicación instalada.
-2. Copia el script `01` a `{app}\sql` — nunca `02` (los datos demo son opcionales). La base se prepara **al primer arranque**: si está vacía o le faltan columnas, la aplicación ejecuta `01` sola.
-3. Ofrece lanzar la aplicación. Si la base quedó sin usuarios, la aplicación muestra el formulario de registro (CU-03) para crear la cuenta administradora; si ya hay usuarios, muestra el login (CU-01).
+1. Asks for the connection string (server and database; defaults `localhost\SQLEXPRESS` / `DarioZubaray_TF`) and stores it in the installed application's `App.config`.
+2. Copies script `01` to `{app}\sql` — never `02` (demo data is optional). The database is prepared **on first run**: if it is empty or missing columns, the application runs `01` by itself.
+3. Offers to launch the application. On first run, if the database does not exist yet, a dialog offers to **create it from the scripts** or **restore it from a `.bak`** (or cancel and return to the connection settings); if it exists but has no users, the application shows the registration form (CU-03) to create the administrator account; if users already exist, it shows the login (CU-01).
 
-La instalación deja el administrador por defecto `admin` / `admin` (primer inicio y, si hace falta, desbloqueo de la auditoría DVH).
+The installation leaves the default administrator `admin` / `admin` (first login and, when needed, to unlock the DVH audit).
 
-Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.exe --test-connection` (verifica la conexión, sale con 0/2) y `--bootstrap [--sql-dir <ruta>]` (ejecuta los scripts del directorio omitiendo `02_`, es decir solo `01`; sale con 0/1/2/3). El detalle de scripts y datos de prueba está en [`src/sql/README.md`](src/sql/README.md).
+For maintenance, the application exposes a CLI: `TrabajoFinal-DarioZubaray.exe --test-connection` (verifies the connection, exits with 0/2) and `--bootstrap [--sql-dir <path>]` (runs the scripts in the directory skipping `02_`, i.e. only `01`; exits with 0/1/2/3). Details of scripts and test data are in [`src/sql/README.md`](src/sql/README.md).
 
-#### Datos de prueba
+#### Test data
 
-| Usuario | Contraseña | Rol |
-|---------|-----------|-----|
-| `admin` | `admin` | Admin (todos los permisos) — exento de bloqueo por intentos, único que ve la Auditoría de Integridad |
-| `dario` | `123` | Admin (todos los permisos) |
-| `coord1`, `coord2`, `coord3` | `123` | Coordinador (ABMs) |
-| `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor (asistencia, evaluaciones, tickets) |
-| `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba: bloqueado por 3 intentos (`is_blocked`), eliminado (`is_active = 0`) y con 1/2 reintentos acumulados |
+| User | Password | Role |
+|------|----------|------|
+| `admin` | `admin` | Admin (all permissions) — exempt from attempt lockout, the only one who sees the Integrity Audit |
+| `dario` | `123` | Admin (all permissions) |
+| `coord1`, `coord2`, `coord3` | `123` | Coordinator (CRUD screens) |
+| `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Professor (attendance, evaluations, tickets) |
+| `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Test data: locked after 3 attempts (`is_blocked`), deleted (`is_active = 0`) and with 1/2 accumulated retries |
 
-### Diagramas (`docs/mermaid-live/`)
+### Diagrams (`docs/mermaid-live/`)
 
-Son archivos [Mermaid](https://mermaid.js.org/) que pueden visualizarse en GitHub o con herramientas que soporten el formato, como el [Mermaid Live Editor](https://mermaid.live/) (índice completo en [`docs/README.md`](docs/README.md)):
+These are [Mermaid](https://mermaid.js.org/) files that can be viewed on GitHub or with any tool that supports the format, such as the [Mermaid Live Editor](https://mermaid.live/) (full index in [`docs/README.md`](docs/README.md)):
 
-- `3.1.4.modelo-conceptual.mmd` — modelo conceptual (diagrama de clases de BE, con el Composite).
-- `4.1.casos-uso-general.mmd` — diagrama general de casos de uso (Administrador, Coordinador, Profesor y Director).
-- `7. diagramas-clases/7.1` a `7.5` — diagramas de clases por módulo (seguridad, académico, tickets, actividad/integridad, infraestructura), vista breve con los patrones Composite, Strategy, Decorator, Singleton y Multiton.
-- `8. diagramas-entidad-relacion/8.1` a `8.3` — modelo entidad-relación por módulo (seguridad, académico, tickets).
-- `4.2.8.secuencia-crear-curso.mmd` — secuencia simple de crear curso (vista de alto nivel).
-- `4.2.8.secuencia-crear-curso-completo.mmd` — secuencia completa con toda la cadena: Coordinador → CourseBLL → CourseMPP → AccessDAL → SQL Server.
-- `6.1.8.secuencia-login.mmd` — secuencia simple del inicio de sesión (vista de alto nivel).
-- `6.1.8.secuencia-login-completo.mmd` — secuencia completa con toda la cadena: AuthBLL → UserMPP → AccessDAL → SQL Server, ActivityBLL, PermissionBLL → RoleMPP, SessionManagerBLL, AppPreferencesBLL.
-- `6.2.8.secuencia-logout.mmd` — secuencia simple del cierre de sesión (vista de alto nivel).
-- `6.2.8.secuencia-logout-completo.mmd` — secuencia completa: AppPreferencesBLL (archivo), SessionManagerBLL (memoria), ActivityBLL → ActivityMPP → AccessDAL → SQL Server, CultureHelperBLL, ThemeHelper.
+- `3.1.4.modelo-conceptual.mmd` — conceptual model (BE class diagram, with the Composite).
+- `4.1.casos-uso-general.mmd` — general use case diagram (Administrator, Coordinator, Professor and Director).
+- `7. diagramas-clases/7.1` to `7.5` — class diagrams per module (security, academic, tickets, activity/integrity, infrastructure), brief view showing the Composite, Strategy, Decorator, Singleton and Multiton patterns.
+- `8. diagramas-entidad-relacion/8.1` to `8.3` — entity-relationship model per module (security, academic, tickets).
+- `4.2.8.secuencia-crear-curso.mmd` — simple sequence for creating a course (high-level view).
+- `4.2.8.secuencia-crear-curso-completo.mmd` — full sequence with the whole chain: Coordinator → CourseBLL → CourseMPP → AccessDAL → SQL Server.
+- `6.1.8.secuencia-login.mmd` — simple login sequence (high-level view).
+- `6.1.8.secuencia-login-completo.mmd` — full sequence with the whole chain: AuthBLL → UserMPP → AccessDAL → SQL Server, ActivityBLL, PermissionBLL → RoleMPP, SessionManagerBLL, AppPreferencesBLL.
+- `6.2.8.secuencia-logout.mmd` — simple logout sequence (high-level view).
+- `6.2.8.secuencia-logout-completo.mmd` — full sequence: AppPreferencesBLL (file), SessionManagerBLL (memory), ActivityBLL → ActivityMPP → AccessDAL → SQL Server, CultureHelperBLL, ThemeHelper.
 
-## Enlaces útiles
+## Useful links
 
-- [Página de la carrera](https://uai.edu.ar/facultades/tecnolog%C3%ADa-inform%C3%A1tica/analista-programador-a-distancia/)
+- [Program website](https://uai.edu.ar/facultades/tecnolog%C3%ADa-inform%C3%A1tica/analista-programador-a-distancia/)
