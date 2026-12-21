@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+using BLL.Helpers;
 using BLL.Strategy;
 
 
@@ -83,6 +84,40 @@ namespace BLL.Tests
 
             Assert.IsFalse(strategy.Matches(bcryptHash));
         }
+
+        [TestMethod]
+        public void LegacyStrategy_Hash_DelegatesOnHashPayloadWithUtf8()
+        {
+            var strategy = new LegacySha256PasswordStrategyBLL();
+
+            Assert.AreEqual(
+                strategy.HashPayload(Encoding.UTF8.GetBytes("password123")),
+                strategy.Hash("password123"));
+        }
+
+        [TestMethod]
+        public void LegacyStrategy_HashPayload_ReturnsSha256HexOfBytes()
+        {
+            var strategy = new LegacySha256PasswordStrategyBLL();
+            byte[] payload = Encoding.Unicode.GetBytes("1,admin,1,0");
+
+            string result = strategy.HashPayload(payload);
+
+            string expected;
+            using (SHA256 sha256 = SHA256.Create())
+            {
+                byte[] hash = sha256.ComputeHash(payload);
+                var builder = new StringBuilder();
+                for (int i = 0; i < hash.Length; i++)
+                {
+                    builder.Append(hash[i].ToString("x2"));
+                }
+                expected = builder.ToString();
+            }
+
+            Assert.AreEqual(expected, result);
+            Assert.AreEqual(64, result.Length);
+        }
         #endregion
 
         #region Tests PasswordHasher (contexto)
@@ -132,6 +167,38 @@ namespace BLL.Tests
             var hasher = new PasswordHasherBLL();
 
             Assert.ThrowsException<ArgumentException>(() => hasher.Verify("password", ""));
+        }
+        #endregion
+
+        #region Tests unificación Strategy + DVH
+        [TestMethod]
+        public void DvhCompute_DelegatesHashingOnSha256Strategy()
+        {
+            var strategy = new LegacySha256PasswordStrategyBLL();
+            string payload = string.Join(DVHHelperBLL.Separator, "1", "admin", "1");
+
+            string expected = strategy.HashPayload(Encoding.Unicode.GetBytes(payload));
+            string actual = DVHHelperBLL.Compute("1", "admin", true);
+
+            Assert.AreEqual(expected, actual);
+        }
+
+        [TestMethod]
+        public void DvhCompute_UsesSingleSha256Implementation_Utf16LeParity()
+        {
+            string dvh = DVHHelperBLL.Compute("1", "admin", true);
+
+            using (SHA256 sha256 = SHA256.Create())
+            {
+                byte[] hash = sha256.ComputeHash(Encoding.Unicode.GetBytes("1,admin,1"));
+                var builder = new StringBuilder();
+                for (int i = 0; i < hash.Length; i++)
+                {
+                    builder.Append(hash[i].ToString("x2"));
+                }
+
+                Assert.AreEqual(builder.ToString(), dvh);
+            }
         }
         #endregion
 

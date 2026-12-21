@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 
 using BE.Entities;
+using BLL.Strategy;
 using MPP.Interfaces;
 
 namespace BLL.Helpers
@@ -13,6 +13,9 @@ namespace BLL.Helpers
     {
         #region Propiedades
         public const string Separator = ",";
+
+        private static readonly LegacySha256PasswordStrategyBLL Sha256Strategy =
+            new LegacySha256PasswordStrategyBLL();
         #endregion
 
         #region Métodos
@@ -30,19 +33,7 @@ namespace BLL.Helpers
 
             string payload = string.Join(Separator, normalized);
 
-            using (var sha = SHA256.Create())
-            {
-                byte[] hash = sha.ComputeHash(Encoding.Unicode.GetBytes(payload));
-
-                var builder = new StringBuilder(hash.Length * 2);
-
-                foreach (byte b in hash)
-                {
-                    builder.Append(b.ToString("x2"));
-                }
-
-                return builder.ToString();
-            }
+            return Sha256Strategy.HashPayload(Encoding.Unicode.GetBytes(payload));
         }
 
         public static string Compute(params object[] values)

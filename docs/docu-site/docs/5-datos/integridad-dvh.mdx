@@ -18,7 +18,7 @@ fila en la app            payload canónico              hash
 
 - **Qué entra**: lo declara la entidad (`UserBE.GetDvhValues()`, `EvaluationBE.GetDvhValues()`, `GradeBE.GetDvhValues()`), siempre **sin** la columna `dvh`.
 - **Serialización canónica** (`DVHHelperBLL`): coma `,` sin espacios; `NULL`/`role_id 0` → `''`; `bool` → `1`/`0`; fechas estilo 126 (`yyyy-MM-ddTHH:mm:ss.fff`, sin fracción si los ms son 0 — igual que `CONVERT(..., 126)` de T-SQL).
-- **Hash**: SHA-256 en hex **minúsculas** (64 chars) del payload en **UTF-16LE** (`Encoding.Unicode`), para coincidir byte a byte con `HASHBYTES('SHA2_256', <NVARCHAR>)` de SQL Server.
+- **Hash**: SHA-256 en hex **minúsculas** (64 chars) del payload en **UTF-16LE** (`Encoding.Unicode`), para coincidir byte a byte con `HASHBYTES('SHA2_256', <NVARCHAR>)` de SQL Server. La implementación es **única en todo el sistema**: `LegacySha256PasswordStrategyBLL.HashPayload` — la misma que usa la estrategia de contraseñas legacy (aquí invocada con UTF-16LE en vez de UTF-8); `DVHHelperBLL` solo serializa el payload y delega el hash en esa estrategia. Ver [Strategy](../4-arquitectura/patrones.mdx).
 
 :::warning
 ¿Por qué UTF-16LE? Porque SQL Server almacena `NVARCHAR` en UTF-16: si hashearas en UTF-8, el hash de la app **nunca** coincidiría con el del backfill en T-SQL.

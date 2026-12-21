@@ -14,9 +14,19 @@ namespace BLL.Strategy
 
         public string Hash(string password)
         {
+            return HashPayload(Encoding.UTF8.GetBytes(password));
+        }
+
+        public bool Verify(string plain, string stored)
+        {
+            return string.Equals(Hash(plain), stored, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public string HashPayload(byte[] payload)
+        {
             using (SHA256 sha256 = SHA256.Create())
             {
-                byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
+                byte[] bytes = sha256.ComputeHash(payload);
                 StringBuilder builder = new StringBuilder();
                 for (int i = 0; i < bytes.Length; i++)
                 {
@@ -24,11 +34,6 @@ namespace BLL.Strategy
                 }
                 return builder.ToString();
             }
-        }
-
-        public bool Verify(string plain, string stored)
-        {
-            return string.Equals(Hash(plain), stored, StringComparison.OrdinalIgnoreCase);
         }
 
         private bool IsLegacyHash(string storedHash)
