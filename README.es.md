@@ -4,7 +4,7 @@
 
 Repositorio de la materia **Proyecto Final** de la carrera **Analista Programador a Distancia**, Facultad de Tecnología Informática, Universidad Abierta Interamericana (UAI).
 
-![demostracion](demo.gif)
+![demos user creation](imgs/demo-user-creation.gif)
 
 ## Contenido del repositorio
 
@@ -58,6 +58,8 @@ Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. D
 
 ### Instalación (`.exe`)
 
+![demos installation](imgs/demo-installer.gif)
+
 El repositorio incluye un instalador de escritorio (Inno Setup, sin elevación de privilegios) en `installer/Output/`:
 
 | Instalador | Descripción |
@@ -86,6 +88,8 @@ Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.ex
 | `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba: bloqueado por 3 intentos (`is_blocked`), eliminado (`is_active = 0`) y con 1/2 reintentos acumulados |
 
 ### Diagramas (`docs/mermaid-live/`)
+
+![demos diagram flow](imgs/demo-diagram-flow.gif)
 
 Son archivos [Mermaid](https://mermaid.js.org/) que pueden visualizarse en GitHub o con herramientas que soporten el formato, como el [Mermaid Live Editor](https://mermaid.live/) (índice completo en [`docs/README.md`](docs/README.md)):
 
