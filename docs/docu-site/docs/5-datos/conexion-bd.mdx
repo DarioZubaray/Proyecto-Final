@@ -39,6 +39,8 @@ flowchart LR
     CC -->|"guarda/lee"| CFG
 ```
 
+[Editar en mermaid.live](https://mermaid.live/edit#pako:eNplkEFvwjAMhf9K5BNIg94RQqqCtksuNEeyQ5a4paJNOpMyTcB_n9N1XGbJBz9_fk_yDVz0CBsBdRe_3MlSEqoyQXDJ17ejgXIY1i6Gum1Esf2gYrf2XTcrBt7FarUTpcqgc3i57Es1UQuXIomB22ONPCwZfvpOV7riK_3ZaUftkKoxBKR_kJQMycg7l9oY5JTLIU-wVL9mB3VcsN1BCY10zU7LmdDVHzFbyzzfDTSjJW-LDtHAPSfCi4Aeqbetzy-5GUgn7Hm7EQa8pbOBR2bsmKL-Do71RCOyMg7eJty3tiHbz_LjB7S9ano) · [Abrir en pestaña nueva](https://mermaid.live/view#pako:eNplkEFvwjAMhf9K5BNIg94RQqqCtksuNEeyQ5a4paJNOpMyTcB_n9N1XGbJBz9_fk_yDVz0CBsBdRe_3MlSEqoyQXDJ17ejgXIY1i6Gum1Esf2gYrf2XTcrBt7FarUTpcqgc3i57Es1UQuXIomB22ONPCwZfvpOV7riK_3ZaUftkKoxBKR_kJQMycg7l9oY5JTLIU-wVL9mB3VcsN1BCY10zU7LmdDVHzFbyzzfDTSjJW-LDtHAPSfCi4Aeqbetzy-5GUgn7Hm7EQa8pbOBR2bsmKL-Do71RCOyMg7eJty3tiHbz_LjB7S9ano)
+
 ### `AccessDAL` — el consumidor principal
 
 ```csharp
@@ -110,6 +112,8 @@ flowchart LR
     F --> G[Re-intenta ProbeDatabase]
 ```
 
+[Editar en mermaid.live](https://mermaid.live/edit#pako:eNpNkEFOwzAQRa8y8gokkpZthYpI07AgCNSyS7qYOtPWwrFh4hSqtlsOwFU4ABLchJPguEXCq_HXmz9_ZiukrUgMQCy0fZErZAf5pDTg31WR26UymeUaenCLh_Jizr2hhTSJ-v1zQA3IjEYizyCKhpAUI2sMSaes8dVCLbum2cExCchoe892jgzSGnpV3x8meD5Q48bMlvcHeNTBuwy1xh0k_7W7mx2kxddngg1Boww4nGtsLoPNpDWpYh_A8uakeda90-PwNAwfF1NcE_y8vUNcaR3LkPGIjAOSFT7fkrGOu50HwXVKvFaScivRGyd5Hk-oIXfyZ56FzutiQpEyjoxD6JakFH02H3MmzkDUxDWqqrv2thRuRTWV_lOKCvmxFPuOwdbZ6cZIrztuySvtU4WOUoVdpKO8_wVvlI-f) · [Abrir en pestaña nueva](https://mermaid.live/view#pako:eNpNkEFOwzAQRa8y8gokkpZthYpI07AgCNSyS7qYOtPWwrFh4hSqtlsOwFU4ABLchJPguEXCq_HXmz9_ZiukrUgMQCy0fZErZAf5pDTg31WR26UymeUaenCLh_Jizr2hhTSJ-v1zQA3IjEYizyCKhpAUI2sMSaes8dVCLbum2cExCchoe892jgzSGnpV3x8meD5Q48bMlvcHeNTBuwy1xh0k_7W7mx2kxddngg1Boww4nGtsLoPNpDWpYh_A8uakeda90-PwNAwfF1NcE_y8vUNcaR3LkPGIjAOSFT7fkrGOu50HwXVKvFaScivRGyd5Hk-oIXfyZ56FzutiQpEyjoxD6JakFH02H3MmzkDUxDWqqrv2thRuRTWV_lOKCvmxFPuOwdbZ6cZIrztuySvtU4WOUoVdpKO8_wVvlI-f)
+
 **`ServiceLocatorBLL.Reset()` es obligatorio** después de guardar: los MPP cacheados (singleton) conservarían la cadena vieja en su `AccessDAL` interno.
 
 ## Flujo completo de una conexión
@@ -133,6 +137,8 @@ sequenceDiagram
         A-->>P: excepción capturada → Unavailable
     end
 ```
+
+[Editar en mermaid.live](https://mermaid.live/edit#pako:eNplkkFOwzAQRa8y8qqVaFW2WVRKE1YUNSiwIiym9hAsEju1nVJUdcsBuApH4CacBJu0DSjeOJ73PN-ys2dcC2IRMEublhSnVGJpsC4U-NGgcZLLBpWDDNBCZnSgUz-vKUWHa7Q0dOPgxpyTtWm8HPIk8ESrJ1m2Bp3U6gYVlmSGaroIbn67hJzMNhidk03m8zgCRa990GjcsdizJAoBinjonjsjVWkfCsZRkEJPaOfrBXvsdiSTrp39Ff8l3JF1fae_EekignxT9XC6auhsYOVgdd19h5EujhlcBx2F7lkcUBaBM-3xNqmyBFfGaAMjv3M2uxwPddpxarj8-lTAsXH-KgXC9_sH3CvcoqxwXZ3aKcEugNVkapQivPe-YO6Zair8omACzUvBDsHB1un8TXHWHcdX2kagO_0Yx_LhBymltaQ) · [Abrir en pestaña nueva](https://mermaid.live/view#pako:eNplkkFOwzAQRa8y8qqVaFW2WVRKE1YUNSiwIiym9hAsEju1nVJUdcsBuApH4CacBJu0DSjeOJ73PN-ys2dcC2IRMEublhSnVGJpsC4U-NGgcZLLBpWDDNBCZnSgUz-vKUWHa7Q0dOPgxpyTtWm8HPIk8ESrJ1m2Bp3U6gYVlmSGaroIbn67hJzMNhidk03m8zgCRa990GjcsdizJAoBinjonjsjVWkfCsZRkEJPaOfrBXvsdiSTrp39Ff8l3JF1fae_EekignxT9XC6auhsYOVgdd19h5EujhlcBx2F7lkcUBaBM-3xNqmyBFfGaAMjv3M2uxwPddpxarj8-lTAsXH-KgXC9_sH3CvcoqxwXZ3aKcEugNVkapQivPe-YO6Zair8omACzUvBDsHB1un8TXHWHcdX2kagO_0Yx_LhBymltaQ)
 
 ## Errores típicos
 

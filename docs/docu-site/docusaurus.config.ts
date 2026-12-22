@@ -24,8 +24,6 @@ const config: Config = {
 
   onBrokenLinks: 'throw',
 
-  clientModules: ['./src/mermaid-d3-patch.js'],
-
   // Mermaid: bloques ```mermaid en Markdown/MDX
   markdown: {
     mermaid: true,
@@ -60,7 +58,18 @@ const config: Config = {
   themeConfig: {
     image: 'img/docusaurus-social-card.jpg',
     colorMode: {
-      respectPrefersColorScheme: true,
+      // Oscuro por defecto en todos los visitantes (sin seguir el sistema).
+      defaultMode: 'dark',
+      respectPrefersColorScheme: false,
+    },
+    // Diagramas Mermaid: en modo oscuro usan el tema "dark" (v13: colores
+    // por actor sobre fondo oscuro, igual a mermaid.live); en claro, la
+    // paleta colorida "default".
+    mermaid: {
+      theme: {
+        light: 'default',
+        dark: 'dark',
+      },
     },
     navbar: {
       title: 'Trabajo Final — Guía de desarrollo',

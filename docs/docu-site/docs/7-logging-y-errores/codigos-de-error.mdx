@@ -28,6 +28,8 @@ flowchart LR
     D[Resources.resx<br/>texto localizado es/en/pt-BR] --> B
 ```
 
+[Editar en mermaid.live](https://mermaid.live/edit#pako:eNotkE9PwkAQxb_KZE-a2EI8EkNCAf8k9YISD62HcTuU1XaHzG4jSvhEnoxHb_DFWBbmti_v9-bNbpTmitQA1KLhT71E8ZDPSgthRkWW54DO1BaBGtD7v8rUfPMmvWHOtbEzcl3js2k6FWEZh6BXSJIhZMXd_AEWLC16QtBsIxNdt1H1JOmL8cvInLZlER0Xj2QdvhMsjMVmEMHdz9x1KIaBj2Fe0NH-F8FYzSKkPbs0Gi_Gp4oDGM2f75N-__py93_OnxShLneiyaVCbh0BT2vP0LDGxnxjxUCuR7a38kk2O9-irkC1FEqb6vhNm1L5JbVUhkepKpSPUm2PHuw8P31ZHXQvHQWlW1Xh_onBWrA9y9sD31V-UA) · [Abrir en pestaña nueva](https://mermaid.live/view#pako:eNotkE9PwkAQxb_KZE-a2EI8EkNCAf8k9YISD62HcTuU1XaHzG4jSvhEnoxHb_DFWBbmti_v9-bNbpTmitQA1KLhT71E8ZDPSgthRkWW54DO1BaBGtD7v8rUfPMmvWHOtbEzcl3js2k6FWEZh6BXSJIhZMXd_AEWLC16QtBsIxNdt1H1JOmL8cvInLZlER0Xj2QdvhMsjMVmEMHdz9x1KIaBj2Fe0NH-F8FYzSKkPbs0Gi_Gp4oDGM2f75N-__py93_OnxShLneiyaVCbh0BT2vP0LDGxnxjxUCuR7a38kk2O9-irkC1FEqb6vhNm1L5JbVUhkepKpSPUm2PHuw8P31ZHXQvHQWlW1Xh_onBWrA9y9sD31V-UA)
+
 - La **BLL** pone el código en un campo propio del resultado (`LoginResultBE.ErrorCode`), **no** encadenado al mensaje traducido.
 - La **GUI** agrega el código con formato uniforme `(Código: XXX)` mediante `ErrorFormatter.WithCode(...)` y la clave localizada `Error_CodeFormat`.
 
@@ -80,6 +82,8 @@ stateDiagram-v2
     Intento2 --> Libre: credencial correcta<br/>retries = 0
     Bloqueado --> Libre: admin lo desbloquea desde<br/>edición de usuario (RetriesCount = 0)
 ```
+
+[Editar en mermaid.live](https://mermaid.live/edit#pako:eNqVksFKxDAQhl9lyEnFsm69Fd2DCrKwKOjRikyTYQ1tEp0mgix79QF8FR_BN_FJTJvqlmURzGny5_v_zJCshHSKRAGi9ejpQuOS0WQveWkhrruDe8iyGSx0xZSkvtyIBWjryXoH0jGTjMXX2zssri_nV-Dqbc88wdMCJJMiKzU2YLDBBP4cj9n8bzbv2bPGPQdC5Qo4Ztw2nFQ8men2oWqcrEnBKUx33DfMM_IOIyU_k2dNbTQf7Wjgv-bfhsduVEZbaBwoaqsEdKWiPoOUlvrzw0YJQhuQtYO9mxR87oL1Xfq-OARhiA1q1T3rqhT-kQyVcVMKhVyXYt0xGLy7fbUy6p4DRSU8qc0XGOT1N2e_s6s) · [Abrir en pestaña nueva](https://mermaid.live/view#pako:eNqVksFKxDAQhl9lyEnFsm69Fd2DCrKwKOjRikyTYQ1tEp0mgix79QF8FR_BN_FJTJvqlmURzGny5_v_zJCshHSKRAGi9ejpQuOS0WQveWkhrruDe8iyGSx0xZSkvtyIBWjryXoH0jGTjMXX2zssri_nV-Dqbc88wdMCJJMiKzU2YLDBBP4cj9n8bzbv2bPGPQdC5Qo4Ztw2nFQ8men2oWqcrEnBKUx33DfMM_IOIyU_k2dNbTQf7Wjgv-bfhsduVEZbaBwoaqsEdKWiPoOUlvrzw0YJQhuQtYO9mxR87oL1Xfq-OARhiA1q1T3rqhT-kQyVcVMKhVyXYt0xGLy7fbUy6p4DRSU8qc0XGOT1N2e_s6s)
 
 ## Excepciones inesperadas (handler global)
 

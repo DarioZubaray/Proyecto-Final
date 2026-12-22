@@ -28,3 +28,71 @@
   --ifm-color-primary-lightest: #4fddbf;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+/* --- Toolbar de los diagramas Mermaid (zoom, pantalla completa, mermaid.live) --- */
+.mermaid-diagram {
+  position: relative;
+  margin: 0.5rem 0 1rem;
+}
+
+.mermaid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  margin-bottom: 0.25rem;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.mermaid-diagram:hover .mermaid-toolbar,
+.mermaid-toolbar:focus-within {
+  opacity: 1;
+}
+
+.mermaid-toolbar button {
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 4px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.mermaid-toolbar button:hover {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.mermaid-zoom {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.mermaid-diagram:fullscreen {
+  display: flex;
+  flex-direction: column;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  padding: 1rem;
+  overflow: auto;
+}
+
+.mermaid-diagram:fullscreen .mermaid-zoom {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.mermaid-diagram:fullscreen .mermaid-toolbar {
+  opacity: 1;
+}
+
+.mermaid-code-view {
+  margin-top: 0.5rem;
+  max-height: 60vh;
+  overflow: auto;
+  font-size: 0.75rem;
+}
