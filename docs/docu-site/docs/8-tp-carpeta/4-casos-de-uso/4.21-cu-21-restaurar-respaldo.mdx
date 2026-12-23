@@ -91,33 +91,30 @@ sequenceDiagram
     participant frm as frm : BackupForm
     participant backupBLL as backupBLL : BackupBLL
     participant backupMPP as backupMPP : BackupMPP
-    participant bd@{ "type" : "database" } as Base de Datos
+    participant bd@{"type":"database"} as Base de Datos
 
-    Note over Administrador,bd: CU-20 Crear Respaldo - Diagrama de Secuencia Detallado
+    Note over Administrador,bd: CU-21 Restaurar Respaldo - Diagrama de Secuencia Simple
 
     Administrador->>frm: Elige "Respaldo y Restauración"
     frm-->>Administrador: Muestra el formulario "Respaldo y Restauración"
-
     rect #9c9c9c
-        Administrador->>frm: Presiona el botón "Generar respaldo"
-        frm-->>Administrador: Muestra el diálogo "Guardar como"
+        Administrador->>frm: Presiona el botón "Restaurar respaldo"
+        frm-->>Administrador: Muestra el diálogo "Abrir"
     end
+    Administrador->>frm: Selecciona el archivo de respaldo y confirma el diálogo
+    frm-->>Administrador: Muestra la advertencia "¿Desea continuar?"
+    Administrador->>frm: Presiona "Sí"
+    frm->>backupBLL: RestoreBackup(filePath)
+    activate frm
+    backupBLL->>backupMPP: RestoreBackup(filePath)
+    backupMPP->>bd: Restauración BD con nuevo contenido
+    bd-->>backupMPP: Confirmación de la operación
+    backupMPP-->>backupBLL: true
+    backupBLL-->>frm: true
+    deactivate frm
+    frm-->>Administrador: Muestra "Respaldo restaurado correctamente."
 
-    alt Cancela el diálogo "Guardar como"
-        rect #9c9c9c
-            frm-->>Administrador: No genera ningún archivo
-        end
-    else Confirma el nombre y la ubicación
-        rect rgba(200, 255, 200, 0.5)
-            frm->>backupBLL: CreateBackup(filePath)
-            backupBLL->>backupMPP: CreateBackup(filePath)
-            backupMPP->>bd: Generación del archivo de respaldo
-            bd-->>backupMPP: Confirmación de la operación
-            backupMPP-->>backupBLL: true
-            backupBLL-->>frm: true
-            frm-->>Administrador: "Respaldo generado correctamente"
-        end
-    end
+    Note over Administrador,bd: CU-21 Restaurar Respaldo - Diagrama de Secuencia Simple
 ```
 
 [Editar en mermaid.live](https://mermaid.live/edit#pako:eNqVVM1u2zAMfhXCQ4AOSIYsWA_zIdiSbL00RbBuN19oiXGE2pIny0WLIA-zZ9ht17zYKP_ETtJgXXwIJfL79JGiuA2EkRSEEAwGW6WVC2EbBQX9LEkLigK_1MC_KIjN0xJtorTffT8ZQs_xnZ5czznunBkVBSbUc3Y-FM7Ynue6c2njepgPvL_b7QaDSLfSFgoTi1kdj6Uzusxiss3aE8NnmXFGhbMoTePI0TolVI7awdpmgEX1F8IMxUOZfzU2Ow-MK9_s9taHd4sWxPYlzHK16jB-0WLYfgEjP205dfecc-E5NAokOoyx8MudJ5qxDZJggc4Uka4p7rhUYB7pJOFhLEOY_xhNxjC3hBa-UZFjKg2MoCkeeq57Er6gCmFBDtOUsS3zEd9oOuVShfAlVQmxtgPds2d2WFoUav-b76sGc_CIMUccISxL8jZQCmsudpmiVeYfbDWfJeHgzUfhv3rnosSVpUIZXZ0SG8c0fMINabJcBtuc1Op8lVap9r9Sk3ilNyVayTzCZAcO0rKViamDOXKDpq8BXk7ssqw7A0mVC2ilk_0fDWjFRj2aDlzpqYyUG2Zu9FrZrNKjTRZb4iqzvDJWoqnysRibxHg1GfMrnlzzm6ys8bvrt-fqptPDewirNnNUN_jVWqW0Qrc5AR3CD1B-Cv8D5XAP5d6uL7TSz32ctlXwPX2442MCOTo5tSlMy-GLYvKW9NLpx0k7W9KlFNt-PI95-WZ7z6C-YTaEsf5OMCPtqN823R1rGQyBBy1noqQf5TzB3Yayanz7IWIfomDnY_ycvH_WIqg18U6Z84xph2mzvfsLj_b3YA) · [Abrir en pestaña nueva](https://mermaid.live/view#pako:eNqVVM1u2zAMfhXCQ4AOSIYsWA_zIdiSbL00RbBuN19oiXGE2pIny0WLIA-zZ9ht17zYKP_ETtJgXXwIJfL79JGiuA2EkRSEEAwGW6WVC2EbBQX9LEkLigK_1MC_KIjN0xJtorTffT8ZQs_xnZ5czznunBkVBSbUc3Y-FM7Ynue6c2njepgPvL_b7QaDSLfSFgoTi1kdj6Uzusxiss3aE8NnmXFGhbMoTePI0TolVI7awdpmgEX1F8IMxUOZfzU2Ow-MK9_s9taHd4sWxPYlzHK16jB-0WLYfgEjP205dfecc-E5NAokOoyx8MudJ5qxDZJggc4Uka4p7rhUYB7pJOFhLEOY_xhNxjC3hBa-UZFjKg2MoCkeeq57Er6gCmFBDtOUsS3zEd9oOuVShfAlVQmxtgPds2d2WFoUav-b76sGc_CIMUccISxL8jZQCmsudpmiVeYfbDWfJeHgzUfhv3rnosSVpUIZXZ0SG8c0fMINabJcBtuc1Op8lVap9r9Sk3ilNyVayTzCZAcO0rKViamDOXKDpq8BXk7ssqw7A0mVC2ilk_0fDWjFRj2aDlzpqYyUG2Zu9FrZrNKjTRZb4iqzvDJWoqnysRibxHg1GfMrnlzzm6ys8bvrt-fqptPDewirNnNUN_jVWqW0Qrc5AR3CD1B-Cv8D5XAP5d6uL7TSz32ctlXwPX2442MCOTo5tSlMy-GLYvKW9NLpx0k7W9KlFNt-PI95-WZ7z6C-YTaEsf5OMCPtqN823R1rGQyBBy1noqQf5TzB3Yayanz7IWIfomDnY_ycvH_WIqg18U6Z84xph2mzvfsLj_b3YA)
@@ -130,38 +127,38 @@ sequenceDiagram
     "messageMargin": 1, 
     "actorMargin": 15, 
     "noteMargin": 4 
-}}}%%
-sequenceDiagram
+}}}%%sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : BackupForm
     participant backupBLL as backupBLL : BackupBLL
     participant backupMPP as backupMPP : BackupMPP
-    participant bd@{ "type" : "database" } as Base de Datos
+    participant bd@{"type":"database"} as Base de Datos
 
-    Note over Administrador,bd: CU-20 Crear Respaldo - Diagrama de Secuencia Detallado
+    Note over Administrador,bd: CU-21 Restaurar Respaldo - Diagrama de Secuencia Detallado
 
     Administrador->>frm: Elige "Respaldo y Restauración"
     frm-->>Administrador: Muestra el formulario "Respaldo y Restauración"
-
     rect #9c9c9c
-        Administrador->>frm: Presiona el botón "Generar respaldo"
-        frm-->>Administrador: Muestra el diálogo "Guardar como"
+        Administrador->>frm: Presiona el botón "Restaurar respaldo"
+        frm-->>Administrador: Muestra el diálogo "Abrir"
     end
-
-    alt Cancela el diálogo "Guardar como"
-        rect #9c9c9c
-            frm-->>Administrador: No genera ningún archivo
-        end
-    else Confirma el nombre y la ubicación
-        rect rgba(200, 255, 200, 0.5)
-            frm->>backupBLL: CreateBackup(filePath)
-            backupBLL->>backupMPP: CreateBackup(filePath)
-            backupMPP->>bd: Generación del archivo de respaldo
+    alt Usuario cancela diálogo "Abrir"
+        frm-->>Administrador: No restaura nada y mantiene formulario abierto
+    else Usuario selecciona archivo y confirma el diálogo
+        frm-->>Administrador: Muestra la advertencia "¿Desea continuar?"
+        alt El usuario presiona "Sí"
+            frm->>backupBLL: RestoreBackup(filePath)
+            activate frm
+            backupBLL->>backupMPP: RestoreBackup(filePath)
+            backupMPP->>bd: Restauración BD con nuevo contenido
             bd-->>backupMPP: Confirmación de la operación
             backupMPP-->>backupBLL: true
             backupBLL-->>frm: true
-            frm-->>Administrador: "Respaldo generado correctamente"
+            deactivate frm
+            frm-->>Administrador: Muestra "Respaldo restaurado correctamente."
+        else El usuario rechaza la advertencia
+            frm-->>Administrador: No restaura nada y mantiene el formulario abierto
         end
     end
 ```
