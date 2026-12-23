@@ -1,0 +1,40 @@
+@inject ToastService Toasts
+@implements IDisposable
+
+<div class="toast-host">
+    @foreach (var toast in Toasts.Items)
+    {
+        <div class="toast toast-@toast.Kind" @key="toast.Id" @onclick="() => Toasts.Remove(toast.Id)">
+            <Icon Name="@KindIcon(toast.Kind)" Size="16" />
+            <span>@toast.Text</span>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Toasts.Changed += OnChanged;
+    }
+
+    private void OnChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string KindIcon(string kind)
+    {
+        return kind switch
+        {
+            "success" => "check",
+            "error" => "x",
+            "warning" => "alert",
+            _ => "info"
+        };
+    }
+
+    public void Dispose()
+    {
+        Toasts.Changed -= OnChanged;
+    }
+}

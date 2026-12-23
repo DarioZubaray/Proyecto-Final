@@ -1,0 +1,22 @@
+<div class="page-center">
+    <div class="placeholder-card">
+        <Icon Name="@Icon" Size="44" />
+        <h2>@Title</h2>
+        <p class="muted">Formulario pendiente de migración a Blazor.</p>
+        @if (!string.IsNullOrEmpty(SourceFile))
+        {
+            <code class="source-ref">GUI\@SourceFile</code>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Icon { get; set; } = "file-text";
+
+    [Parameter]
+    public string? SourceFile { get; set; }
+}

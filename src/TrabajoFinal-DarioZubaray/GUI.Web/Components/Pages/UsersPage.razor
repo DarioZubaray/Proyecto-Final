@@ -1,0 +1,341 @@
+@inject IUserBLL UserBLL
+@inject IRoleBLL RoleBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    <div class="crud-toolbar">
+        <div class="crud-search">
+            <SearchBox Placeholder="@Resources.UserManagement_SearchLabel" OnSearch="SearchAsync" />
+        </div>
+        <label class="check-label">
+            <input type="checkbox" checked="@_showDeleted" @onchange="OnShowDeletedChanged" />
+            <span>@Resources.UserManagement_ShowDeleted</span>
+        </label>
+        <div class="crud-actions">
+            <button class="btn btn-primary" @onclick="NewAsync">
+                <Icon Name="plus" Size="16" />
+                @Resources.UserManagement_New
+            </button>
+            <button class="btn" @onclick="EditAsync">
+                @Resources.UserManagement_Edit
+            </button>
+            <button class="btn" @onclick="DeleteAsync">
+                @Resources.UserManagement_Delete
+            </button>
+        </div>
+    </div>
+
+    <AppGrid TItem="UserBE"
+             Items="_users"
+             SelectedItem="_selected"
+             OnRowClick="OnSelect"
+             ColumnCount="5"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>ID</th>
+            <th>@Resources.UserForm_UserNameLabel</th>
+            <th>@Resources.UserManagement_StatusColumn</th>
+            <th>@Resources.UserForm_RoleLabel</th>
+            <th>Última Actualización</th>
+        </ColumnsHeader>
+        <RowTemplate Context="user">
+            <td>@user.Id</td>
+            <td>@user.UserName</td>
+            <td>@user.Status</td>
+            <td>@RoleName(user.RoleId)</td>
+            <td>@user.LastUpdate.ToString("dd/MM/yyyy HH:mm")</td>
+        </RowTemplate>
+    </AppGrid>
+</div>
+
+<ModalForm Visible="_editorVisible" VisibleChanged="OnEditorVisibleChanged"
+           Title="@(_isNewUser ? Resources.UserForm_NewTitle : Resources.UserForm_EditTitle)">
+    <ChildContent>
+        @if (_editing != null && _adminLocked)
+        {
+            <div class="login-message warning">@Resources.UserForm_UserNameAdminLocked</div>
+        }
+        @if (_editing != null)
+        {
+            <Field Label="@Resources.UserForm_UserNameLabel" Error="@_userNameError">
+                <input class="input" type="text" value="@_editing.UserName"
+                       disabled="@_adminLocked"
+                       @oninput="e => _editing.UserName = e.Value?.ToString()" />
+            </Field>
+
+            @if (_isNewUser)
+            {
+                <Field Label="@Resources.UserForm_PasswordLabel" Error="@_passwordError">
+                    <input class="input" type="password" value="@_password"
+                           @oninput="e => _password = e.Value?.ToString()" />
+                </Field>
+            }
+
+            <Field Label="@Resources.UserForm_RoleLabel">
+                <select class="input" value="@_editing.RoleId" disabled="@_adminLocked"
+                        @onchange="OnRoleChanged">
+                    @foreach (var role in _roles)
+                    {
+                        <option value="@role.Id">@role.Name</option>
+                    }
+                </select>
+            </Field>
+
+            @if (!_isNewUser && !_adminLocked)
+            {
+                <div class="field">
+                    <label class="field-label">@Resources.UserForm_IsBlockedLabel</label>
+                    <label class="check-label">
+                        <input type="checkbox" @bind="_editing.IsBlocked" />
+                        <span>@Resources.UserForm_IsBlockedLabel</span>
+                    </label>
+                </div>
+            }
+        }
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" @onclick="CancelEditAsync">@Resources.UserForm_Cancel</button>
+        <button class="btn btn-primary" disabled="@_adminLocked" @onclick="SaveAsync">@Resources.UserForm_Save</button>
+    </FooterContent>
+</ModalForm>
+
+@code {
+    private List<UserBE> _users = new();
+    private List<RoleBE> _roles = new();
+    private Dictionary<int, string> _roleNames = new();
+    private UserBE? _selected;
+    private UserBE? _editing;
+    private bool _isNewUser;
+    private bool _editorVisible;
+    private bool _showDeleted;
+    private string _searchText = string.Empty;
+    private string _password = string.Empty;
+    private string? _userNameError;
+    private string? _passwordError;
+
+    private bool _adminLocked => _editing != null && !_isNewUser && BLL.Services.UserBLL.IsAdminName(_editing.UserName);
+
+    protected override void OnInitialized()
+    {
+        LoadRoles();
+        Reload();
+    }
+
+    private void LoadRoles()
+    {
+        _roles = RoleBLL.FindAll();
+        _roleNames = _roles.ToDictionary(r => r.Id, r => r.Name);
+    }
+
+    private string RoleName(int roleId)
+    {
+        return _roleNames.TryGetValue(roleId, out var name) ? name : roleId.ToString();
+    }
+
+    private void Reload()
+    {
+        List<UserBE> users = string.IsNullOrEmpty(_searchText)
+            ? UserBLL.FindAll()
+            : UserBLL.FindByUserName(_searchText);
+
+        if (!_showDeleted)
+        {
+            users = users.Where(u => u.IsActive).ToList();
+        }
+
+        _users = users;
+        _selected = null;
+    }
+
+    private void OnSelect(UserBE user)
+    {
+        _selected = user;
+    }
+
+    private Task SearchAsync(string text)
+    {
+        _searchText = text?.Trim() ?? string.Empty;
+        Reload();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnShowDeletedChanged(ChangeEventArgs e)
+    {
+        _showDeleted = e.Value is bool b && b;
+        Reload();
+        await Task.CompletedTask;
+    }
+
+    private void OnRoleChanged(ChangeEventArgs e)
+    {
+        if (_editing != null && int.TryParse(e.Value?.ToString(), out int roleId))
+        {
+            _editing.RoleId = roleId;
+        }
+    }
+
+    private Task NewAsync()
+    {
+        _isNewUser = true;
+        _editing = new UserBE { IsActive = true, RoleId = _roles.FirstOrDefault()?.Id ?? 0 };
+        _password = string.Empty;
+        _userNameError = null;
+        _passwordError = null;
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private Task EditAsync()
+    {
+        if (_selected == null)
+        {
+            return Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_SelectUser, ErrorCodesBLL.Validation.NoSelection));
+        }
+
+        _isNewUser = false;
+        _editing = new UserBE
+        {
+            Id = _selected.Id,
+            UserName = _selected.UserName,
+            RoleId = _selected.RoleId,
+            IsBlocked = _selected.IsBlocked,
+            IsActive = _selected.IsActive,
+            RetriesCount = _selected.RetriesCount,
+            Language = _selected.Language,
+            Theme = _selected.Theme,
+            CreatedAt = _selected.CreatedAt,
+            PasswordHash = _selected.PasswordHash
+        };
+        _userNameError = null;
+        _passwordError = null;
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_SelectUser, ErrorCodesBLL.Validation.NoSelection));
+            return;
+        }
+
+        if (BLL.Services.UserBLL.IsAdminName(_selected.UserName))
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_DeleteDenied, ErrorCodesBLL.Business.AdminProtected));
+            return;
+        }
+
+        if (!_selected.IsActive)
+        {
+            await Dialogs.AlertAsync(Resources.UserManagement_AlreadyDeleted);
+            return;
+        }
+
+        string message = string.Format(Resources.UserManagement_DeleteConfirm, _selected.UserName);
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.Common_Confirm,
+            message,
+            Resources.UserManagement_Delete,
+            Resources.UserForm_Cancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (UserBLL.Delete(_selected))
+        {
+            Toasts.Success(Resources.UserManagement_DeleteSuccess);
+            Reload();
+        }
+        else
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_DeleteDenied, ErrorCodesBLL.Business.AdminProtected));
+        }
+    }
+
+    private Task OnEditorVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            _editing = null;
+            _password = string.Empty;
+        }
+        _editorVisible = visible;
+        return Task.CompletedTask;
+    }
+
+    private Task CancelEditAsync()
+    {
+        return OnEditorVisibleChanged(false);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing == null)
+        {
+            return;
+        }
+
+        _userNameError = null;
+        _passwordError = null;
+
+        string userName = _editing.UserName?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrEmpty(userName))
+        {
+            _userNameError = ErrorText.WithCode(
+                Resources.UserForm_UserNameRequired, ErrorCodesBLL.Validation.UsernameRequired);
+            return;
+        }
+
+        if (!_isNewUser && BLL.Services.UserBLL.IsAdminName(_editing.UserName) && !BLL.Services.UserBLL.IsAdminName(userName))
+        {
+            _userNameError = ErrorText.WithCode(
+                Resources.UserForm_UserNameAdminLocked, ErrorCodesBLL.Validation.AdminUsernameLocked);
+            return;
+        }
+
+        if (_isNewUser && string.IsNullOrEmpty(_password))
+        {
+            _passwordError = ErrorText.WithCode(
+                Resources.UserForm_PasswordRequired, ErrorCodesBLL.Validation.PasswordRequired);
+            return;
+        }
+
+        if ((!_isNewUser && !_editing.UserName.Equals(userName) && UserBLL.IsUsernameTaken(userName))
+            || (_isNewUser && UserBLL.IsUsernameTaken(userName)))
+        {
+            _userNameError = ErrorText.WithCode(
+                Resources.UserForm_UserNameTaken, ErrorCodesBLL.Validation.UsernameTaken);
+            return;
+        }
+
+        _editing.UserName = userName;
+
+        if (_isNewUser)
+        {
+            _editing.PasswordHash = EncryptionBLL.HashPassword(_password);
+            _editing.RetriesCount = 0;
+            _editing.IsActive = true;
+            _editing.CreatedAt = DateTime.Now;
+            _editing.Language = "es";
+            _editing.Theme = "System";
+        }
+
+        _editing.LastUpdate = DateTime.Now;
+
+        if (UserBLL.Save(_editing))
+        {
+            Toasts.Success(Resources.UserForm_UserSaved);
+            await OnEditorVisibleChanged(false);
+            Reload();
+        }
+    }
+}

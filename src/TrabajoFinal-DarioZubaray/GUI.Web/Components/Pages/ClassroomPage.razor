@@ -1,0 +1,239 @@
+@inject IClassroomBLL ClassroomBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    <div class="crud-toolbar">
+        <div class="crud-search">
+            <SearchBox Placeholder="@Resources.ClassroomManagementForm_SearchLabel" OnSearch="SearchAsync" />
+        </div>
+        <div class="crud-actions">
+            <button class="btn btn-primary" @onclick="NewAsync">
+                <Icon Name="plus" Size="16" />
+                @Resources.ClassroomManagementForm_NewButton
+            </button>
+            <button class="btn" @onclick="EditAsync">
+                @Resources.ClassroomManagementForm_EditButton
+            </button>
+            <button class="btn" @onclick="DeleteAsync">
+                @Resources.ClassroomManagementForm_DeleteButton
+            </button>
+        </div>
+    </div>
+
+    <AppGrid TItem="ClassroomBE"
+             Items="_classrooms"
+             SelectedItem="_selected"
+             OnRowClick="OnSelect"
+             ColumnCount="3"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>ID</th>
+            <th>@Resources.ClassroomManagementForm_ColName</th>
+            <th>@Resources.ClassroomManagementForm_ColCapacity</th>
+        </ColumnsHeader>
+        <RowTemplate Context="classroom">
+            <td>@classroom.Id</td>
+            <td>@classroom.Name</td>
+            <td>@classroom.Capacity</td>
+        </RowTemplate>
+    </AppGrid>
+</div>
+
+<ModalForm Visible="_editorVisible" VisibleChanged="OnEditorVisibleChanged"
+           Title="@(_isNewClassroom ? Resources.ClassroomForm_NewTitle : Resources.ClassroomForm_EditTitle)">
+    <ChildContent>
+        @if (_editing != null)
+        {
+            <Field Label="@Resources.ClassroomForm_NameLabel" Error="@_nameError">
+                <input class="input" type="text" @bind="_editing.Name" />
+            </Field>
+            <Field Label="@Resources.ClassroomForm_CapacityLabel" Error="@_capacityError">
+                <input class="input" type="number" min="1" value="@_editing.Capacity"
+                       @oninput="OnCapacityInput" />
+            </Field>
+        }
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" @onclick="CancelEditAsync">@Resources.ClassroomForm_CancelButton</button>
+        <button class="btn btn-primary" @onclick="SaveAsync">@Resources.ClassroomForm_SaveButton</button>
+    </FooterContent>
+</ModalForm>
+
+@code {
+    private List<ClassroomBE> _classrooms = new();
+    private ClassroomBE? _selected;
+    private ClassroomBE? _editing;
+    private bool _isNewClassroom;
+    private bool _editorVisible;
+    private string _originalName = string.Empty;
+    private string? _nameError;
+    private string? _capacityError;
+
+    protected override void OnInitialized()
+    {
+        Reload();
+    }
+
+    private void Reload()
+    {
+        _classrooms = ClassroomBLL.FindAll();
+        _selected = null;
+    }
+
+    private void OnSelect(ClassroomBE classroom)
+    {
+        _selected = classroom;
+    }
+
+    private Task SearchAsync(string text)
+    {
+        _classrooms = string.IsNullOrWhiteSpace(text)
+            ? ClassroomBLL.FindAll()
+            : ClassroomBLL.FindByName(text.Trim());
+        _selected = null;
+        return Task.CompletedTask;
+    }
+
+    private Task NewAsync()
+    {
+        _isNewClassroom = true;
+        _editing = new ClassroomBE { Capacity = 1, IsActive = true };
+        _originalName = string.Empty;
+        _nameError = null;
+        _capacityError = null;
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private Task EditAsync()
+    {
+        if (_selected == null)
+        {
+            return Dialogs.AlertAsync(
+                Resources.ClassroomManagementForm_SelectToEdit,
+                Resources.ClassroomManagementForm_InfoTitle);
+        }
+
+        _isNewClassroom = false;
+        _originalName = _selected.Name;
+        _editing = new ClassroomBE
+        {
+            Id = _selected.Id,
+            Name = _selected.Name,
+            Capacity = _selected.Capacity,
+            IsActive = _selected.IsActive,
+            CreatedAt = _selected.CreatedAt
+        };
+        _nameError = null;
+        _capacityError = null;
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                Resources.ClassroomManagementForm_SelectToDelete,
+                Resources.ClassroomManagementForm_InfoTitle);
+            return;
+        }
+
+        string message = string.Format(Resources.ClassroomManagementForm_ConfirmDeleteMessage, _selected.Name);
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.ClassroomManagementForm_ConfirmDeleteTitle,
+            message,
+            Resources.ClassroomManagementForm_DeleteButton,
+            Resources.ClassroomForm_CancelButton);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (ClassroomBLL.Delete(_selected))
+        {
+            Toasts.Success(Resources.ClassroomManagementForm_DeleteSuccess);
+            Reload();
+        }
+    }
+
+    private Task OnEditorVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            _editing = null;
+        }
+        _editorVisible = visible;
+        return Task.CompletedTask;
+    }
+
+    private Task CancelEditAsync()
+    {
+        return OnEditorVisibleChanged(false);
+    }
+
+    private void OnCapacityInput(ChangeEventArgs e)
+    {
+        if (_editing == null)
+        {
+            return;
+        }
+
+        _editing.Capacity = int.TryParse(e.Value?.ToString(), out int value) ? value : 0;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing == null)
+        {
+            return;
+        }
+
+        _nameError = null;
+        _capacityError = null;
+
+        if (string.IsNullOrWhiteSpace(_editing.Name))
+        {
+            _nameError = Resources.ClassroomForm_NameRequired;
+            return;
+        }
+
+        if (_editing.Capacity <= 0)
+        {
+            _capacityError = Resources.ClassroomForm_CapacityInvalid;
+            return;
+        }
+
+        string name = _editing.Name.Trim();
+
+        if ((!_isNewClassroom && !_originalName.Equals(name) && ClassroomBLL.FindByClassroomName(name).Count != 0)
+            || (_isNewClassroom && ClassroomBLL.FindByClassroomName(name).Count != 0))
+        {
+            _nameError = ErrorText.WithCode(
+                Resources.ClassroomForm_NameExisting, ErrorCodesBLL.Validation.ClassroomNameExisting);
+            return;
+        }
+
+        _editing.Name = name;
+        _editing.IsActive = true;
+
+        if (_isNewClassroom)
+        {
+            _editing.CreatedAt = DateTime.Now;
+        }
+
+        _editing.LastUpdate = DateTime.Now;
+
+        if (ClassroomBLL.Save(_editing))
+        {
+            Toasts.Success(_isNewClassroom
+                ? Resources.ClassroomForm_CreatedSuccess
+                : Resources.ClassroomForm_UpdatedSuccess);
+            await OnEditorVisibleChanged(false);
+            Reload();
+        }
+    }
+}

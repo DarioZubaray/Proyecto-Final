@@ -1,0 +1,33 @@
+@inject TabManagerService Tabs
+@implements IDisposable
+
+<aside class="tab-strip">
+    @foreach (var tab in Tabs.Tabs)
+    {
+        <div class="tab @(tab.Id == Tabs.ActiveTabId ? "active" : "")"
+             @key="tab.Id"
+             title="@tab.Title"
+             @onclick="() => Tabs.Activate(tab.Id)">
+            <button class="tab-close" title="Cerrar" @onclick:stopPropagation="true" @onclick="() => Tabs.Close(tab.Id)">×</button>
+            <Icon Name="@tab.Icon" />
+            <span class="tab-title">@tab.Title</span>
+        </div>
+    }
+</aside>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Tabs.Changed += OnTabsChanged;
+    }
+
+    private void OnTabsChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Tabs.Changed -= OnTabsChanged;
+    }
+}

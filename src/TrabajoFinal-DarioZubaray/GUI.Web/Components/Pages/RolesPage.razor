@@ -1,0 +1,253 @@
+@inject IRoleBLL RoleBLL
+@inject IUserBLL UserBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="roles-page">
+    <section class="roles-panel roles-list-panel">
+        <div class="roles-panel-title">@Resources.RoleManagement_Title</div>
+
+        <div class="role-create">
+            <input class="input" type="text" placeholder="@Resources.RoleManagement_RoleLabel"
+                   value="@_newRoleName" @oninput="e => _newRoleName = e.Value?.ToString()" />
+            <button class="btn btn-primary" @onclick="CreateRoleAsync">@Resources.RoleManagement_Create</button>
+        </div>
+
+        <div class="role-list">
+            @foreach (var role in _roles)
+            {
+                <div class="role-item @(role.Id == _selectedRoleId ? "active" : "")"
+                     @onclick="() => SelectRoleAsync(role.Id)">
+                    <span>@role.Name</span>
+                </div>
+            }
+        </div>
+
+        <button class="btn roles-delete" @onclick="DeleteRoleAsync">@Resources.RoleManagement_Delete</button>
+    </section>
+
+    <section class="roles-panel roles-permissions-panel">
+        @if (_selectedRole == null)
+        {
+            <div class="empty-workspace roles-empty">
+                <Icon Name="shield" Size="40" />
+                <p>@Resources.RoleManagement_SelectRole</p>
+            </div>
+        }
+        else
+        {
+            <div class="roles-panel-title">@_selectedRole.Name</div>
+
+            <div class="permission-columns">
+                <div class="permission-col">
+                    <div class="permission-col-title">@Resources.RoleManagement_Available</div>
+                    <div class="permission-list">
+                        @foreach (var perm in _available)
+                        {
+                            <div class="permission-item @(perm.Id == _selectedAvailableId ? "active" : "")"
+                                 @onclick="() => _selectedAvailableId = perm.Id">
+                                <span>@perm.Label</span>
+                            </div>
+                        }
+                    </div>
+                    <button class="btn btn-block" disabled="@(_selectedAvailableId == null || _selectedRole == null)"
+                            @onclick="AddPermissionAsync">
+                        @Resources.RoleManagement_Add
+                    </button>
+                </div>
+
+                <div class="permission-arrows">
+                    <button class="icon-btn" title="@Resources.RoleManagement_Add"
+                            disabled="@(_selectedAvailableId == null)"
+                            @onclick="AddPermissionAsync">
+                        <Icon Name="plus" />
+                    </button>
+                    <button class="icon-btn" title="@Resources.RoleManagement_Remove"
+                            disabled="@(_selectedAssignedId == null || _assignedSelectedIsSystem)"
+                            @onclick="RemovePermissionAsync">
+                        <Icon Name="x" />
+                    </button>
+                </div>
+
+                <div class="permission-col">
+                    <div class="permission-col-title">@Resources.RoleManagement_Assigned</div>
+                    <div class="permission-list">
+                        @foreach (var perm in _assigned)
+                        {
+                            <div class="permission-item @(perm.Id == _selectedAssignedId ? "active" : "") @(perm.IsSystem ? "system" : "")"
+                                 @onclick="() => SelectAssigned(perm)">
+                                <span>@perm.Label</span>
+                                @if (perm.IsSystem)
+                                {
+                                    <Icon Name="lock" Size="13" />
+                                }
+                            </div>
+                        }
+                    </div>
+                    <button class="btn btn-block" disabled="@(_selectedAssignedId == null || _assignedSelectedIsSystem)"
+                            @onclick="RemovePermissionAsync">
+                        @Resources.RoleManagement_Remove
+                    </button>
+                </div>
+            </div>
+
+            <div class="roles-save">
+                <button class="btn btn-primary" @onclick="SavePermissionsAsync">@Resources.RoleManagement_Save</button>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private List<RoleBE> _roles = new();
+    private List<PermissionBE> _allPermissions = new();
+    private RoleBE? _selectedRole;
+    private int? _selectedRoleId;
+    private int? _selectedAvailableId;
+    private int? _selectedAssignedId;
+    private string _newRoleName = string.Empty;
+
+    private List<PermissionBE> _available => _selectedRole == null
+        ? new List<PermissionBE>()
+        : _allPermissions
+            .Where(p => !_selectedRole.Permissions.Any(a => a.Id == p.Id) && !p.IsSystem)
+            .ToList();
+
+    private List<PermissionBE> _assigned => _selectedRole?.Permissions.ToList()
+        ?? new List<PermissionBE>();
+
+    private bool _assignedSelectedIsSystem =>
+        _assigned.FirstOrDefault(p => p.Id == _selectedAssignedId)?.IsSystem ?? false;
+
+    protected override void OnInitialized()
+    {
+        _allPermissions = RoleBLL.GetAllPermissions();
+        ReloadRoles();
+    }
+
+    private void ReloadRoles()
+    {
+        _roles = RoleBLL.FindAll();
+    }
+
+    private async Task SelectRoleAsync(int roleId)
+    {
+        _selectedRole = RoleBLL.FindById(roleId);
+        _selectedRoleId = roleId;
+        _selectedAvailableId = null;
+        _selectedAssignedId = null;
+        await Task.CompletedTask;
+    }
+
+    private void SelectAssigned(PermissionBE perm)
+    {
+        _selectedAssignedId = perm.Id;
+    }
+
+    private Task CreateRoleAsync()
+    {
+        string roleName = _newRoleName.Trim();
+        if (string.IsNullOrEmpty(roleName))
+        {
+            return Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.RoleManagement_NameRequired, ErrorCodesBLL.Validation.NameRequired));
+        }
+
+        var newRole = new RoleBE { Name = roleName };
+        if (RoleBLL.FindByRoleName(newRole.Name).Count != 0)
+        {
+            return Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.RoleManagement_NameExisting, ErrorCodesBLL.Validation.RoleNameExisting));
+        }
+
+        int newId = RoleBLL.Save(newRole);
+        newRole.Id = newId;
+        _newRoleName = string.Empty;
+        ReloadRoles();
+        return SelectRoleAsync(newId);
+    }
+
+    private async Task DeleteRoleAsync()
+    {
+        if (_selectedRole == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.RoleManagement_SelectRole, ErrorCodesBLL.Validation.NoSelection));
+            return;
+        }
+
+        int userCount = UserBLL.CountByRoleId(_selectedRole.Id);
+        if (userCount > 0)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(
+                    string.Format(Resources.RoleManagement_RoleInUse, _selectedRole.Name, userCount),
+                    ErrorCodesBLL.Business.RoleHasUsers),
+                Resources.RoleManagement_Delete);
+            return;
+        }
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.RoleManagement_Delete,
+            string.Format(Resources.RoleManagement_ConfirmDelete, _selectedRole.Name),
+            Resources.RoleManagement_Delete,
+            Resources.UserForm_Cancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        RoleBLL.Delete(_selectedRole.Id);
+        _selectedRole = null;
+        _selectedRoleId = null;
+        _selectedAvailableId = null;
+        _selectedAssignedId = null;
+        ReloadRoles();
+    }
+
+    private Task AddPermissionAsync()
+    {
+        if (_selectedRole == null || _selectedAvailableId == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var perm = _allPermissions.FirstOrDefault(p => p.Id == _selectedAvailableId);
+        if (perm != null && !_selectedRole.Permissions.Any(p => p.Id == perm.Id))
+        {
+            _selectedRole.Permissions.Add(perm);
+        }
+
+        _selectedAvailableId = null;
+        return Task.CompletedTask;
+    }
+
+    private Task RemovePermissionAsync()
+    {
+        if (_selectedRole == null || _selectedAssignedId == null || _assignedSelectedIsSystem)
+        {
+            return Task.CompletedTask;
+        }
+
+        _selectedRole.Permissions.RemoveAll(p => p.Id == _selectedAssignedId);
+        _selectedAssignedId = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task SavePermissionsAsync()
+    {
+        if (_selectedRole == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.RoleManagement_NoRole, ErrorCodesBLL.Validation.NoSelection));
+            return;
+        }
+
+        List<int> assignedIds = _selectedRole.Permissions.Select(p => p.Id).ToList();
+        RoleBLL.SavePermissions(_selectedRole.Id, assignedIds);
+        Toasts.Success(Resources.RoleManagement_Saved);
+        await SelectRoleAsync(_selectedRole.Id);
+        ReloadRoles();
+    }
+}
