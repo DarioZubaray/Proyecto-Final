@@ -129,6 +129,10 @@ const config: Config = {
               label: 'Documentación de Docusaurus',
               href: 'https://docusaurus.io/',
             },
+            {
+              label: 'Github Repository',
+              href: 'https://github.com/DarioZubaray/Proyecto-Final',
+            },
           ],
         },
       ],
