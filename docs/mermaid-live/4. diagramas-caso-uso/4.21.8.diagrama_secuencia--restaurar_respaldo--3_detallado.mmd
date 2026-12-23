@@ -1,9 +1,9 @@
 %%{init: {"sequence": {
-    "boxMargin": 15, 
+    "boxMargin": 12, 
     "boxTextMargin": 10, 
     "messageMargin": 1, 
     "actorMargin": 15, 
-    "noteMargin": 4
+    "noteMargin": 4 
 }}}%%
 sequenceDiagram
     autonumber
@@ -11,35 +11,31 @@ sequenceDiagram
     participant frm as frm : BackupForm
     participant backupBLL as backupBLL : BackupBLL
     participant backupMPP as backupMPP : BackupMPP
-    participant bd@{ "type" : "database" } as Base de Datos
+    participant bd@{"type":"database"} as Base de Datos
 
     Note over Administrador,bd: CU-21 Restaurar Respaldo - Diagrama de Secuencia Detallado
 
     Administrador->>frm: Elige "Respaldo y Restauración"
     frm-->>Administrador: Muestra el formulario "Respaldo y Restauración"
-
-    Administrador->>frm: Presiona el botón "Restaurar respaldo"
-    frm-->>Administrador: Muestra el diálogo "Abrir"
-
-    alt Cancela el diálogo "Abrir"
-        rect #9c9c9c
-            frm-->>Administrador: No restaura nada
-        end
-    else Selecciona el archivo de respaldo y confirma el diálogo
-        frm-->>Administrador: Muestra advertencia "¿Desea continuar?"
+    rect #9c9c9c
+        Administrador->>frm: Presiona el botón "Restaurar respaldo"
+        frm-->>Administrador: Muestra el diálogo "Abrir"
+    end
+    alt Usuario cancela diálogo "Abrir"
+        frm-->>Administrador: No restaura nada y mantiene formulario abierto
+    else Usuario selecciona archivo y confirma el diálogo
+        frm-->>Administrador: Muestra la advertencia "¿Desea continuar?"
         alt El usuario presiona "Sí"
-            rect rgba(200, 255, 200, 0.5)
-                frm->>backupBLL: RestoreBackup(filePath)
-                backupBLL->>backupMPP: RestoreBackup(filePath)
-                backupMPP->>bd: Restauración de la BD
-                bd-->>backupMPP: Confirmación de la operación
-                backupMPP-->>backupBLL: true
-                backupBLL-->>frm: true
-                frm-->>Administrador: "Respaldo restaurado correctamente"
-            end
-        else Rechaza la advertencia de restauración
-            rect #9c9c9c
-                frm-->>Administrador: No restaura nada
-            end
+            frm->>backupBLL: RestoreBackup(filePath)
+            activate frm
+            backupBLL->>backupMPP: RestoreBackup(filePath)
+            backupMPP->>bd: Restauración BD con nuevo contenido
+            bd-->>backupMPP: Confirmación de la operación
+            backupMPP-->>backupBLL: true
+            backupBLL-->>frm: true
+            deactivate frm
+            frm-->>Administrador: Muestra "Respaldo restaurado correctamente."
+        else El usuario rechaza la advertencia
+            frm-->>Administrador: No restaura nada y mantiene el formulario abierto
         end
     end

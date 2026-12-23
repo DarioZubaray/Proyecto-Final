@@ -10,6 +10,7 @@ sequenceDiagram
     actor Director
     participant frm as frm : PerformanceForm
     participant courseBLL as courseBLL : CourseBLL
+    participant course@{"type": "entity"} as course : CourseBE
     participant courseMPP as courseMPP : CourseMPP
     participant reportBLL as reportBLL : ReportBLL
     participant reportMPP as reportMPP : ReportMPP
@@ -26,6 +27,10 @@ sequenceDiagram
     dal->>bd: Consulta parametrizada de cursos
     bd-->>dal: Filas resultantes
     dal-->>courseMPP: DataTable
+    loop
+        courseMPP->>course: new CourseBE()
+        course-->>courseMPP: entidad creada
+    end
     courseMPP-->>courseBLL: List<CourseBE>
     courseBLL-->>frm: List<CourseBE>
     deactivate frm

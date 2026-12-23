@@ -9,13 +9,13 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : ClassroomForm
-    participant classroom as classroom : ClassroomBE
+    participant classroom@{ "type" : "entity" } as classroom : ClassroomBE
     participant classroomBLL as classroomBLL : ClassroomBLL
     participant classroomMPP as classroomMPP : ClassroomMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Coordinador,bd: CU-10 Crear Aula - Diagrama Secuencia Completo
+    Note over Coordinador,bd: CU-10 Crear Aula - Diagrama Secuencia Detallado
 
     Coordinador->>frm: Accede a "Aulas" y presiona "Nuevo"
     frm->>classroom: new ClassroomBE()

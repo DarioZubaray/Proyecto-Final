@@ -10,7 +10,7 @@ sequenceDiagram
     actor Usuario
     participant mgmtForm as mgmtForm : TicketManagementForm
     participant frm as frm : TicketForm
-    participant ticket as ticket : TicketBE
+    participant ticket@{ "type" : "entity" } as ticket : TicketBE
     participant ticketBLL as ticketBLL : TicketBLL
     participant ticketMPP as ticketMPP : TicketMPP
     participant dal as dal : AccessDAL

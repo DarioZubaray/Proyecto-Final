@@ -9,7 +9,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : StudentForm
-    participant student as student : StudentBE
+    participant student@{ "type" : "entity" } as student : StudentBE
     participant studentBLL as studentBLL : StudentBLL
     participant studentMPP as studentMPP : StudentMPP
     participant dal as dal : AccessDAL

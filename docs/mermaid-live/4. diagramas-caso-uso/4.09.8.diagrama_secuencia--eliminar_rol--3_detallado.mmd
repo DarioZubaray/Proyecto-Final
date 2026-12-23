@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
+    participant role@{"type": "entity"} as role: RoleBE
     participant roleBLL as roleBLL : RoleBLL
     participant roleMPP as roleMPP : RoleMPP
     participant userBLL as userBLL : UserBLL
@@ -38,6 +39,10 @@ sequenceDiagram
     bd-->>dal: Filas resultantes
     dal-->>roleMPP: DataTable
     roleMPP-->>roleBLL: List<RoleBE>
+    loop
+        roleBLL->>role: new RoleBE
+        role-->>roleBLL: entidad creada
+    end
     roleBLL-->>frm: List<RoleBE>
     deactivate frm
     frm-->>Administrador: Muestra "Gestión de Roles"

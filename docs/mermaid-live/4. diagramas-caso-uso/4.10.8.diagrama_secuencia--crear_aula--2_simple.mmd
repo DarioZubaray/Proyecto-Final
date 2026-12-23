@@ -9,7 +9,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : ClassroomForm
-    participant classroom as classroom : ClassroomBE
+    participant classroom@{ "type" : "entity" } as classroom : ClassroomBE
     participant classroomBLL as classroomBLL : ClassroomBLL
     participant classroomMPP as classroomMPP : ClassroomMPP
     participant dal as dal : AccessDAL

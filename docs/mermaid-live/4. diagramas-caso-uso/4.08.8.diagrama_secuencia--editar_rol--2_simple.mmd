@@ -9,13 +9,13 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
-    participant role as role : RoleBE
     participant roleBLL as roleBLL : RoleBLL
+    participant role@{ "type" : "entity" } as role : RoleBE
     participant roleMPP as roleMPP : RoleMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Administrador,bd: CU-08 Editar Rol y Permisos - Diagrama Secuencia Simple
+    Note over Administrador,bd: CU-08 Editar Rol - Diagrama Secuencia Simple
 
     Administrador->>frm: Elige "Roles" en menú "Administración"
    
@@ -69,4 +69,4 @@ sequenceDiagram
     deactivate frm
     frm-->>Administrador: "Los permisos del rol se guardaron correctamente."
 
-    Note over Administrador,bd: CU-08 Editar Rol y Permisos - Diagrama Secuencia Simple
+    Note over Administrador,bd: CU-08 Editar Rol - Diagrama Secuencia Simple

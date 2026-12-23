@@ -9,13 +9,13 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : UserManagementForm
-    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
+    participant user@{ "type" : "entity" } as user : UserBE
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Administrador,bd: CU-06 Eliminar Usuario - Diagrama de Secuencia Completo
+    Note over Administrador,bd: CU-06 Eliminar Usuario - Diagrama de Secuencia Detallado
 
     Administrador->>frm: Completa "Nombre de usuario" y click "Buscar"
 
@@ -26,6 +26,11 @@ sequenceDiagram
     dal->>bd: Consulta parametrizada de usuarios
     bd-->>dal: Filas resultantes
     dal-->>userMPP: DataTable
+    dal-->>userMPP: DataTable
+    loop
+        userMPP->>user: new UserBE()
+        user-->>userMPP: entidad creada
+    end
     userMPP-->>userBLL: List<UserBE>
     userBLL-->>frm: List<UserBE>
     deactivate frm

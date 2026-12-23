@@ -9,7 +9,7 @@ sequenceDiagram
     autonumber
     actor Profesor
     participant frm as frm : AttendanceForm
-    participant attendance as attendance : AttendanceBE
+    participant attendance@{ "type" : "entity" } as attendance : AttendanceBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant attendanceBLL as attendanceBLL : AttendanceBLL
@@ -109,8 +109,10 @@ sequenceDiagram
                             else Curso asignado al Profesor
                                 rect rgba(200, 255, 200, 0.5)
                                     attendanceBLL-->>frm: true
-                                    frm->>attendance: new AttendanceBE() (por alumno de la grilla)
-                                    attendance-->>frm: registro de asistencia creado
+                                    loop
+                                        frm->>attendance: new AttendanceBE()
+                                        attendance-->>frm: registro de asistencia creado
+                                    end
                                     Note over attendanceBLL,frm: El registro de la asistencia y el mensaje de éxito continúan en el flujo básico
                                 end
                             end

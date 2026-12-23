@@ -9,8 +9,8 @@ sequenceDiagram
     autonumber
     actor Profesor
     participant frm as frm : EvaluationForm
-    participant evaluation as evaluation : EvaluationBE
-    participant grade as grade : GradeBE
+    participant evaluation@{ "type" : "entity" } as evaluation : EvaluationBE
+    participant grade@{ "type" : "entity" }  as grade : GradeBE
     participant courseBLL as courseBLL : CourseBLL
     participant courseMPP as courseMPP : CourseMPP
     participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
@@ -20,7 +20,7 @@ sequenceDiagram
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Profesor,bd: CU-17 Registrar Evaluación y Notas - Diagrama de Secuencia Simple
+    Note over Profesor,bd: CU-17 Registrar Evaluación - Diagrama de Secuencia Simple
 
     Profesor->>frm: Elige "Evaluaciones" en menú "Académico"
     frm->>courseBLL: FindByTeacherId(teacherId)
@@ -92,4 +92,4 @@ sequenceDiagram
     deactivate frm
     frm-->>Profesor: "Evaluación registrada correctamente"
 
-    Note over Profesor,bd: CU-17 Registrar Evaluación y Notas - Diagrama de Secuencia Simple
+    Note over Profesor,bd: CU-17 Registrar Evaluación - Diagrama de Secuencia Simple

@@ -9,6 +9,7 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
+    participant role@{"type": "entity"} as role: RoleBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant roleBLL as roleBLL : RoleBLL
@@ -19,6 +20,9 @@ sequenceDiagram
     Note over Administrador,bd: CU-09 Eliminar Rol - Diagrama de Secuencia Simple
 
     Administrador->>frm: Selecciona rol y presiona "Eliminar"
+    frm->>frm: GetSelectedRole()
+    frm->>role: SelectedItem as RoleBE
+    role-->>frm: entidad obtenida
     frm->>userBLL: CountByRoleId(roleId)
     activate frm
     userBLL->>userMPP: CountByRoleId(roleId)

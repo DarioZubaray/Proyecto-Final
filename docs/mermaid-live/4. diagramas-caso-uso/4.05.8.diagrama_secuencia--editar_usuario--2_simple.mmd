@@ -9,8 +9,8 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant mgmtForm as mgmtForm : UserManagementForm
+   participant user@{ "type" : "entity" } as user : UserBE
     participant frm as frm : UserForm
-    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
@@ -19,6 +19,9 @@ sequenceDiagram
     Note over Administrador,bd: CU-05 Editar Usuario - Diagrama de Secuencia Simple
 
     Administrador->>mgmtForm: Selecciona usuario de grilla y presiona "Editar"
+    mgmtForm->>mgmtForm: GetSelectedUser()
+    mgmtForm->>user: CurrentRow.DataBoundItem as UserBE
+    user-->>mgmtForm: Entidad Obtenida
     mgmtForm-->>frm: ShowDialog(user : UserBE)
     frm-->>Administrador: Muestra "Editar Usuario"
 

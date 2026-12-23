@@ -9,13 +9,13 @@ sequenceDiagram
     autonumber
     actor Administrador
     participant frm as frm : RoleManagementForm
-    participant role as role : RoleBE
     participant roleBLL as roleBLL : RoleBLL
+    participant role@{ "type" : "entity" } as role : RoleBE
     participant roleMPP as roleMPP : RoleMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
 
-    Note over Administrador,bd: CU-08 Editar Rol y Permisos - Diagrama de Secuencia Detallado
+    Note over Administrador,bd: CU-08 Editar Rol - Diagrama de Secuencia Detallado
 
     Administrador->>frm: Elige "Roles" en menú "Administración"
     frm->>roleBLL: GetAllPermissions()
@@ -78,13 +78,15 @@ sequenceDiagram
 
         alt Guardado exitoso
             rect rgba(200, 255, 200, 0.5)
-                roleBLL->>roleMPP: GetPermissionsByRoleId(roleId)
+                Administrador->>frm: Presiona "Guardar"
+                frm->>roleBLL: SavePermissionsroleId, permissionIds()
+                roleBLL->>roleMPP: GetAllPermissions()
                 roleMPP->>dal: Read(consulta, parameters)
                 dal->>bd: Consulta de los permisos del rol
                 bd-->>dal: Filas resultantes
                 dal-->>roleMPP: DataTable
                 roleMPP-->>roleBLL: List<PermissionBE>
-                roleBLL->>roleBLL: Re-agrega los permisos a la lista antes de guardar
+                roleBLL->>roleBLL: Agrega los permisos del sistema si no los tiene
                 roleBLL->>roleMPP: SavePermissions(roleId, permissionIds)
                 roleMPP->>dal: Save(operacion, parameters)
                 dal->>bd: Reemplazo de los permisos asignados del rol

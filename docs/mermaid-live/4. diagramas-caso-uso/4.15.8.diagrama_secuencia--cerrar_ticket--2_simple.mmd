@@ -10,6 +10,7 @@ sequenceDiagram
     actor Usuario
     participant frm as frm : TicketManagementForm
     participant ticketBLL as ticketBLL : TicketBLL
+    participant ticket@{ "type" : "entity" } as ticket : TicketBE
     participant ticketMPP as ticketMPP : TicketMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
@@ -24,6 +25,10 @@ sequenceDiagram
     dal->>bd: Consulta parametrizada de todos los tickets
     bd-->>dal: Filas resultantes
     dal-->>ticketMPP: DataTable
+    loop
+        ticketMPP->>ticket: new TicketBE()
+        ticket-->>ticketMPP: entidad creada
+    end
     ticketMPP-->>ticketBLL: List<TicketBE>
     ticketBLL-->>frm: List<TicketBE>
     deactivate frm

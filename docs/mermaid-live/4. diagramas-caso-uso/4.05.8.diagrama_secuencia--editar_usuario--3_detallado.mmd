@@ -10,8 +10,8 @@ sequenceDiagram
     actor Administrador
     participant mgmtForm as mgmtForm : UserManagementForm
     participant frm as frm : UserForm
-    participant user as user : UserBE
     participant userBLL as userBLL : UserBLL
+    participant user@{ "type" : "entity" } as user : UserBE
     participant userMPP as userMPP : UserMPP
     participant dal as dal : AccessDAL
     participant bd@{ "type" : "database" } as Base de Datos
@@ -27,6 +27,10 @@ sequenceDiagram
     dal->>bd: Consulta parametrizada de usuarios
     bd-->>dal: Filas resultantes
     dal-->>userMPP: DataTable
+    loop
+        userMPP->>user: new UserBE()
+        user-->>userMPP: entidad creada
+    end
     userMPP-->>userBLL: List<UserBE>
     userBLL-->>mgmtForm: List<UserBE>
     deactivate mgmtForm

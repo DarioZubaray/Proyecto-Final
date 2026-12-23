@@ -11,27 +11,27 @@ sequenceDiagram
     participant frm as frm : BackupForm
     participant backupBLL as backupBLL : BackupBLL
     participant backupMPP as backupMPP : BackupMPP
-    participant bd@{ "type" : "database" } as Base de Datos
+    participant bd@{"type":"database"} as Base de Datos
 
     Note over Administrador,bd: CU-21 Restaurar Respaldo - Diagrama de Secuencia Simple
 
     Administrador->>frm: Elige "Respaldo y Restauración"
-    frm-->>Administrador: Muestra "Respaldo y Restauración"
-
-    Administrador->>frm: Presiona botón "Restaurar respaldo"
-    frm-->>Administrador: Muestra el diálogo "Abrir"
-    Administrador->>frm: Selecciona el archivo de respaldo y confirma
-    frm-->>Administrador: Muestra advertencia "¿Desea continuar?"
+    frm-->>Administrador: Muestra el formulario "Respaldo y Restauración"
+    rect #9c9c9c
+        Administrador->>frm: Presiona el botón "Restaurar respaldo"
+        frm-->>Administrador: Muestra el diálogo "Abrir"
+    end
+    Administrador->>frm: Selecciona el archivo de respaldo y confirma el diálogo
+    frm-->>Administrador: Muestra la advertencia "¿Desea continuar?"
     Administrador->>frm: Presiona "Sí"
-
     frm->>backupBLL: RestoreBackup(filePath)
     activate frm
     backupBLL->>backupMPP: RestoreBackup(filePath)
-    backupMPP->>bd: Restauración de la BD
+    backupMPP->>bd: Restauración BD con nuevo contenido
     bd-->>backupMPP: Confirmación de la operación
     backupMPP-->>backupBLL: true
     backupBLL-->>frm: true
     deactivate frm
-    frm-->>Administrador: "Respaldo restaurado correctamente"
-
+    frm-->>Administrador: Muestra "Respaldo restaurado correctamente."
+    
     Note over Administrador,bd: CU-21 Restaurar Respaldo - Diagrama de Secuencia Simple

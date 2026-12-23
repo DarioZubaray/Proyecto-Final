@@ -9,7 +9,7 @@ sequenceDiagram
     autonumber
     actor Coordinador
     participant frm as frm : EnrollmentManagementForm
-    participant course as course : CourseBE
+    participant course@{ "type" : "entity" } as course : CourseBE
     participant enrollmentBLL as enrollmentBLL : EnrollmentBLL
     participant enrollmentMPP as enrollmentMPP : EnrollmentMPP
     participant courseBLL as courseBLL : CourseBLL
@@ -30,6 +30,9 @@ sequenceDiagram
     frm-->>Coordinador: Muestra "¿Desea inscribir a 'alumno' en el curso 'curso'?"
     Coordinador->>frm: Presiona "Sí"
 
+    frm->>frm: GetSelectedStudent()
+    frm->>course: CurrentRow.DataBoundItem as StudentBE
+    course-->>frm: entidad obtenida
     frm->>enrollmentBLL: Enroll(courseId, studentId)
     activate frm
 
