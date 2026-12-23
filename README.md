@@ -16,6 +16,7 @@ This repository groups **all the parts** that make up the final project. Each on
 | **.NET application — README** | [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md) | Documentation of the .NET project: classes, layers, responsibilities, patterns (Composite, Singleton/Multiton, Decorator, Strategy) and SOLID principles. |
 | **Database — SQL scripts** | [`src/sql/`](src/sql/) | Ordered scripts to create, populate and query the `DarioZubaray_TF` database. See [`src/sql/README.md`](src/sql/README.md). |
 | **Installer** | [`installer/`](installer/) | Desktop installer (Inno Setup) in two modes: offline (self-contained) and online (downloads the .NET 10 Desktop Runtime). See [Installation](#installation-exe). |
+| **Images** | [`imgs/`](imgs/) | Images and Gifs required for readme files. |
 | **Diagrams (Mermaid Live)** | [`docs/mermaid-live/`](docs/mermaid-live/) | Diagrams in Mermaid format: use cases, classes, ER and login/logout sequences. |
 | **Documentation site (Docusaurus)** | [`docs/docu-site/`](docs/docu-site/) | Development guide (know-how transfer) published on GitHub Pages: https://dariozubaray.github.io/Proyecto-Final/ |
 | **General documentation (`docs/`)** | [`docs/README.md`](docs/README.md) | Navigation guide for the documentation material (diagrams, EA models and course work). |
@@ -30,14 +31,16 @@ Solution with the following layered architecture (each layer is a project):
 - **MPP** — **mapping** layer: transforms database objects (`DataTable`) into **BE** entities (and vice versa).
 - **BE** — *Business Entities*: entities, DTOs and the **Composite** pattern for roles/permissions.
 
+![demos app layers](imgs/demo-app-layers.jpg)
+
 Four design patterns stand out:
 
-- **Composite** — `RoleComponentBE` (abstract generic entity), `RoleCompositeBE` (composite) and `PermissionLeafBE` (leaf) represent the roles/permissions hierarchy as a tree.
-- **Singleton / Multiton** — `ServiceLocatorBLL` (services singleton) and `SessionManagerBLL` (sessions multiton, one per user).
-- **Decorator** — `ActivityLoggingDecoratorBLL` wraps an activity (`IActivityLogEntryBE`/`ActivityLogEntryBE`) and, when finished, stores a record in the **Activity History**.
-- **Strategy** — `PasswordHasherBLL` chooses among interchangeable hash algorithms (`BcryptPasswordStrategyBLL` and `LegacySha256PasswordStrategyBLL`) for password encryption/verification. The SHA-256 implementation exists **only once** in the system (`LegacySha256PasswordStrategyBLL.HashPayload`) and is shared with the horizontal integrity check (DVH).
+- **[Composite](https://refactoring.guru/design-patterns/composite)** — `RoleComponentBE` (abstract generic entity), `RoleCompositeBE` (composite) and `PermissionLeafBE` (leaf) represent the roles/permissions hierarchy as a tree.
+- **[Singleton](https://refactoring.guru/design-patterns/singleton) / Multiton** — `ServiceLocatorBLL` (services singleton) and `SessionManagerBLL` (sessions multiton, one per user).
+- **[Decorator](https://refactoring.guru/design-patterns/decorator)** — `ActivityLoggingDecoratorBLL` wraps an activity (`IActivityLogEntryBE`/`ActivityLogEntryBE`) and, when finished, stores a record in the **Activity History**.
+- **[Strategy](https://refactoring.guru/design-patterns/strategy)** — `PasswordHasherBLL` chooses among interchangeable hash algorithms (`BcryptPasswordStrategyBLL` and `LegacySha256PasswordStrategyBLL`) for password encryption/verification. The SHA-256 implementation exists **only once** in the system (`LegacySha256PasswordStrategyBLL.HashPayload`) and is shared with the horizontal integrity check (DVH).
 
-In addition, the application applies the **SOLID principles** (SRP, Open/Closed, Liskov, Interface Segregation and Dependency Inversion) — the patterns above materialize them (e.g. **Strategy** implements Open/Closed and enables dependency injection) — all documented in the project README.
+In addition, the application applies the **[SOLID principles](https://en.wikipedia.org/wiki/SOLID)** (SRP, Open/Closed, Liskov, Interface Segregation and Dependency Inversion) — the patterns above materialize them (e.g. **Strategy** implements Open/Closed and enables dependency injection) — all documented in the project README.
 
 For the full detail of classes, layers, responsibilities and patterns, see [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md).
 

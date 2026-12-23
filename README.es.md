@@ -16,6 +16,7 @@ Este repositorio agrupa **todas las partes** que conforman el trabajo final. A c
 | **Aplicación .NET — README** | [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md) | Documentación del proyecto .NET: clases, capas, responsabilidades, patrones (Composite, Singleton/Multiton, Decorator, Strategy) y principios SOLID. |
 | **Base de datos — scripts SQL** | [`src/sql/`](src/sql/) | Scripts ordenados para crear, poblar y consultar la base de datos `DarioZubaray_TF`. Ver [`src/sql/README.md`](src/sql/README.md). |
 | **Instalador** | [`installer/`](installer/) | Instalador de escritorio (Inno Setup) en dos modos: offline (self-contained) y online (descarga .NET 10 Desktop Runtime). Ver [Instalación](#instalación-exe). |
+| **Imagenes** | [`imgs/`](imgs/) | Imagenes and Gifs requiridos para los archivos 'readme'. |
 | **Diagramas (Mermaid Live)** | [`docs/mermaid-live/`](docs/mermaid-live/) | Diagramas en formato Mermaid: casos de uso, clases, ER y secuencias de login/logout. |
 | **Sitio de documentación (Docusaurus)** | [`docs/docu-site/`](docs/docu-site/) | Guía de desarrollo (know-how transfer) publicada en GitHub Pages: https://dariozubaray.github.io/Proyecto-Final/ |
 | **Documentación general (`docs/`)** | [`docs/README.md`](docs/README.md) | Guía de navegación del material de documentación (diagramas, modelos EA y cursada). |
@@ -30,14 +31,16 @@ Solución con la siguiente arquitectura en capas (cada capa es un proyecto):
 - **MPP** — capa de **mapeo**: transforma los objetos de base de datos (`DataTable`) en entidades de **BE** (y viceversa).
 - **BE** — *Business Entities*: entidades, DTOs y el patrón **Composite** de roles/permisos.
 
+![demos app layers](imgs/demo-app-layers.jpg)
+
 Se destacan **cuatro** patrones de diseño:
 
-- **Composite** — `RoleComponentBE` (entidad genérica abstracta), `RoleCompositeBE` (compuesto) y `PermissionLeafBE` (hoja) representan la jerarquía de roles/permisos como un árbol.
-- **Singleton / Multiton** — `ServiceLocatorBLL` (singleton de servicios) y `SessionManagerBLL` (multiton de sesiones, una por usuario).
-- **Decorator** — `ActivityLoggingDecoratorBLL` envuelve una actividad (`IActivityLogEntryBE`/`ActivityLogEntryBE`) y, al finalizar, guarda un registro en el **Historial de Actividad**.
-- **Strategy** — `PasswordHasherBLL` elige entre algoritmos de hash intercambiables (`BcryptPasswordStrategyBLL` y `LegacySha256PasswordStrategyBLL`) para el cifrado/verificación de contraseñas.
+- **[Objeto compuesto (composite)](https://refactoring.guru/es/design-patterns/composite)** — `RoleComponentBE` (entidad genérica abstracta), `RoleCompositeBE` (compuesto) y `PermissionLeafBE` (hoja) representan la jerarquía de roles/permisos como un árbol.
+- **[Instancia única (Singleton)](https://refactoring.guru/es/design-patterns/singleton) / Multiton** — `ServiceLocatorBLL` (singleton de servicios) y `SessionManagerBLL` (multiton de sesiones, una por usuario).
+- **[Decorador (Decorator)](https://refactoring.guru/es/design-patterns/decorator)** — `ActivityLoggingDecoratorBLL` envuelve una actividad (`IActivityLogEntryBE`/`ActivityLogEntryBE`) y, al finalizar, guarda un registro en el **Historial de Actividad**.
+- **[Estrategia (Strategy)](https://refactoring.guru/es/design-patterns/strategy)** — `PasswordHasherBLL` elige entre algoritmos de hash intercambiables (`BcryptPasswordStrategyBLL` y `LegacySha256PasswordStrategyBLL`) para el cifrado/verificación de contraseñas.
 
-Además, la aplicación aplica los **principios SOLID** (SRP, Open/Closed, Liskov, Interface Segregation y Dependency Inversion) — los patrones anteriores los materializan (p. ej. **Strategy** hace Open/Closed y facilita la inyección de dependencias) — todo documentado en el README del proyecto.
+Además, la aplicación aplica los **[principios SOLID](https://es.wikipedia.org/wiki/SOLID)** (SRP, Open/Closed, Liskov, Interface Segregation y Dependency Inversion) — los patrones anteriores los materializan (p. ej. **Strategy** hace Open/Closed y facilita la inyección de dependencias) — todo documentado en el README del proyecto.
 
 Para el detalle completo de clases, capas, responsabilidades y patrones, ver [`src/TrabajoFinal-DarioZubaray/README.md`](src/TrabajoFinal-DarioZubaray/README.md).
 
