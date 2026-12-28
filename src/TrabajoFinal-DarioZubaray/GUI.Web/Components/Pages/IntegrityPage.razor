@@ -1,0 +1,165 @@
+@inject IIntegrityBLL IntegrityBLL
+@inject IUserBLL UserBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    <div class="crud-toolbar">
+        <span class="muted">@Resources.Integrity_InfoLabel</span>
+        <div class="crud-actions">
+            <button class="btn" disabled="@(_violations.Count == 0)" @onclick="EditAsync">
+                @Resources.Integrity_EditButton
+            </button>
+            <button class="btn btn-primary" disabled="@(_violations.Count == 0)" @onclick="AcceptAsync">
+                @Resources.Integrity_AcceptButton
+            </button>
+            <button class="btn" @onclick="RefreshAsync">
+                @Resources.Integrity_RefreshButton
+            </button>
+        </div>
+    </div>
+
+    <AppGrid TItem="IntegrityViolationBE"
+             Items="_violations"
+             SelectedItem="_selected"
+             OnRowClick="OnSelect"
+             ColumnCount="5"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>@Resources.Integrity_ColTable</th>
+            <th>@Resources.Integrity_ColRowId</th>
+            <th>@Resources.Integrity_ColDescription</th>
+            <th>@Resources.Integrity_ColStoredHash</th>
+            <th>@Resources.Integrity_ColComputedHash</th>
+        </ColumnsHeader>
+        <RowTemplate Context="violation">
+            <td>@violation.TableName</td>
+            <td>@violation.RowId</td>
+            <td>@violation.Description</td>
+            <td><code class="hash-cell">@violation.StoredHash</code></td>
+            <td><code class="hash-cell">@violation.ComputedHash</code></td>
+        </RowTemplate>
+    </AppGrid>
+</div>
+
+<UserEditorModal Visible="_editorVisible"
+                 VisibleChanged="OnEditorVisibleChanged"
+                 User="_editing"
+                 IsNew="false"
+                 OnSaved="OnUserSaved" />
+
+@code {
+    private List<IntegrityViolationBE> _violations = new();
+    private IntegrityViolationBE? _selected;
+    private UserBE? _editing;
+    private bool _editorVisible;
+
+    protected override void OnInitialized()
+    {
+        LoadViolations();
+    }
+
+    private void LoadViolations()
+    {
+        _violations = IntegrityBLL.GetViolations();
+        _selected = null;
+    }
+
+    private void OnSelect(IntegrityViolationBE violation)
+    {
+        _selected = violation;
+    }
+
+    private static bool IsEditableViolation(IntegrityViolationBE violation)
+    {
+        return UserDvhVerifierBLL.TABLE_NAME.Equals(
+            violation.TableName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task EditAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.Integrity_SelectRow, ErrorCodesBLL.Validation.NoSelection));
+            return;
+        }
+
+        if (!IsEditableViolation(_selected))
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.Integrity_SelectRow, ErrorCodesBLL.Integrity.ResolveFailed));
+            return;
+        }
+
+        UserBE? user = UserBLL.FindById(new UserBE { Id = _selected.RowId });
+
+        if (user == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.Integrity_AcceptFailed, ErrorCodesBLL.Integrity.ResolveFailed));
+            LoadViolations();
+            return;
+        }
+
+        _editing = user;
+        _editorVisible = true;
+    }
+
+    private async Task AcceptAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.Integrity_SelectRow, ErrorCodesBLL.Validation.NoSelection));
+            return;
+        }
+
+        string message = string.Format(Resources.Integrity_AcceptConfirmMessage, _selected.RowId);
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.Common_Confirm,
+            message,
+            Resources.Integrity_AcceptButton,
+            Resources.UserForm_Cancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (IntegrityBLL.AcceptAndRegenerate(_selected))
+        {
+            Toasts.Success(Resources.Integrity_AcceptSuccess);
+        }
+        else
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.Integrity_AcceptFailed, ErrorCodesBLL.Integrity.ResolveFailed));
+        }
+
+        LoadViolations();
+    }
+
+    private Task RefreshAsync()
+    {
+        LoadViolations();
+        return Task.CompletedTask;
+    }
+
+    private Task OnEditorVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            _editing = null;
+        }
+
+        _editorVisible = visible;
+        return Task.CompletedTask;
+    }
+
+    private void OnUserSaved()
+    {
+        LoadViolations();
+    }
+}

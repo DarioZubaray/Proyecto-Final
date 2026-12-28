@@ -1,0 +1,151 @@
+@inject SessionAuthStateProvider Auth
+@inject IUserBLL UserBLL
+@inject ThemeService Theme
+@inject ToastService Toasts
+
+<div class="page-center">
+    <div class="form-card">
+        <div class="form-card-title">
+            <Icon Name="settings" Size="22" />
+            <h2>@Resources.Preferences_GroupBox</h2>
+        </div>
+
+        <Field Label="@Resources.Preferences_LanguageLabel" Error="@_languageError">
+            <select class="input" value="@_language" @onchange="OnLanguageChanged">
+                @foreach (LanguageItemBLL language in _languages)
+                {
+                    <option value="@language.Code">@language.DisplayName</option>
+                }
+            </select>
+        </Field>
+
+        <Field Label="@Resources.Preferences_ThemeLabel" Error="@_themeError">
+            <select class="input" value="@_theme" @onchange="OnThemeChanged">
+                @foreach (ThemeOption theme in _themes)
+                {
+                    <option value="@theme.Code">@theme.DisplayName</option>
+                }
+            </select>
+        </Field>
+
+        <div class="form-card-actions">
+            <button class="btn btn-primary" @onclick="SaveAsync" disabled="@_busy">
+                @Resources.Preferences_SaveButton
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private sealed class ThemeOption
+    {
+        public string Code { get; init; } = string.Empty;
+        public string DisplayName { get; init; } = string.Empty;
+    }
+
+    private readonly List<LanguageItemBLL> _languages = CultureHelperBLL.GetSupportedLanguages();
+    private readonly List<ThemeOption> _themes = new()
+    {
+        new ThemeOption { Code = "System", DisplayName = Resources.Theme_System },
+        new ThemeOption { Code = "Light", DisplayName = Resources.Theme_Light },
+        new ThemeOption { Code = "Dark", DisplayName = Resources.Theme_Dark }
+    };
+
+    private string _language = CultureHelperBLL.DefaultLanguage;
+    private string _theme = "System";
+    private string? _languageError;
+    private string? _themeError;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        UserBE? user = Auth.CurrentUser;
+
+        if (user != null)
+        {
+            _language = string.IsNullOrWhiteSpace(user.Language)
+                ? CultureHelperBLL.DefaultLanguage
+                : user.Language;
+            _theme = string.IsNullOrWhiteSpace(user.Theme) ? "System" : user.Theme;
+        }
+    }
+
+    private Task OnLanguageChanged(ChangeEventArgs e)
+    {
+        _language = e.Value?.ToString() ?? CultureHelperBLL.DefaultLanguage;
+        _languageError = null;
+        return Task.CompletedTask;
+    }
+
+    private Task OnThemeChanged(ChangeEventArgs e)
+    {
+        _theme = e.Value?.ToString() ?? "System";
+        _themeError = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _languageError = null;
+        _themeError = null;
+
+        if (string.IsNullOrEmpty(_language) || string.IsNullOrEmpty(_theme))
+        {
+            string required = ErrorText.WithCode(
+                Resources.Preferences_LanguageThemeRequired,
+                ErrorCodesBLL.Validation.LanguageThemeRequired);
+
+            if (string.IsNullOrEmpty(_language))
+            {
+                _languageError = required;
+            }
+
+            if (string.IsNullOrEmpty(_theme))
+            {
+                _themeError = required;
+            }
+
+            return;
+        }
+
+        UserBE? user = Auth.CurrentUser;
+
+        if (user == null)
+        {
+            return;
+        }
+
+        _busy = true;
+
+        try
+        {
+            bool languageSaved = UserBLL.UpdateLanguage(user.Id, _language);
+            bool themeSaved = UserBLL.UpdateTheme(user.Id, _theme);
+
+            if (!languageSaved || !themeSaved)
+            {
+                return;
+            }
+
+            Auth.CurrentSession?.UpdateLanguage(_language);
+            Auth.CurrentSession?.UpdateTheme(_theme);
+
+            AppPreferencesBLL.SavePreferences(_language, _theme);
+            Resources.Culture = new System.Globalization.CultureInfo(_language);
+
+            await Theme.SetAsync(_theme);
+
+            Toasts.Success(Resources.Preferences_SaveSuccess);
+            Auth.Refresh();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

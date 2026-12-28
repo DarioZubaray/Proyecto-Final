@@ -1,0 +1,202 @@
+@inject ICourseBLL CourseBLL
+@inject IReportBLL ReportBLL
+@inject DialogService Dialogs
+
+<div class="report-page">
+    @if (_noCourses)
+    {
+        <div class="report-notice">@Resources.PerformanceForm_NoCourses</div>
+    }
+
+    <div class="report-top">
+        <section class="report-panel">
+            <div class="report-panel-title">@Resources.PerformanceForm_CoursesTitle</div>
+            <div class="report-search">
+                <SearchBox Placeholder="@Resources.PerformanceForm_CourseSearchLabel" OnSearch="SearchCourses" />
+            </div>
+            <AppGrid TItem="CourseBE"
+                     Items="_courses"
+                     SelectedItem="_selectedCourse"
+                     OnRowClick="OnSelectCourse"
+                     ColumnCount="5"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.CourseManagementForm_ColName</th>
+                    <th>@Resources.CourseManagementForm_ColDay</th>
+                    <th>@Resources.CourseManagementForm_ColStartTime</th>
+                    <th>@Resources.CourseManagementForm_ColEndTime</th>
+                    <th>@Resources.CourseManagementForm_ColClassroom</th>
+                </ColumnsHeader>
+                <RowTemplate Context="course">
+                    <td>@course.Name</td>
+                    <td>@GetDayOfWeekName(course.DayOfWeek)</td>
+                    <td>@FormatTime(course.StartTime)</td>
+                    <td>@FormatTime(course.EndTime)</td>
+                    <td>@(course.ClassroomName ?? "-")</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+
+        <section class="report-panel report-side">
+            <button class="btn btn-primary" disabled="@_noCourses" @onclick="ConsultAsync">
+                @Resources.PerformanceForm_ConsultButton
+            </button>
+            @if (_stats != null)
+            {
+                <div class="report-stats">@_stats</div>
+            }
+        </section>
+    </div>
+
+    @if (_rows.Count > 0)
+    {
+        <section class="report-results">
+            <AppGrid TItem="StudentPerformanceBE"
+                     Items="_rows"
+                     ColumnCount="5"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.PerformanceForm_ColStudent</th>
+                    <th class="center">@Resources.PerformanceForm_ColAttendance</th>
+                    <th class="center">@Resources.PerformanceForm_ColGradesCount</th>
+                    <th class="center">@Resources.PerformanceForm_ColAverage</th>
+                    <th class="center">@Resources.PerformanceForm_ColStatus</th>
+                </ColumnsHeader>
+                <RowTemplate Context="row">
+                    <td>@row.StudentName</td>
+                    <td class="center">@(row.AttendancePercent.HasValue ? row.AttendancePercent.Value.ToString() : "—")</td>
+                    <td class="center">@(row.GradesCount > 0 ? row.GradesCount.ToString() : "—")</td>
+                    <td class="center">@(row.Average.HasValue ? row.Average.Value.ToString("0.00") : "—")</td>
+                    <td class="center">@GetStatusText(row.Average)</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+    }
+
+    <section class="report-charts">
+        <ReportCharts Performance="_rows" NoDataMessage="@_chartMessage" />
+    </section>
+</div>
+
+@code {
+    private List<CourseBE> _allCourses = new();
+    private List<CourseBE> _courses = new();
+    private List<StudentPerformanceBE> _rows = new();
+    private CourseBE? _selectedCourse;
+    private string? _stats;
+    private string _chartMessage = Resources.Chart_GenerateFirst;
+    private bool _noCourses;
+
+    protected override void OnInitialized()
+    {
+        _allCourses = CourseBLL.FindAll().Where(c => c.IsActive).ToList();
+        _courses = _allCourses;
+        _noCourses = _allCourses.Count == 0;
+
+        if (_courses.Count > 0)
+        {
+            _selectedCourse = _courses[0];
+        }
+    }
+
+    private void OnSelectCourse(CourseBE course)
+    {
+        _selectedCourse = course;
+    }
+
+    private void SearchCourses(string text)
+    {
+        _courses = string.IsNullOrWhiteSpace(text)
+            ? _allCourses
+            : _allCourses
+                .Where(c => c.Name.IndexOf(text.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
+                .ToList();
+
+        if (_courses.Count > 0 && (_selectedCourse == null || !_courses.Any(c => c.Id == _selectedCourse.Id)))
+        {
+            _selectedCourse = _courses[0];
+        }
+        else if (_courses.Count == 0)
+        {
+            _selectedCourse = null;
+        }
+    }
+
+    private async Task ConsultAsync()
+    {
+        if (_selectedCourse == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.PerformanceForm_SelectCourse, ErrorCodesBLL.Validation.NoSelection),
+                Resources.PerformanceForm_ValidationTitle);
+            return;
+        }
+
+        List<StudentPerformanceBE> performance = ReportBLL.GetCoursePerformance(_selectedCourse.Id);
+
+        if (performance.Count == 0)
+        {
+            _rows = new();
+            _stats = null;
+            _chartMessage = Resources.Chart_GenerateFirst;
+            await Dialogs.AlertAsync(
+                Resources.PerformanceForm_NoStudents,
+                Resources.PerformanceForm_ValidationTitle);
+            return;
+        }
+
+        _rows = performance;
+        _chartMessage = Resources.Chart_NoGrades;
+        ShowStatistics(performance);
+    }
+
+    private void ShowStatistics(List<StudentPerformanceBE> performance)
+    {
+        ReportStatisticsBE statistics = ReportStatisticsHelper.Compute(performance);
+
+        _stats = string.Format(
+            Resources.PerformanceForm_Stats,
+            statistics.TotalStudents,
+            statistics.StudentsWithGrades,
+            statistics.GeneralAverage.HasValue
+                ? statistics.GeneralAverage.Value.ToString("0.00")
+                : "—",
+            statistics.Approved,
+            statistics.Failed,
+            statistics.AverageAttendance.HasValue
+                ? statistics.AverageAttendance.Value.ToString()
+                : "—");
+    }
+
+    private static string GetStatusText(decimal? average)
+    {
+        if (!average.HasValue)
+        {
+            return Resources.PerformanceForm_NoGrades;
+        }
+
+        return average.Value >= ReportStatisticsHelper.MinimumPassingGrade
+            ? Resources.PerformanceForm_Pass
+            : Resources.PerformanceForm_Fail;
+    }
+
+    private static string GetDayOfWeekName(int? day)
+    {
+        return day switch
+        {
+            1 => Resources.Day_Monday,
+            2 => Resources.Day_Tuesday,
+            3 => Resources.Day_Wednesday,
+            4 => Resources.Day_Thursday,
+            5 => Resources.Day_Friday,
+            6 => Resources.Day_Saturday,
+            7 => Resources.Day_Sunday,
+            _ => "-"
+        };
+    }
+
+    private static string FormatTime(TimeSpan? time)
+    {
+        return time.HasValue ? time.Value.ToString(@"hh\:mm") : "-";
+    }
+}

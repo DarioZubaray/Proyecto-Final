@@ -1,0 +1,178 @@
+@inject SessionAuthStateProvider Auth
+@inject TabManagerService Tabs
+@inject ThemeService Theme
+@inject NavigationManager Nav
+@implements IDisposable
+
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <span class="brand-mark">◆</span>
+        @if (!IsCollapsed)
+        {
+            <span class="brand-title">@Resources.Main_Title</span>
+        }
+        <button class="icon-btn collapse-btn" @onclick="OnToggle" title="@(IsCollapsed ? "Expandir" : "Contraer")">
+            <Icon Name="chevron-left" />
+        </button>
+    </div>
+
+    <nav class="sidebar-nav">
+        @foreach (var group in Groups)
+        {
+            @if (AppMenu.IsGroupVisible(group, Session, User))
+            {
+                @if (!IsCollapsed)
+                {
+                    <div class="nav-group-title">@AppMenu.GroupTitle(group)</div>
+                }
+
+                @foreach (var menu in AppMenu.VisibleIn(group, Session, User))
+                {
+                    <button class="nav-item @(IsActive(menu) ? "active" : "")"
+                            title="@menu.Title()"
+                            @onclick="() => OnClickAsync(menu)">
+                        <Icon Name="@menu.Icon" />
+                        @if (!IsCollapsed)
+                        {
+                            <span class="nav-label">@menu.Title()</span>
+                        }
+                    </button>
+                }
+            }
+        }
+    </nav>
+
+    <div class="sidebar-footer">
+        @if (!IsCollapsed && User != null)
+        {
+            <div class="user-info">
+                <div class="user-name">@User.UserName</div>
+                <div class="user-role">@RoleNames</div>
+            </div>
+        }
+        <div class="footer-actions">
+            <button class="icon-btn" title="Tema" @onclick="ToggleThemeAsync">
+                <Icon Name="theme" />
+            </button>
+            <button class="icon-btn" title="@Resources.Main_MenuLogout" @onclick="LogoutAsync">
+                <Icon Name="log-out" />
+            </button>
+        </div>
+    </div>
+</aside>
+
+@code {
+    private static readonly string[] Groups =
+    {
+        AppMenu.GroupFile,
+        AppMenu.GroupAdmin,
+        AppMenu.GroupAcademic,
+        AppMenu.GroupSupport,
+        AppMenu.GroupHelp
+    };
+
+    [Parameter]
+    public bool IsCollapsed { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    private SessionManagerBLL? Session => Auth.CurrentSession;
+    private UserBE? User => Auth.CurrentUser;
+
+    private string RoleNames
+    {
+        get
+        {
+            if (Session?.RoleTree == null)
+            {
+                return "-";
+            }
+
+            var names = CollectRoleNames(Session.RoleTree);
+            var distinct = names.Distinct().ToList();
+            return distinct.Any() ? string.Join(", ", distinct) : "-";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Tabs.Changed += OnTabsChanged;
+    }
+
+    private void OnTabsChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private bool IsActive(MenuDefinition menu)
+    {
+        if (menu.IsAction || Tabs.ActiveTabId == null)
+        {
+            return false;
+        }
+
+        var active = Tabs.Tabs.FirstOrDefault(t => t.Id == Tabs.ActiveTabId);
+        return active?.Key == menu.Id;
+    }
+
+    private Task OnClickAsync(MenuDefinition menu)
+    {
+        if (menu.IsAction)
+        {
+            return LogoutAsync();
+        }
+
+        Tabs.Open(menu);
+        return Task.CompletedTask;
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        await Theme.ToggleAsync();
+    }
+
+    private async Task LogoutAsync()
+    {
+        var user = User;
+        int userId = user?.Id ?? 0;
+        string userName = user?.UserName ?? string.Empty;
+
+        Tabs.CloseAll();
+        Auth.SignOut();
+
+        if (userId > 0)
+        {
+            try
+            {
+                ServiceLocatorBLL.CreateActivityBLL().LogLogout(userId, userName);
+            }
+            catch
+            {
+            }
+        }
+
+        Nav.NavigateTo("/login");
+    }
+
+    private static List<string> CollectRoleNames(RoleComponentBE component)
+    {
+        var names = new List<string>();
+
+        if (component is RoleCompositeBE composite)
+        {
+            names.Add(composite.Name);
+            foreach (var child in composite.GetChildren())
+            {
+                names.AddRange(CollectRoleNames(child));
+            }
+        }
+
+        return names;
+    }
+
+    public void Dispose()
+    {
+        Tabs.Changed -= OnTabsChanged;
+    }
+}

@@ -1,0 +1,50 @@
+@page "/"
+@inject SessionAuthStateProvider Auth
+@inject TabManagerService Tabs
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>@Resources.Main_Title</PageTitle>
+
+<div class="panes">
+    @if (Tabs.Tabs.Count == 0)
+    {
+        <div class="empty-workspace">
+            <Icon Name="home" Size="48" />
+            <h1>@Resources.Main_Title</h1>
+            <p>Seleccioná un elemento del menú para abrirlo en una pestaña.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var tab in Tabs.Tabs)
+        {
+            <div class="pane @(tab.Id == Tabs.ActiveTabId ? "active" : "")" @key="tab.Id">
+                <DynamicComponent Type="tab.ComponentType" Parameters="tab.Parameters" />
+            </div>
+        }
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (Auth.CurrentSession == null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        Tabs.Changed += OnTabsChanged;
+    }
+
+    private void OnTabsChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Tabs.Changed -= OnTabsChanged;
+    }
+}

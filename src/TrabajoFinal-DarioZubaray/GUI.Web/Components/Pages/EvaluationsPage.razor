@@ -1,0 +1,341 @@
+@inject ICourseBLL CourseBLL
+@inject IEnrollmentBLL EnrollmentBLL
+@inject IEvaluationBLL EvaluationBLL
+@inject SessionAuthStateProvider Auth
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="eval-page">
+    @if (_noCourses)
+    {
+        <div class="eval-notice">@Resources.EvaluationForm_NoCourses</div>
+    }
+
+    <div class="eval-top">
+        <section class="eval-panel">
+            <div class="eval-panel-title">@Resources.EvaluationForm_CoursesTitle</div>
+            <div class="eval-search">
+                <SearchBox Placeholder="@Resources.EvaluationForm_CourseSearchLabel" OnSearch="SearchCoursesAsync" />
+            </div>
+            <AppGrid TItem="CourseBE"
+                     Items="_courses"
+                     SelectedItem="_selectedCourse"
+                     OnRowClick="OnSelectCourse"
+                     ColumnCount="5"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.CourseManagementForm_ColName</th>
+                    <th>@Resources.CourseManagementForm_ColDay</th>
+                    <th>@Resources.CourseManagementForm_ColStartTime</th>
+                    <th>@Resources.CourseManagementForm_ColEndTime</th>
+                    <th>@Resources.CourseManagementForm_ColClassroom</th>
+                </ColumnsHeader>
+                <RowTemplate Context="course">
+                    <td>@course.Name</td>
+                    <td>@GetDayOfWeekName(course.DayOfWeek)</td>
+                    <td>@FormatTime(course.StartTime)</td>
+                    <td>@FormatTime(course.EndTime)</td>
+                    <td>@(course.ClassroomName ?? "-")</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+
+        <section class="eval-panel">
+            <div class="eval-controls">
+                <div class="eval-field-row">
+                    <span class="eval-label">@Resources.EvaluationForm_NameLabel</span>
+                    <input class="input eval-name" type="text" value="@_name"
+                           @oninput="e => _name = e.Value?.ToString() ?? string.Empty" />
+                </div>
+                <div class="eval-field-row">
+                    <span class="eval-label">@Resources.EvaluationForm_DateLabel</span>
+                    <input class="input eval-date" type="date" value="@_date.ToString("yyyy-MM-dd")"
+                           min="@_minDate" max="@_maxDate" @onchange="OnDateChange" />
+                    <button class="btn" disabled="@_noCourses" @onclick="LoadStudentsAsync">
+                        @Resources.EvaluationForm_LoadStudentsButton
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    @if (_rows.Count > 0)
+    {
+        <section class="eval-grid">
+            <AppGrid TItem="GradeRow"
+                     Items="_rows"
+                     ColumnCount="2"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.EvaluationForm_ColStudent</th>
+                    <th>@Resources.EvaluationForm_ColGrade</th>
+                </ColumnsHeader>
+                <RowTemplate Context="row">
+                    <td>@row.Student</td>
+                    <td class="eval-grade-cell">
+                        <input class="input eval-grade-input" type="text" value="@row.GradeText"
+                               @oninput="e => row.GradeText = e.Value?.ToString() ?? string.Empty" />
+                    </td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+    }
+
+    <div class="eval-save">
+        <button class="btn btn-primary" @onclick="SaveAsync">
+            @Resources.EvaluationForm_SaveButton
+        </button>
+    </div>
+</div>
+
+@code {
+    private sealed class GradeRow
+    {
+        public int StudentId { get; set; }
+        public string Student { get; set; } = string.Empty;
+        public string GradeText { get; set; } = string.Empty;
+    }
+
+    private List<CourseBE> _teacherCourses = new();
+    private List<CourseBE> _courses = new();
+    private List<GradeRow> _rows = new();
+    private CourseBE? _selectedCourse;
+    private DateTime _date = DateTime.Today;
+    private string _name = string.Empty;
+    private bool _noCourses;
+
+    private string _minDate => _selectedCourse?.StartDate.ToString("yyyy-MM-dd") ?? string.Empty;
+    private string _maxDate => _selectedCourse?.EndDate.ToString("yyyy-MM-dd") ?? string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _teacherCourses = CourseBLL.FindByTeacherId(Auth.CurrentUser?.Id ?? 0);
+        _courses = _teacherCourses;
+        _noCourses = _teacherCourses.Count == 0;
+
+        if (_courses.Count > 0)
+        {
+            SelectCourse(_courses[0]);
+        }
+    }
+
+    private void OnSelectCourse(CourseBE course)
+    {
+        if (_selectedCourse?.Id == course.Id)
+        {
+            return;
+        }
+
+        SelectCourse(course);
+        _rows = new();
+    }
+
+    private void SelectCourse(CourseBE course)
+    {
+        _selectedCourse = course;
+        ClampDateToCourse();
+    }
+
+    private void ClampDateToCourse()
+    {
+        if (_selectedCourse == null)
+        {
+            return;
+        }
+
+        DateTime min = _selectedCourse.StartDate.Date;
+        DateTime max = _selectedCourse.EndDate.Date;
+
+        if (min > max)
+        {
+            return;
+        }
+
+        if (_date.Date < min)
+        {
+            _date = min;
+        }
+        else if (_date.Date > max)
+        {
+            _date = max;
+        }
+    }
+
+    private void OnDateChange(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out DateTime parsed))
+        {
+            _date = parsed.Date;
+            ClampDateToCourse();
+        }
+    }
+
+    private Task SearchCoursesAsync(string text)
+    {
+        _courses = string.IsNullOrWhiteSpace(text)
+            ? _teacherCourses
+            : _teacherCourses.Where(c => c.Name.IndexOf(text.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+        if (_courses.Count > 0)
+        {
+            if (_selectedCourse == null || !_courses.Any(c => c.Id == _selectedCourse.Id))
+            {
+                SelectCourse(_courses[0]);
+                _rows = new();
+            }
+        }
+        else
+        {
+            _selectedCourse = null;
+            _rows = new();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadStudentsAsync()
+    {
+        if (_selectedCourse == null)
+        {
+            return;
+        }
+
+        List<EnrollmentBE> enrollments = EnrollmentBLL.FindAll()
+            .Where(i => i.CourseId == _selectedCourse.Id && i.IsActive)
+            .ToList();
+
+        if (enrollments.Count == 0)
+        {
+            _rows = new();
+            await Dialogs.AlertAsync(
+                Resources.EvaluationForm_NoStudents,
+                Resources.EvaluationForm_ValidationTitle);
+            return;
+        }
+
+        _rows = enrollments
+            .Select(enrollment => new GradeRow
+            {
+                StudentId = enrollment.StudentId,
+                Student = enrollment.StudentName ?? string.Empty,
+                GradeText = string.Empty
+            })
+            .ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_selectedCourse == null)
+        {
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_SelectCourse,
+                Resources.EvaluationForm_ValidationTitle);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(
+                    Resources.EvaluationForm_NameRequired,
+                    ErrorCodesBLL.Business.EvaluationNameRequired),
+                Resources.EvaluationForm_ValidationTitle);
+            return;
+        }
+
+        if (_date.Date < _selectedCourse.StartDate.Date || _date.Date > _selectedCourse.EndDate.Date)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(
+                    Resources.EvaluationForm_DateOutOfRange,
+                    ErrorCodesBLL.Business.EvaluationDateOutOfRange),
+                Resources.EvaluationForm_ValidationTitle);
+            return;
+        }
+
+        if (_rows.Count == 0)
+        {
+            await Dialogs.AlertAsync(
+                Resources.EvaluationForm_NoStudents,
+                Resources.EvaluationForm_ValidationTitle);
+            return;
+        }
+
+        List<GradeBE> grades = new();
+
+        foreach (GradeRow row in _rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.GradeText))
+            {
+                continue;
+            }
+
+            if (!decimal.TryParse(row.GradeText, out decimal gradeValue) || gradeValue < 0 || gradeValue > 10)
+            {
+                await Dialogs.AlertAsync(
+                    ErrorText.WithCode(
+                        Resources.EvaluationForm_GradeOutOfRange,
+                        ErrorCodesBLL.Business.GradeOutOfRange),
+                    Resources.EvaluationForm_ValidationTitle);
+                return;
+            }
+
+            grades.Add(new GradeBE
+            {
+                StudentId = row.StudentId,
+                Grade = gradeValue
+            });
+        }
+
+        EvaluationBE evaluation = new()
+        {
+            CourseId = _selectedCourse.Id,
+            Name = _name.Trim(),
+            Date = _date.Date,
+            CreatedBy = Auth.CurrentUser?.Id ?? 0
+        };
+
+        try
+        {
+            if (EvaluationBLL.Save(evaluation, grades))
+            {
+                Toasts.Success(Resources.EvaluationForm_Saved);
+                ClearForm();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.EvaluationForm_ValidationTitle);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.EvaluationForm_ValidationTitle);
+        }
+    }
+
+    private void ClearForm()
+    {
+        _name = string.Empty;
+        _rows = new();
+    }
+
+    private static string GetDayOfWeekName(int? day)
+    {
+        return day switch
+        {
+            1 => Resources.Day_Monday,
+            2 => Resources.Day_Tuesday,
+            3 => Resources.Day_Wednesday,
+            4 => Resources.Day_Thursday,
+            5 => Resources.Day_Friday,
+            6 => Resources.Day_Saturday,
+            7 => Resources.Day_Sunday,
+            _ => "-"
+        };
+    }
+
+    private static string FormatTime(TimeSpan? time)
+    {
+        return time.HasValue ? time.Value.ToString(@"hh\:mm") : "-";
+    }
+}

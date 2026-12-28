@@ -1,0 +1,215 @@
+@page "/login"
+@layout EmptyLayout
+@inject SessionAuthStateProvider Auth
+@inject NavigationManager Nav
+
+<PageTitle>@Resources.Login_Title</PageTitle>
+
+<div class="login-shell">
+    <div class="login-card">
+        <div class="login-brand">
+            <span class="brand-mark">◆</span>
+            <h1>@Resources.Main_Title</h1>
+        </div>
+
+        <div class="login-box-title">@Resources.Login_Title</div>
+
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <div class="login-message error">@_message</div>
+        }
+
+        @if (_integrityWarning)
+        {
+            <div class="login-message warning">@Resources.Auth_IntegrityBlocked</div>
+        }
+
+        <div class="field">
+            <label class="field-label" for="login-user">@Resources.Login_UsernameLabel</label>
+            <input id="login-user" class="input" type="text" autocomplete="username"
+                   @bind="_username" @bind:event="oninput" @onkeydown="OnUserKeyDownAsync" />
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="login-pass">@Resources.Login_PasswordLabel</label>
+            <input id="login-pass" class="input" type="password" autocomplete="current-password"
+                   @ref="_passwordInput" @bind="_password" @bind:event="oninput" @onkeydown="OnPasswordKeyDownAsync" />
+        </div>
+
+        <button class="btn btn-primary btn-block" @onclick="LoginAsync" disabled="@_busy">
+            @Resources.Login_Button
+        </button>
+
+        <div class="db-status @(_dbConnected ? "ok" : "fail")">
+            <span class="db-dot"></span>
+            <span>@_dbStatusText</span>
+            @if (!_dbConnected && _dbChecked)
+            {
+                <button class="btn-link" @onclick="CheckDatabaseAsync" disabled="@_checking">
+                    @Resources.Login_RetryButton
+                </button>
+            }
+        </div>
+
+        <div class="login-footer">@Resources.Login_Developer</div>
+    </div>
+</div>
+
+@code {
+    private IAuthBLL _authBLL = default!;
+    private IIntegrityBLL _integrityBLL = default!;
+
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private string _message = string.Empty;
+    private string _dbStatusText = string.Empty;
+    private bool _dbConnected;
+    private bool _dbChecked;
+    private bool _checking;
+    private bool _busy;
+    private bool _integrityWarning;
+
+    private ElementReference _passwordInput;
+
+    protected override void OnInitialized()
+    {
+        _authBLL = ServiceLocatorBLL.CreateAuthBLL();
+        _integrityBLL = ServiceLocatorBLL.CreateIntegrityBLL();
+        _dbStatusText = Resources.Login_DbChecking;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CheckDatabaseAsync();
+    }
+
+    private async Task CheckDatabaseAsync()
+    {
+        _checking = true;
+        _dbStatusText = Resources.Login_DbChecking;
+
+        bool connected = await Task.Run(TryTestConnection);
+
+        _dbConnected = connected;
+        _dbChecked = true;
+        _checking = false;
+
+        if (connected)
+        {
+            _dbStatusText = Resources.Login_DbConnected;
+            await RunIntegrityScanAsync(true);
+        }
+        else
+        {
+            _dbStatusText = Resources.Login_DbDisconnected;
+        }
+    }
+
+    private bool TryTestConnection()
+    {
+        try
+        {
+            return _authBLL.TestConnection();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task RunIntegrityScanAsync(bool warnIfViolations)
+    {
+        try
+        {
+            await Task.Run(() => _integrityBLL.Scan());
+            _integrityWarning = warnIfViolations && IntegrityStateBLL.LastScanHasFailures;
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task LoginAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _message = string.Empty;
+        _integrityWarning = false;
+
+        if (string.IsNullOrEmpty(_username) || string.IsNullOrEmpty(_password))
+        {
+            _message = ErrorText.WithCode(
+                Resources.Auth_RequiredFields,
+                ErrorCodesBLL.Auth.RequiredFields);
+            return;
+        }
+
+        if (!TryTestConnection())
+        {
+            _message = string.Format(Resources.Auth_DbUnavailable, ErrorCodesBLL.Database.Unavailable);
+            _dbConnected = false;
+            _dbStatusText = Resources.Login_DbDisconnected;
+            return;
+        }
+
+        _busy = true;
+
+        try
+        {
+            await RunIntegrityScanAsync(false);
+
+            LoginResultBE result = _authBLL.Login(_username, _password);
+
+            if (!result.Success)
+            {
+                _message = ErrorText.WithCode(result.Message, result.ErrorCode);
+                return;
+            }
+
+            if (IntegrityStateBLL.LastScanHasFailures)
+            {
+                _integrityWarning = true;
+            }
+
+            LogLogin(result.User);
+            Auth.SignIn(result.User);
+            AppPreferencesBLL.SavePreferences(result.User.Language, result.User.Theme);
+
+            Nav.NavigateTo("/");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OnUserKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await _passwordInput.FocusAsync();
+        }
+    }
+
+    private async Task OnPasswordKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await LoginAsync();
+        }
+    }
+
+    private void LogLogin(UserBE user)
+    {
+        try
+        {
+            ServiceLocatorBLL.CreateActivityBLL().LogLogin(user.Id, user.UserName);
+        }
+        catch
+        {
+        }
+    }
+}

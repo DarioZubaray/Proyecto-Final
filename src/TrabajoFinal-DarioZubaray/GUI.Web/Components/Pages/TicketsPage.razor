@@ -1,0 +1,192 @@
+@inject ITicketBLL TicketBLL
+@inject SessionAuthStateProvider Auth
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    <div class="crud-toolbar">
+        <div class="crud-actions">
+            @if (_canCreate)
+            {
+                <button class="btn btn-primary" @onclick="NewAsync">
+                    <Icon Name="plus" Size="16" />
+                    @Resources.TicketManagementForm_BtnNew
+                </button>
+            }
+            @if (_canManage)
+            {
+                <button class="btn" @onclick="CloseTicketAsync">
+                    @Resources.TicketManagementForm_BtnClose
+                </button>
+            }
+        </div>
+    </div>
+
+    <AppGrid TItem="TicketBE"
+             Items="_tickets"
+             SelectedItem="_selected"
+             OnRowClick="OnSelect"
+             ColumnCount="6"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>ID</th>
+            <th>@Resources.TicketManagementForm_ColUser</th>
+            <th>@Resources.TicketManagementForm_ColSubject</th>
+            <th>@Resources.TicketManagementForm_ColStatus</th>
+            <th>@Resources.TicketManagementForm_ColCreatedAt</th>
+            <th>@Resources.TicketManagementForm_ColClosedAt</th>
+        </ColumnsHeader>
+        <RowTemplate Context="ticket">
+            <td>@ticket.Id</td>
+            <td>@ticket.UserName</td>
+            <td>@ticket.Subject</td>
+            <td>@(ticket.IsClosed ? Resources.TicketManagementForm_StatusClosed : Resources.TicketManagementForm_StatusOpen)</td>
+            <td>@ticket.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+            <td>@(ticket.ClosedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty)</td>
+        </RowTemplate>
+    </AppGrid>
+</div>
+
+<ModalForm Visible="_editorVisible" VisibleChanged="OnEditorVisibleChanged" Title="@Resources.TicketForm_Title">
+    <ChildContent>
+        <Field Label="@Resources.TicketForm_SubjectLabel" Error="@_errSubject">
+            <input class="input" type="text" value="@_subject"
+                   @oninput="e => _subject = e.Value?.ToString() ?? string.Empty" />
+        </Field>
+        <Field Label="@Resources.TicketForm_DescriptionLabel" Error="@_errDescription">
+            <textarea class="input ticket-description" rows="5" @bind="_description" @bind:event="oninput"></textarea>
+        </Field>
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" @onclick="CancelEditAsync">@Resources.TicketForm_BtnCancel</button>
+        <button class="btn btn-primary" @onclick="SaveTicketAsync">@Resources.TicketForm_BtnSave</button>
+    </FooterContent>
+</ModalForm>
+
+@code {
+    private List<TicketBE> _tickets = new();
+    private TicketBE? _selected;
+    private bool _editorVisible;
+    private string _subject = string.Empty;
+    private string _description = string.Empty;
+    private string? _errSubject;
+    private string? _errDescription;
+    private bool _canCreate;
+    private bool _canManage;
+
+    protected override void OnInitialized()
+    {
+        SessionManagerBLL? session = Auth.CurrentSession;
+        _canCreate = session != null && session.HasPermission("FORM_TICKET_CREATE");
+        _canManage = session != null && session.HasPermission("FORM_TICKET_MGMT");
+        ReloadTickets();
+    }
+
+    private void ReloadTickets()
+    {
+        _tickets = _canManage
+            ? TicketBLL.FindAll()
+            : TicketBLL.FindByUser(Auth.CurrentUser?.Id ?? 0);
+        _selected = null;
+    }
+
+    private void OnSelect(TicketBE ticket)
+    {
+        _selected = ticket;
+    }
+
+    private void NewAsync()
+    {
+        _subject = string.Empty;
+        _description = string.Empty;
+        _errSubject = null;
+        _errDescription = null;
+        _editorVisible = true;
+    }
+
+    private void OnEditorVisibleChanged(bool visible)
+    {
+        _editorVisible = visible;
+    }
+
+    private void CancelEditAsync()
+    {
+        _editorVisible = false;
+    }
+
+    private async Task SaveTicketAsync()
+    {
+        _errSubject = null;
+        _errDescription = null;
+
+        if (string.IsNullOrWhiteSpace(_subject))
+        {
+            _errSubject = ErrorText.WithCode(
+                Resources.TicketForm_SubjectRequired,
+                ErrorCodesBLL.Business.TicketSubjectRequired);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_description))
+        {
+            _errDescription = ErrorText.WithCode(
+                Resources.TicketForm_DescriptionRequired,
+                ErrorCodesBLL.Business.TicketDescriptionRequired);
+            return;
+        }
+
+        TicketBE ticket = new()
+        {
+            UserId = Auth.CurrentUser?.Id ?? 0,
+            Subject = _subject.Trim(),
+            Description = _description.Trim()
+        };
+
+        try
+        {
+            if (TicketBLL.Create(ticket))
+            {
+                Toasts.Success(Resources.TicketForm_CreatedSuccess);
+                _editorVisible = false;
+                ReloadTickets();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.TicketForm_ValidationTitle);
+        }
+    }
+
+    private async Task CloseTicketAsync()
+    {
+        if (!_canManage)
+        {
+            return;
+        }
+
+        if (_selected == null || _selected.IsClosed)
+        {
+            await Dialogs.AlertAsync(
+                Resources.TicketManagementForm_SelectOpenTicket,
+                Resources.TicketManagementForm_Title);
+            return;
+        }
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.TicketManagementForm_Title,
+            Resources.TicketManagementForm_CloseConfirm,
+            Resources.TicketManagementForm_BtnClose,
+            Resources.TicketForm_BtnCancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (TicketBLL.Close(_selected.Id, Auth.CurrentUser?.Id ?? 0))
+        {
+            Toasts.Success(Resources.TicketManagementForm_CloseSuccess);
+            ReloadTickets();
+        }
+    }
+}

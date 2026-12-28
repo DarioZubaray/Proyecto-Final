@@ -1,0 +1,57 @@
+@if (Visible)
+{
+    <div class="modal-overlay" @onclick="RequestCloseAsync" @onkeydown="OnKeyDownAsync">
+        <div class="modal-box @(Wide ? "wide" : "")" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h3>@Title</h3>
+                <button class="icon-btn" title="Cerrar" @onclick="RequestCloseAsync">
+                    <Icon Name="x" />
+                </button>
+            </div>
+            <div class="modal-body">
+                @ChildContent
+            </div>
+            @if (FooterContent != null)
+            {
+                <div class="modal-footer">
+                    @FooterContent
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Wide { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? FooterContent { get; set; }
+
+    private Task RequestCloseAsync()
+    {
+        return VisibleChanged.InvokeAsync(false);
+    }
+
+    private Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            return RequestCloseAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+}

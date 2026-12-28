@@ -118,6 +118,28 @@ namespace MPP
             runner.RunFile(scriptPath);
             return true;
         }
+
+        public string GetDefaultBackupDirectory()
+        {
+            using (var connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+
+                using (var command = new SqlCommand(
+                    "SELECT COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(512)), " +
+                    "CAST(SERVERPROPERTY('BackupDirectory') AS NVARCHAR(512)))", connection))
+                {
+                    string directory = command.ExecuteScalar() as string;
+
+                    if (string.IsNullOrWhiteSpace(directory))
+                    {
+                        return ".";
+                    }
+
+                    return directory.TrimEnd('\\');
+                }
+            }
+        }
         #endregion
 
         #region Métodos Privados

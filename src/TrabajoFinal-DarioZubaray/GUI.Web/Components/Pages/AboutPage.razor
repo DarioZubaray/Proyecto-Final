@@ -1,0 +1,20 @@
+<div class="page-center">
+    <div class="placeholder-card">
+        <Icon Name="info" Size="44" />
+        <h2>@Resources.About_AppName</h2>
+        <p class="muted">@Resources.About_Version @GetVersion()</p>
+        <p class="muted">@Resources.About_Copyright</p>
+        <p class="muted">@Resources.About_RepositoryLabel</p>
+        <a href="@RepositoryUrl" target="_blank" rel="noopener noreferrer">@RepositoryUrl</a>
+    </div>
+</div>
+
+@code {
+    private const string RepositoryUrl = "https://github.com/DarioZubaray/Proyecto-Final";
+
+    private static string GetVersion()
+    {
+        var version = typeof(AboutPage).Assembly.GetName().Version;
+        return version != null ? version.ToString(3) : "1.0";
+    }
+}

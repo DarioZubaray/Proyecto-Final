@@ -1,0 +1,235 @@
+@inject IBackupBLL BackupBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="page-center">
+    <div class="form-card backup-card">
+        <div class="form-card-title">
+            <Icon Name="database" Size="22" />
+            <h2>@Resources.BackupForm_Title</h2>
+        </div>
+
+        <p class="muted">@Resources.BackupForm_InfoLabel</p>
+
+        <section class="backup-section">
+            <Field Label="Archivo de respaldo (destino)">
+                <input class="input" type="text" value="@_backupPath" @oninput="OnPathInput" />
+            </Field>
+            <div class="backup-actions">
+                <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_backupPath))"
+                        @onclick="GenerateAsync">
+                    @Resources.BackupForm_GenerateButton
+                </button>
+            </div>
+        </section>
+
+        <section class="backup-section">
+            <InputFile class="input" accept=".bak" OnChange="OnBackupFileSelected" />
+            <div class="backup-actions">
+                <button class="btn" disabled="@(_busy || _backupFile == null)" @onclick="RestoreAsync">
+                    @Resources.BackupForm_RestoreButton
+                </button>
+            </div>
+        </section>
+
+        <section class="backup-section">
+            <InputFile class="input" accept=".sql" OnChange="OnScriptFileSelected" />
+            <div class="backup-actions">
+                <button class="btn" disabled="@(_busy || _scriptFile == null)" @onclick="RestoreScriptAsync">
+                    @Resources.BackupForm_RestoreScriptButton
+                </button>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    private const long MaxUploadSize = 500L * 1024 * 1024;
+
+    private string _backupPath = string.Empty;
+    private IBrowserFile? _backupFile;
+    private IBrowserFile? _scriptFile;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        string directory;
+
+        try
+        {
+            directory = BackupBLL.GetDefaultBackupDirectory();
+        }
+        catch
+        {
+            directory = ".";
+        }
+
+        string fileName = "DarioZubaray_TF_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bak";
+        _backupPath = Path.Combine(directory, fileName);
+    }
+
+    private void OnPathInput(ChangeEventArgs e)
+    {
+        _backupPath = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private Task OnBackupFileSelected(InputFileChangeEventArgs e)
+    {
+        _backupFile = e.File;
+        return Task.CompletedTask;
+    }
+
+    private Task OnScriptFileSelected(InputFileChangeEventArgs e)
+    {
+        _scriptFile = e.File;
+        return Task.CompletedTask;
+    }
+
+    private async Task GenerateAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_backupPath))
+        {
+            return;
+        }
+
+        _busy = true;
+
+        try
+        {
+            if (BackupBLL.CreateBackup(_backupPath.Trim()))
+            {
+                Toasts.Success(Resources.BackupForm_BackupGenerated);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(
+                Resources.BackupForm_BackupError + " " + ex.Message,
+                Resources.BackupForm_Title);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RestoreAsync()
+    {
+        if (_busy || _backupFile == null)
+        {
+            return;
+        }
+
+        if (!await ConfirmRestoreAsync())
+        {
+            return;
+        }
+
+        _busy = true;
+        string tempPath = string.Empty;
+
+        try
+        {
+            tempPath = await SaveToTempAsync(_backupFile, ".bak");
+
+            if (BackupBLL.RestoreBackup(tempPath))
+            {
+                Toasts.Success(Resources.BackupForm_Restored);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(
+                Resources.BackupForm_RestoreError + " " + ex.Message,
+                Resources.BackupForm_Title);
+        }
+        finally
+        {
+            DeleteTemp(tempPath);
+            _backupFile = null;
+            _busy = false;
+        }
+    }
+
+    private async Task RestoreScriptAsync()
+    {
+        if (_busy || _scriptFile == null)
+        {
+            return;
+        }
+
+        if (!await ConfirmRestoreAsync())
+        {
+            return;
+        }
+
+        _busy = true;
+        string tempPath = string.Empty;
+
+        try
+        {
+            tempPath = await SaveToTempAsync(_scriptFile, ".sql");
+
+            if (BackupBLL.RestoreFromScript(tempPath))
+            {
+                Toasts.Success(Resources.BackupForm_ScriptRestored);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(
+                Resources.BackupForm_RestoreScriptError + " " + ex.Message,
+                Resources.BackupForm_Title);
+        }
+        finally
+        {
+            DeleteTemp(tempPath);
+            _scriptFile = null;
+            _busy = false;
+        }
+    }
+
+    private Task<bool> ConfirmRestoreAsync()
+    {
+        return Dialogs.ConfirmAsync(
+            Resources.Common_Confirm,
+            Resources.BackupForm_RestoreConfirm,
+            Resources.BackupForm_RestoreButton,
+            Resources.UserForm_Cancel);
+    }
+
+    private static async Task<string> SaveToTempAsync(IBrowserFile file, string extension)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "TrabajoFinal-DarioZubaray");
+        Directory.CreateDirectory(directory);
+
+        string path = Path.Combine(directory, Guid.NewGuid().ToString("N") + extension);
+
+        await using (Stream source = file.OpenReadStream(MaxUploadSize))
+        await using (FileStream target = File.Create(path))
+        {
+            await source.CopyToAsync(target);
+        }
+
+        return path;
+    }
+
+    private static void DeleteTemp(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+        }
+    }
+}

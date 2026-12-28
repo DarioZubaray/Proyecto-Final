@@ -1,0 +1,48 @@
+<div class="search-box">
+    <span class="search-icon">
+        <Icon Name="search" Size="16" />
+    </span>
+    <input class="input search-input"
+           type="text"
+           placeholder="@Placeholder"
+           value="@_value"
+           @oninput="OnInput"
+           @onkeydown="OnKeyDownAsync" />
+    @if (!string.IsNullOrEmpty(_value))
+    {
+        <button class="icon-btn search-clear" title="Limpiar" @onclick="ClearAsync">
+            <Icon Name="x" Size="14" />
+        </button>
+    }
+</div>
+
+@code {
+    private string _value = string.Empty;
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Buscar...";
+
+    [Parameter]
+    public EventCallback<string> OnSearch { get; set; }
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _value = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            return OnSearch.InvokeAsync(_value);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task ClearAsync()
+    {
+        _value = string.Empty;
+        return OnSearch.InvokeAsync(string.Empty);
+    }
+}

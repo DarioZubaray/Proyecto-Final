@@ -1,0 +1,198 @@
+@inject IUserBLL UserBLL
+@inject IRoleBLL RoleBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    <div class="crud-toolbar">
+        <div class="crud-search">
+            <SearchBox Placeholder="@Resources.UserManagement_SearchLabel" OnSearch="SearchAsync" />
+        </div>
+        <label class="check-label">
+            <input type="checkbox" checked="@_showDeleted" @onchange="OnShowDeletedChanged" />
+            <span>@Resources.UserManagement_ShowDeleted</span>
+        </label>
+        <div class="crud-actions">
+            <button class="btn btn-primary" @onclick="NewAsync">
+                <Icon Name="plus" Size="16" />
+                @Resources.UserManagement_New
+            </button>
+            <button class="btn" @onclick="EditAsync">
+                @Resources.UserManagement_Edit
+            </button>
+            <button class="btn" @onclick="DeleteAsync">
+                @Resources.UserManagement_Delete
+            </button>
+        </div>
+    </div>
+
+    <AppGrid TItem="UserBE"
+             Items="_users"
+             SelectedItem="_selected"
+             OnRowClick="OnSelect"
+             ColumnCount="5"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>ID</th>
+            <th>@Resources.UserForm_UserNameLabel</th>
+            <th>@Resources.UserManagement_StatusColumn</th>
+            <th>@Resources.UserForm_RoleLabel</th>
+            <th>Última Actualización</th>
+        </ColumnsHeader>
+        <RowTemplate Context="user">
+            <td>@user.Id</td>
+            <td>@user.UserName</td>
+            <td>@user.Status</td>
+            <td>@RoleName(user.RoleId)</td>
+            <td>@user.LastUpdate.ToString("dd/MM/yyyy HH:mm")</td>
+        </RowTemplate>
+    </AppGrid>
+</div>
+
+<UserEditorModal Visible="_editorVisible"
+                 VisibleChanged="OnEditorVisibleChanged"
+                 User="_editing"
+                 IsNew="_isNewUser"
+                 OnSaved="Reload" />
+
+@code {
+    private List<UserBE> _users = new();
+    private List<RoleBE> _roles = new();
+    private Dictionary<int, string> _roleNames = new();
+    private UserBE? _selected;
+    private UserBE? _editing;
+    private bool _isNewUser;
+    private bool _editorVisible;
+    private bool _showDeleted;
+    private string _searchText = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        LoadRoles();
+        Reload();
+    }
+
+    private void LoadRoles()
+    {
+        _roles = RoleBLL.FindAll();
+        _roleNames = _roles.ToDictionary(r => r.Id, r => r.Name);
+    }
+
+    private string RoleName(int roleId)
+    {
+        return _roleNames.TryGetValue(roleId, out var name) ? name : roleId.ToString();
+    }
+
+    private void Reload()
+    {
+        List<UserBE> users = string.IsNullOrEmpty(_searchText)
+            ? UserBLL.FindAll()
+            : UserBLL.FindByUserName(_searchText);
+
+        if (!_showDeleted)
+        {
+            users = users.Where(u => u.IsActive).ToList();
+        }
+
+        _users = users;
+        _selected = null;
+    }
+
+    private void OnSelect(UserBE user)
+    {
+        _selected = user;
+    }
+
+    private Task SearchAsync(string text)
+    {
+        _searchText = text?.Trim() ?? string.Empty;
+        Reload();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnShowDeletedChanged(ChangeEventArgs e)
+    {
+        _showDeleted = e.Value is bool b && b;
+        Reload();
+        await Task.CompletedTask;
+    }
+
+    private Task NewAsync()
+    {
+        _isNewUser = true;
+        _editing = new UserBE { IsActive = true };
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private Task EditAsync()
+    {
+        if (_selected == null)
+        {
+            return Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_SelectUser, ErrorCodesBLL.Validation.NoSelection));
+        }
+
+        _isNewUser = false;
+        _editing = _selected;
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_SelectUser, ErrorCodesBLL.Validation.NoSelection));
+            return;
+        }
+
+        if (BLL.Services.UserBLL.IsAdminName(_selected.UserName))
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_DeleteDenied, ErrorCodesBLL.Business.AdminProtected));
+            return;
+        }
+
+        if (!_selected.IsActive)
+        {
+            await Dialogs.AlertAsync(Resources.UserManagement_AlreadyDeleted);
+            return;
+        }
+
+        string message = string.Format(Resources.UserManagement_DeleteConfirm, _selected.UserName);
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.Common_Confirm,
+            message,
+            Resources.UserManagement_Delete,
+            Resources.UserForm_Cancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (UserBLL.Delete(_selected))
+        {
+            Toasts.Success(Resources.UserManagement_DeleteSuccess);
+            Reload();
+        }
+        else
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.UserManagement_DeleteDenied, ErrorCodesBLL.Business.AdminProtected));
+        }
+    }
+
+    private Task OnEditorVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            _editing = null;
+        }
+
+        _editorVisible = visible;
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,57 @@
+@typeparam TItem
+
+<div class="app-grid-wrap">
+    <table class="app-grid">
+        <thead>
+            <tr>@ColumnsHeader</tr>
+        </thead>
+        <tbody>
+            @if (Items == null || !Items.Any())
+            {
+                <tr>
+                    <td class="app-grid-empty" colspan="@ColumnCount">@EmptyText</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Items)
+                {
+                    <tr class="@(EqualityComparer<TItem>.Default.Equals(item, SelectedItem) ? "selected" : "")"
+                        @key="item"
+                        @onclick="() => HandleRowClick(item)">
+                        @RowTemplate(item)
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter]
+    public IEnumerable<TItem>? Items { get; set; }
+
+    [Parameter]
+    public RenderFragment<TItem> RowTemplate { get; set; } = default!;
+
+    [Parameter]
+    public RenderFragment? ColumnsHeader { get; set; }
+
+    [Parameter]
+    public string EmptyText { get; set; } = "Sin registros";
+
+    [Parameter]
+    public int ColumnCount { get; set; } = 1;
+
+    [Parameter]
+    public EventCallback<TItem> OnRowClick { get; set; }
+
+    [Parameter]
+    public TItem? SelectedItem { get; set; }
+
+    private Task HandleRowClick(TItem item)
+    {
+        SelectedItem = item;
+        return OnRowClick.InvokeAsync(item);
+    }
+}

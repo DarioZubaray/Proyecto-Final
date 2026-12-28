@@ -1,0 +1,59 @@
+@inject DialogService Dialogs
+@implements IDisposable
+
+@if (_request != null)
+{
+    <div class="modal-overlay dialog-overlay" @onclick="CancelAsync">
+        <div class="modal-box dialog-box" role="alertdialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h3>@_request.Title</h3>
+            </div>
+            <div class="modal-body">
+                <p class="dialog-message">@_request.Message</p>
+            </div>
+            <div class="modal-footer">
+                @if (_request.CancelText != null)
+                {
+                    <button class="btn btn-secondary" @onclick="CancelAsync">@_request.CancelText</button>
+                }
+                <button class="btn btn-primary" autofocus @onclick="ConfirmAsync">@_request.ConfirmText</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private DialogRequest? _request;
+
+    protected override void OnInitialized()
+    {
+        Dialogs.OnRequest += HandleAsync;
+    }
+
+    private Task HandleAsync(DialogRequest request)
+    {
+        _request = request;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private void ConfirmAsync()
+    {
+        var request = _request;
+        _request = null;
+        StateHasChanged();
+        request?.Completion.TrySetResult(true);
+    }
+
+    private void CancelAsync()
+    {
+        var request = _request;
+        _request = null;
+        StateHasChanged();
+        request?.Completion.TrySetResult(false);
+    }
+
+    public void Dispose()
+    {
+        Dialogs.OnRequest -= HandleAsync;
+    }
+}

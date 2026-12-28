@@ -1,0 +1,268 @@
+@inject SessionAuthStateProvider Auth
+@inject IStudentBLL StudentBLL
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    <div class="crud-toolbar">
+        <div class="crud-search">
+            <SearchBox Placeholder="@Resources.StudentManagementForm_SearchLabel" OnSearch="SearchAsync" />
+        </div>
+        <div class="crud-actions">
+            <button class="btn btn-primary" @onclick="NewAsync">
+                <Icon Name="plus" Size="16" />
+                @Resources.StudentManagementForm_NewButton
+            </button>
+            <button class="btn" @onclick="EditAsync">
+                @Resources.StudentManagementForm_EditButton
+            </button>
+            <button class="btn" @onclick="DeleteAsync">
+                @Resources.StudentManagementForm_DeleteButton
+            </button>
+        </div>
+    </div>
+
+    <AppGrid TItem="StudentBE"
+             Items="_students"
+             SelectedItem="_selected"
+             OnRowClick="OnSelect"
+             ColumnCount="7"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>ID</th>
+            <th>@Resources.StudentManagementForm_ColFirstName</th>
+            <th>@Resources.StudentManagementForm_ColLastName</th>
+            <th>@Resources.StudentManagementForm_ColDocument</th>
+            <th>@Resources.StudentManagementForm_ColEmail</th>
+            <th>@Resources.StudentManagementForm_ColPhone</th>
+            <th>@Resources.StudentManagementForm_ColActive</th>
+        </ColumnsHeader>
+        <RowTemplate Context="student">
+            <td>@student.Id</td>
+            <td>@student.FirstName</td>
+            <td>@student.LastName</td>
+            <td>@student.Document</td>
+            <td>@student.Email</td>
+            <td>@student.Phone</td>
+            <td>@(student.IsActive ? "Sí" : "No")</td>
+        </RowTemplate>
+    </AppGrid>
+</div>
+
+<ModalForm Visible="_editorVisible" VisibleChanged="OnEditorVisibleChanged" Title="@Resources.StudentForm_Title">
+    <ChildContent>
+        @if (_editing != null)
+        {
+            <Field Label="@Resources.StudentForm_FirstNameLabel" Error="@_errors.FirstName">
+                <input class="input" type="text" @bind="_editing.FirstName" />
+            </Field>
+            <Field Label="@Resources.StudentForm_LastNameLabel" Error="@_errors.LastName">
+                <input class="input" type="text" @bind="_editing.LastName" />
+            </Field>
+            <Field Label="@Resources.StudentForm_DocumentLabel" Error="@_errors.Document">
+                <input class="input" type="text" @bind="_editing.Document" />
+            </Field>
+            <Field Label="@Resources.StudentForm_EmailLabel" Error="@_errors.Email">
+                <input class="input" type="text" @bind="_editing.Email" />
+            </Field>
+            <Field Label="@Resources.StudentForm_PhoneLabel">
+                <input class="input" type="text" @bind="_editing.Phone" />
+            </Field>
+            @if (_editing.Id != 0)
+            {
+                <div class="field">
+                    <label class="field-label">@Resources.StudentForm_ActiveLabel</label>
+                    <label class="check-label">
+                        <input type="checkbox" @bind="_editing.IsActive" />
+                        <span>@Resources.StudentManagementForm_ColActive</span>
+                    </label>
+                </div>
+            }
+        }
+    </ChildContent>
+    <FooterContent>
+        <button class="btn btn-secondary" @onclick="CancelEditAsync">@Resources.StudentForm_BtnCancel</button>
+        <button class="btn btn-primary" @onclick="SaveAsync">@Resources.StudentForm_BtnSave</button>
+    </FooterContent>
+</ModalForm>
+
+@code {
+    private List<StudentBE> _students = new();
+    private StudentBE? _selected;
+    private StudentBE? _editing;
+    private bool _editorVisible;
+    private StudentErrors _errors = new();
+
+    protected override void OnInitialized()
+    {
+        Reload();
+    }
+
+    private void Reload()
+    {
+        _students = StudentBLL.FindAll();
+        _selected = null;
+    }
+
+    private void OnSelect(StudentBE student)
+    {
+        _selected = student;
+    }
+
+    private Task SearchAsync(string text)
+    {
+        _students = string.IsNullOrWhiteSpace(text)
+            ? StudentBLL.FindAll()
+            : StudentBLL.FindByName(text.Trim());
+        _selected = null;
+        return Task.CompletedTask;
+    }
+
+    private Task NewAsync()
+    {
+        _editing = new StudentBE { IsActive = true };
+        _errors = new StudentErrors();
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private Task EditAsync()
+    {
+        if (_selected == null)
+        {
+            return Dialogs.AlertAsync(Resources.StudentManagementForm_SelectToEdit, Resources.StudentManagementForm_InfoTitle);
+        }
+
+        _editing = new StudentBE
+        {
+            Id = _selected.Id,
+            FirstName = _selected.FirstName,
+            LastName = _selected.LastName,
+            Document = _selected.Document,
+            Email = _selected.Email,
+            Phone = _selected.Phone,
+            IsActive = _selected.IsActive
+        };
+        _errors = new StudentErrors();
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(Resources.StudentManagementForm_SelectToDelete, Resources.StudentManagementForm_InfoTitle);
+            return;
+        }
+
+        string message = string.Format(Resources.StudentManagementForm_ConfirmDeleteMessage, _selected.FullName);
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.StudentManagementForm_ConfirmDeleteTitle,
+            message,
+            Resources.StudentManagementForm_DeleteButton,
+            Resources.StudentForm_BtnCancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (StudentBLL.Delete(_selected))
+        {
+            Toasts.Success(Resources.StudentManagementForm_DeleteSuccess);
+            Reload();
+        }
+    }
+
+    private Task OnEditorVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            _editing = null;
+        }
+        _editorVisible = visible;
+        return Task.CompletedTask;
+    }
+
+    private Task CancelEditAsync()
+    {
+        return OnEditorVisibleChanged(false);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing == null)
+        {
+            return;
+        }
+
+        _errors = Validate(_editing);
+        if (_errors.HasErrors)
+        {
+            return;
+        }
+
+        _editing.FirstName = _editing.FirstName.Trim();
+        _editing.LastName = _editing.LastName.Trim();
+        _editing.Document = _editing.Document.Trim();
+        _editing.Email = string.IsNullOrWhiteSpace(_editing.Email) ? null : _editing.Email.Trim();
+        _editing.Phone = string.IsNullOrWhiteSpace(_editing.Phone) ? null : _editing.Phone.Trim();
+
+        try
+        {
+            if (StudentBLL.Save(_editing))
+            {
+                Toasts.Success(Resources.StudentForm_SaveSuccess);
+                await OnEditorVisibleChanged(false);
+                Reload();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.StudentForm_ValidationTitle);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.StudentForm_ValidationTitle);
+        }
+    }
+
+    private static StudentErrors Validate(StudentBE student)
+    {
+        var errors = new StudentErrors();
+
+        if (string.IsNullOrWhiteSpace(student.FirstName))
+        {
+            errors.FirstName = ErrorText.WithCode(
+                Resources.StudentForm_FirstNameRequired,
+                ErrorCodesBLL.Business.StudentFirstNameRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(student.LastName))
+        {
+            errors.LastName = ErrorText.WithCode(
+                Resources.StudentForm_LastNameRequired,
+                ErrorCodesBLL.Business.StudentLastNameRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(student.Document))
+        {
+            errors.Document = ErrorText.WithCode(
+                Resources.StudentForm_DocumentRequired,
+                ErrorCodesBLL.Business.StudentDocumentRequired);
+        }
+
+        return errors;
+    }
+
+    private sealed class StudentErrors
+    {
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? Document { get; set; }
+        public string? Email { get; set; }
+        public bool HasErrors =>
+            FirstName != null || LastName != null || Document != null || Email != null;
+    }
+}

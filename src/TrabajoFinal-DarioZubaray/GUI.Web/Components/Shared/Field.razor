@@ -1,0 +1,24 @@
+<div class="field @(string.IsNullOrEmpty(Error) ? string.Empty : "has-error")">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="field-label">@Label</label>
+    }
+    <div class="field-control">
+        @ChildContent
+    </div>
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="field-error">@Error</div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

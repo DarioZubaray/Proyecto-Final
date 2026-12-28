@@ -1,0 +1,56 @@
+﻿@inherits LayoutComponentBase
+@inject SessionAuthStateProvider Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+@if (Auth.CurrentSession == null)
+{
+    <div class="auth-pending"></div>
+}
+else
+{
+    <div class="app-shell @(_collapsed ? "is-collapsed" : "")">
+        <Sidebar IsCollapsed="_collapsed" OnToggle="ToggleCollapsed" />
+        <main class="workspace">
+            @Body
+        </main>
+        <TabStrip />
+    </div>
+    <DialogHost />
+    <ToastHost />
+}
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private bool _collapsed;
+
+    protected override void OnInitialized()
+    {
+        if (Auth.CurrentSession == null)
+        {
+            Nav.NavigateTo("/login");
+        }
+
+        Auth.StateChanged += OnAuthStateChanged;
+    }
+
+    private void OnAuthStateChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleCollapsed()
+    {
+        _collapsed = !_collapsed;
+    }
+
+    public void Dispose()
+    {
+        Auth.StateChanged -= OnAuthStateChanged;
+    }
+}

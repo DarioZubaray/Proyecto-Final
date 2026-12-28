@@ -31,6 +31,11 @@ namespace BLL.Services
         {
             return _backupMPP.RestoreFromScript(scriptPath);
         }
+
+        public string GetDefaultBackupDirectory()
+        {
+            return _backupMPP.GetDefaultBackupDirectory();
+        }
         #endregion
     }
 }
