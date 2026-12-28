@@ -1,0 +1,351 @@
+@inject IAttendanceBLL AttendanceBLL
+@inject ICourseBLL CourseBLL
+@inject IEnrollmentBLL EnrollmentBLL
+@inject SessionAuthStateProvider Auth
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="attendance-page">
+    @if (_noCourses)
+    {
+        <div class="attendance-notice">@Resources.AttendanceForm_NoCourses</div>
+    }
+
+    <div class="attendance-top">
+        <section class="attendance-panel">
+            <div class="attendance-panel-title">@Resources.AttendanceForm_CoursesTitle</div>
+            <div class="attendance-search">
+                <SearchBox Placeholder="@Resources.AttendanceForm_CourseSearchLabel" OnSearch="SearchCoursesAsync" />
+            </div>
+            <AppGrid TItem="CourseBE"
+                     Items="_courses"
+                     SelectedItem="_selectedCourse"
+                     OnRowClick="OnSelectCourse"
+                     ColumnCount="5"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.CourseManagementForm_ColName</th>
+                    <th>@Resources.CourseManagementForm_ColDay</th>
+                    <th>@Resources.CourseManagementForm_ColStartTime</th>
+                    <th>@Resources.CourseManagementForm_ColEndTime</th>
+                    <th>@Resources.CourseManagementForm_ColClassroom</th>
+                </ColumnsHeader>
+                <RowTemplate Context="course">
+                    <td>@course.Name</td>
+                    <td>@GetDayOfWeekName(course.DayOfWeek)</td>
+                    <td>@FormatTime(course.StartTime)</td>
+                    <td>@FormatTime(course.EndTime)</td>
+                    <td>@(course.ClassroomName ?? "-")</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+
+        <section class="attendance-panel">
+            <div class="attendance-controls">
+                <div class="attendance-date-row">
+                    <span class="attendance-label">@Resources.AttendanceForm_DateLabel</span>
+                    <input class="input" type="date" value="@_date.ToString("yyyy-MM-dd")"
+                           min="@_minDate" max="@_maxDate" @onchange="OnDateChange" />
+                    <button class="btn btn-primary" disabled="@_noCourses" @onclick="LoadStudentsAsync">
+                        @Resources.AttendanceForm_LoadStudentsButton
+                    </button>
+                </div>
+
+                @if (_selectedCourse != null)
+                {
+                    <div class="attendance-info">
+                        <span>@(Resources.AttendanceForm_PeriodPrefix + _selectedCourse.StartDate.ToString("dd/MM/yyyy") + " – " + _selectedCourse.EndDate.ToString("dd/MM/yyyy"))</span>
+                        @if (!string.IsNullOrWhiteSpace(_selectedCourse.ClassroomName))
+                        {
+                            <span>@(Resources.AttendanceForm_ClassroomPrefix + _selectedCourse.ClassroomName)</span>
+                        }
+                        <span>@BuildScheduleText(_selectedCourse)</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    @if (_rows.Count > 0)
+    {
+        <section class="attendance-grid">
+            <AppGrid TItem="AttendanceRow"
+                     Items="_rows"
+                     ColumnCount="2"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.AttendanceForm_ColStudent</th>
+                    <th>@Resources.AttendanceForm_ColPresent</th>
+                </ColumnsHeader>
+                <RowTemplate Context="row">
+                    <td>@row.Student</td>
+                    <td class="attendance-check">
+                        <input type="checkbox" checked="@row.IsPresent"
+                               @onchange="e => OnPresentChange(row, e)" />
+                    </td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+
+        <div class="attendance-save">
+            <button class="btn btn-primary" @onclick="SaveAsync">
+                @Resources.AttendanceForm_SaveButton
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private sealed class AttendanceRow
+    {
+        public int StudentId { get; set; }
+        public string Student { get; set; } = string.Empty;
+        public bool IsPresent { get; set; }
+    }
+
+    private List<CourseBE> _teacherCourses = new();
+    private List<CourseBE> _courses = new();
+    private List<AttendanceRow> _rows = new();
+    private CourseBE? _selectedCourse;
+    private DateTime _date = DateTime.Today;
+    private bool _noCourses;
+
+    private string _minDate => _selectedCourse?.StartDate.ToString("yyyy-MM-dd") ?? string.Empty;
+    private string _maxDate => _selectedCourse?.EndDate.ToString("yyyy-MM-dd") ?? string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _teacherCourses = CourseBLL.FindByTeacherId(Auth.CurrentUser?.Id ?? 0);
+        _courses = _teacherCourses;
+        _noCourses = _teacherCourses.Count == 0;
+
+        if (_courses.Count > 0)
+        {
+            SelectCourse(_courses[0]);
+        }
+    }
+
+    private void OnSelectCourse(CourseBE course)
+    {
+        if (_selectedCourse?.Id == course.Id)
+        {
+            return;
+        }
+
+        SelectCourse(course);
+        _rows = new();
+    }
+
+    private void SelectCourse(CourseBE course)
+    {
+        _selectedCourse = course;
+        ClampDateToCourse();
+    }
+
+    private void ClampDateToCourse()
+    {
+        if (_selectedCourse == null)
+        {
+            return;
+        }
+
+        DateTime min = _selectedCourse.StartDate.Date;
+        DateTime max = _selectedCourse.EndDate.Date;
+
+        if (min > max)
+        {
+            return;
+        }
+
+        if (_date.Date < min)
+        {
+            _date = min;
+        }
+        else if (_date.Date > max)
+        {
+            _date = max;
+        }
+    }
+
+    private void OnDateChange(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out DateTime parsed))
+        {
+            _date = parsed.Date;
+            ClampDateToCourse();
+        }
+    }
+
+    private Task SearchCoursesAsync(string text)
+    {
+        _courses = string.IsNullOrWhiteSpace(text)
+            ? _teacherCourses
+            : _teacherCourses.Where(c => c.Name.IndexOf(text.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+        if (_courses.Count > 0)
+        {
+            if (_selectedCourse == null || !_courses.Any(c => c.Id == _selectedCourse.Id))
+            {
+                SelectCourse(_courses[0]);
+                _rows = new();
+            }
+        }
+        else
+        {
+            _selectedCourse = null;
+            _rows = new();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadStudentsAsync()
+    {
+        if (_selectedCourse == null)
+        {
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_SelectCourse,
+                Resources.AttendanceForm_ValidationTitle);
+            return;
+        }
+
+        if (!AttendanceBLL.IsTeacherOfCourse(_selectedCourse.Id, Auth.CurrentUser?.Id ?? 0))
+        {
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_Unauthorized,
+                Resources.AttendanceForm_ErrorTitle);
+            return;
+        }
+
+        List<EnrollmentBE> enrollments = EnrollmentBLL.FindAll()
+            .Where(i => i.CourseId == _selectedCourse.Id && i.IsActive)
+            .ToList();
+
+        if (enrollments.Count == 0)
+        {
+            _rows = new();
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_NoStudents,
+                Resources.AttendanceForm_ValidationTitle);
+            return;
+        }
+
+        List<AttendanceBE> existing = AttendanceBLL.FindByCourseIdAndDate(_selectedCourse.Id, _date.Date);
+        Dictionary<int, bool> attendanceMap = existing.ToDictionary(a => a.StudentId, a => a.IsPresent);
+
+        _rows = enrollments
+            .Select(enrollment => new AttendanceRow
+            {
+                StudentId = enrollment.StudentId,
+                Student = enrollment.StudentName ?? string.Empty,
+                IsPresent = attendanceMap.ContainsKey(enrollment.StudentId) && attendanceMap[enrollment.StudentId]
+            })
+            .ToList();
+    }
+
+    private void OnPresentChange(AttendanceRow row, ChangeEventArgs e)
+    {
+        row.IsPresent = e.Value is bool value && value;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_selectedCourse == null)
+        {
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_SelectCourse,
+                Resources.AttendanceForm_ValidationTitle);
+            return;
+        }
+
+        if (_rows.Count == 0)
+        {
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_NoStudents,
+                Resources.AttendanceForm_ValidationTitle);
+            return;
+        }
+
+        if (_date.Date < _selectedCourse.StartDate.Date || _date.Date > _selectedCourse.EndDate.Date)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(
+                    Resources.AttendanceForm_DateOutOfRange,
+                    ErrorCodesBLL.Business.AttendanceDateOutOfRange),
+                Resources.AttendanceForm_ValidationTitle);
+            return;
+        }
+
+        if (!AttendanceBLL.IsTeacherOfCourse(_selectedCourse.Id, Auth.CurrentUser?.Id ?? 0))
+        {
+            await Dialogs.AlertAsync(
+                Resources.AttendanceForm_Unauthorized,
+                Resources.AttendanceForm_ErrorTitle);
+            return;
+        }
+
+        try
+        {
+            List<AttendanceBE> records = _rows
+                .Select(row => new AttendanceBE
+                {
+                    CourseId = _selectedCourse.Id,
+                    StudentId = row.StudentId,
+                    Date = _date.Date,
+                    IsPresent = row.IsPresent
+                })
+                .ToList();
+
+            AttendanceBLL.RegisterAttendanceBulk(_selectedCourse.Id, _date.Date, records);
+            Toasts.Success(Resources.AttendanceForm_SaveSuccess);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(
+                string.Format(Resources.AttendanceForm_SaveError, ex.Message),
+                Resources.AttendanceForm_ErrorTitle);
+        }
+    }
+
+    private static string GetDayOfWeekName(int? day)
+    {
+        return day switch
+        {
+            1 => Resources.Day_Monday,
+            2 => Resources.Day_Tuesday,
+            3 => Resources.Day_Wednesday,
+            4 => Resources.Day_Thursday,
+            5 => Resources.Day_Friday,
+            6 => Resources.Day_Saturday,
+            7 => Resources.Day_Sunday,
+            _ => "-"
+        };
+    }
+
+    private static string FormatTime(TimeSpan? time)
+    {
+        return time.HasValue ? time.Value.ToString(@"hh\:mm") : "-";
+    }
+
+    private static string BuildScheduleText(CourseBE course)
+    {
+        if (!course.DayOfWeek.HasValue)
+        {
+            return Resources.AttendanceForm_SchedulePrefix;
+        }
+
+        string dayName = GetDayOfWeekName(course.DayOfWeek);
+
+        if (course.StartTime.HasValue && course.EndTime.HasValue)
+        {
+            return Resources.AttendanceForm_SchedulePrefix
+                + dayName
+                + " "
+                + course.StartTime.Value.ToString(@"hh\:mm")
+                + " - "
+                + course.EndTime.Value.ToString(@"hh\:mm");
+        }
+
+        return Resources.AttendanceForm_SchedulePrefix + dayName;
+    }
+}

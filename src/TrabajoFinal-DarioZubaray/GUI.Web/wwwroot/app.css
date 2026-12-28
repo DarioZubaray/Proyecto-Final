@@ -472,6 +472,39 @@ code {
     margin: 0;
 }
 
+.form-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 420px;
+    padding: 28px 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.form-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 4px;
+}
+
+.form-card-title h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.form-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+
 .source-ref {
     margin-top: 8px;
     padding: 4px 10px;
@@ -499,6 +532,10 @@ code {
     border-radius: 12px;
     box-shadow: var(--shadow);
     overflow: hidden;
+}
+
+.modal-box.wide {
+    max-width: 780px;
 }
 
 .modal-header {
@@ -832,6 +869,55 @@ code {
     min-height: 0;
 }
 
+.pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pager-info {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.pager-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.pager-size .input {
+    width: auto;
+    min-width: 76px;
+}
+
+.hash-cell {
+    font-size: 12px;
+    word-break: break-all;
+}
+
+.backup-card {
+    max-width: 560px;
+}
+
+.backup-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.backup-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+
 .roles-page {
     display: grid;
     grid-template-columns: 280px 1fr;
@@ -948,4 +1034,539 @@ code {
 
 .roles-empty {
     height: 100%;
+}
+
+.course-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.course-teachers {
+    min-height: 220px;
+}
+
+.course-teachers .permission-list {
+    min-height: 150px;
+    max-height: 210px;
+}
+
+.btn-danger {
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+    color: var(--danger);
+}
+
+.course-toggle {
+    margin-right: auto;
+}
+
+.enrollments-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+}
+
+.enroll-selectors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.enroll-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.enroll-panel-title {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.enroll-panel .app-grid-wrap {
+    max-height: 240px;
+}
+
+.enroll-search {
+    max-width: 360px;
+}
+
+.enroll-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.enroll-hint {
+    font-size: 13.5px;
+    color: var(--muted);
+}
+
+.enroll-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+}
+
+.enroll-list .app-grid-wrap {
+    flex: 1;
+    min-height: 0;
+}
+
+.attendance-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+}
+
+.attendance-top {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 12px;
+    align-items: start;
+}
+
+.attendance-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.attendance-panel-title {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.attendance-panel .app-grid-wrap {
+    max-height: 240px;
+}
+
+.attendance-search {
+    max-width: 360px;
+}
+
+.attendance-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.attendance-date-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.attendance-date-row .input {
+    max-width: 180px;
+}
+
+.attendance-label {
+    font-size: 13.5px;
+    color: var(--muted);
+}
+
+.attendance-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13.5px;
+    color: var(--muted);
+}
+
+.attendance-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+}
+
+.attendance-grid .app-grid-wrap {
+    flex: 1;
+    min-height: 0;
+}
+
+.attendance-check {
+    text-align: center;
+}
+
+.attendance-check input {
+    cursor: pointer;
+}
+
+.attendance-save {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.attendance-notice {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 13.5px;
+}
+
+.eval-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+}
+
+.eval-top {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 12px;
+    align-items: start;
+}
+
+.eval-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.eval-panel-title {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.eval-panel .app-grid-wrap {
+    max-height: 240px;
+}
+
+.eval-search {
+    max-width: 360px;
+}
+
+.eval-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.eval-field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.eval-field-row .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.eval-field-row .eval-date {
+    flex: 0 0 170px;
+    max-width: 170px;
+}
+
+.eval-label {
+    font-size: 13.5px;
+    color: var(--muted);
+    min-width: 54px;
+}
+
+.eval-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+}
+
+.eval-grid .app-grid-wrap {
+    flex: 1;
+    min-height: 0;
+}
+
+.eval-grade-cell {
+    padding: 4px 8px;
+}
+
+.eval-grade-input {
+    max-width: 110px;
+}
+
+.eval-save {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.eval-notice {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 13.5px;
+}
+
+.ticket-description {
+    resize: vertical;
+    min-height: 96px;
+    font-family: inherit;
+}
+
+.report-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+}
+
+.report-top {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 12px;
+    align-items: start;
+}
+
+.report-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.report-panel-title {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.report-panel .app-grid-wrap {
+    max-height: 260px;
+}
+
+.report-search {
+    max-width: 360px;
+}
+
+.report-side {
+    gap: 12px;
+}
+
+.report-stats {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.report-results {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.report-results .app-grid-wrap {
+    max-height: 300px;
+}
+
+.report-charts {
+    min-height: 0;
+}
+
+.report-notice {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 13.5px;
+}
+
+.center {
+    text-align: center;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-width: 0;
+}
+
+.chart-card-wide {
+    grid-column: 1 / -1;
+}
+
+.chart-title {
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+.chart-message {
+    padding: 24px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 13.5px;
+}
+
+.donut-wrap {
+    display: flex;
+    justify-content: center;
+}
+
+.donut-wrap svg {
+    width: 180px;
+    height: 180px;
+}
+
+.chart-svg {
+    width: 100%;
+    height: auto;
+    color: var(--muted);
+}
+
+.chart-svg .axis-tick {
+    font-size: 9px;
+    fill: currentColor;
+}
+
+.chart-svg .axis-label {
+    font-size: 10px;
+    fill: currentColor;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.legend-line {
+    width: 16px;
+    height: 0;
+    border-top: 2px dashed #1565c8;
+    flex-shrink: 0;
+}
+
+.avg-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 280px;
+    overflow: auto;
+}
+
+.avg-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+.avg-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+.avg-track {
+    position: relative;
+    height: 14px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.avg-fill {
+    height: 100%;
+    border-radius: 3px;
+}
+
+.avg-fill.pass {
+    background: #2e7d32;
+}
+
+.avg-fill.fail {
+    background: #c62828;
+}
+
+.avg-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px dashed #1565c8;
+}
+
+.avg-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.report-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
 }

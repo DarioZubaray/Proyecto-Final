@@ -1,6 +1,7 @@
 ﻿@inherits LayoutComponentBase
 @inject SessionAuthStateProvider Auth
 @inject NavigationManager Nav
+@implements IDisposable
 
 @if (Auth.CurrentSession == null)
 {
@@ -34,10 +35,22 @@ else
         {
             Nav.NavigateTo("/login");
         }
+
+        Auth.StateChanged += OnAuthStateChanged;
+    }
+
+    private void OnAuthStateChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void ToggleCollapsed()
     {
         _collapsed = !_collapsed;
+    }
+
+    public void Dispose()
+    {
+        Auth.StateChanged -= OnAuthStateChanged;
     }
 }

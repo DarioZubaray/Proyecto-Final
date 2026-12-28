@@ -1,0 +1,124 @@
+@inject SessionAuthStateProvider Auth
+@inject IActivityBLL ActivityBLL
+
+<div class="crud-page">
+    <AppGrid TItem="ActivityLogBE"
+             Items="_logs"
+             ColumnCount="4"
+             EmptyText="Sin registros">
+        <ColumnsHeader>
+            <th>@Resources.ActivityHistory_ColumnDate</th>
+            <th>@Resources.ActivityHistory_ColumnAction</th>
+            <th>@Resources.ActivityHistory_ColumnForm</th>
+            <th>@Resources.ActivityHistory_ColumnDescription</th>
+        </ColumnsHeader>
+        <RowTemplate Context="log">
+            <td>@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+            <td>@TranslateAction(log.Action)</td>
+            <td>@log.FormName</td>
+            <td>@(log.Description ?? string.Empty)</td>
+        </RowTemplate>
+    </AppGrid>
+
+    <div class="pager">
+        <button class="btn" disabled="@(_currentPage <= 1)" @onclick="PrevAsync">
+            @Resources.ActivityHistory_Prev
+        </button>
+        <span class="pager-info">
+            @string.Format(Resources.ActivityHistory_PageInfo, _currentPage, _totalPages)
+        </span>
+        <span class="pager-size">
+            <label>@Resources.ActivityHistory_PageSize</label>
+            <select class="input" value="@_pageSize" @onchange="OnPageSizeChange">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+            </select>
+        </span>
+        <button class="btn" disabled="@(_currentPage >= _totalPages)" @onclick="NextAsync">
+            @Resources.ActivityHistory_Next
+        </button>
+    </div>
+</div>
+
+@code {
+    private List<ActivityLogBE> _logs = new();
+    private int _currentPage = 1;
+    private int _totalPages = 1;
+    private int _pageSize = 10;
+
+    protected override void OnInitialized()
+    {
+        LoadPage();
+    }
+
+    private void LoadPage()
+    {
+        UserBE? user = Auth.CurrentUser;
+
+        if (user == null)
+        {
+            return;
+        }
+
+        _totalPages = ActivityBLL.TotalPages(user.Id, _pageSize);
+
+        if (_totalPages < 1)
+        {
+            _totalPages = 1;
+        }
+
+        if (_currentPage > _totalPages)
+        {
+            _currentPage = _totalPages;
+        }
+
+        _logs = ActivityBLL.GetByUserPaginated(user.Id, _currentPage, _pageSize);
+    }
+
+    private static string TranslateAction(string action)
+    {
+        return action switch
+        {
+            "LOGIN" => Resources.ActivityHistory_ActionLogin,
+            "LOGOUT" => Resources.ActivityHistory_ActionLogout,
+            "FORM_ACCESS" => Resources.ActivityHistory_ActionFormAccess,
+            _ => action
+        };
+    }
+
+    private Task PrevAsync()
+    {
+        ChangePage(_currentPage - 1);
+        return Task.CompletedTask;
+    }
+
+    private Task NextAsync()
+    {
+        ChangePage(_currentPage + 1);
+        return Task.CompletedTask;
+    }
+
+    private void ChangePage(int page)
+    {
+        if (page < 1 || page > _totalPages)
+        {
+            return;
+        }
+
+        _currentPage = page;
+        LoadPage();
+    }
+
+    private Task OnPageSizeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int size) && size > 0)
+        {
+            _pageSize = size;
+            _currentPage = 1;
+            LoadPage();
+        }
+
+        return Task.CompletedTask;
+    }
+}

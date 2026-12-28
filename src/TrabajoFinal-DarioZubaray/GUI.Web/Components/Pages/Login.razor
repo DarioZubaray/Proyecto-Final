@@ -33,7 +33,7 @@
         <div class="field">
             <label class="field-label" for="login-pass">@Resources.Login_PasswordLabel</label>
             <input id="login-pass" class="input" type="password" autocomplete="current-password"
-                   @ref="_passwordInput" @bind="_password" @onkeydown="OnPasswordKeyDownAsync" />
+                   @ref="_passwordInput" @bind="_password" @bind:event="oninput" @onkeydown="OnPasswordKeyDownAsync" />
         </div>
 
         <button class="btn btn-primary btn-block" @onclick="LoginAsync" disabled="@_busy">

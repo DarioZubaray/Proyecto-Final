@@ -19,6 +19,15 @@ builder.Services.AddScoped<BLL.Interfaces.IStudentBLL>(_ => BLL.Helpers.ServiceL
 builder.Services.AddScoped<BLL.Interfaces.IUserBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateUserBLL());
 builder.Services.AddScoped<BLL.Interfaces.IRoleBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateRoleBLL());
 builder.Services.AddScoped<BLL.Interfaces.IClassroomBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateClassroomBLL());
+builder.Services.AddScoped<BLL.Interfaces.ICourseBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateCourseBLL());
+builder.Services.AddScoped<BLL.Interfaces.IEnrollmentBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateEnrollmentBLL());
+builder.Services.AddScoped<BLL.Interfaces.IAttendanceBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateAttendanceBLL());
+builder.Services.AddScoped<BLL.Interfaces.IEvaluationBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateEvaluationBLL());
+builder.Services.AddScoped<BLL.Interfaces.ITicketBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateTicketBLL());
+builder.Services.AddScoped<BLL.Interfaces.IActivityBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateActivityBLL());
+builder.Services.AddScoped<BLL.Interfaces.IIntegrityBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateIntegrityBLL());
+builder.Services.AddScoped<BLL.Interfaces.IBackupBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateBackupBLL());
+builder.Services.AddScoped<BLL.Interfaces.IReportBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateReportBLL());
 
 CultureHelperBLL.SetCulture(AppPreferencesBLL.LastLanguage);
 Resources.Culture = new System.Globalization.CultureInfo(AppPreferencesBLL.LastLanguage);

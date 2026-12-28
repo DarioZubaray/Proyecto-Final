@@ -35,6 +35,7 @@ public static class AppMenu
             Id = "preferences", Group = GroupFile, Icon = "settings",
             Title = () => Resources.Main_MenuPreferences,
             Permission = "FORM_PREFERENCES", LogName = "PreferencesForm",
+            ComponentFactory = (s, u) => typeof(PreferencesPage),
             SourceFile = "PreferencesForm.cs"
         },
         new()
@@ -42,6 +43,7 @@ public static class AppMenu
             Id = "change-password", Group = GroupFile, Icon = "lock",
             Title = () => Resources.Main_MenuChangePassword,
             Permission = "FORM_CHANGE_PASS", LogName = "ChangePasswordForm",
+            ComponentFactory = (s, u) => typeof(ChangePasswordPage),
             SourceFile = "ChangePasswordForm.cs"
         },
         new()
@@ -49,6 +51,7 @@ public static class AppMenu
             Id = "activity-history", Group = GroupFile, Icon = "clock",
             Title = () => Resources.Main_MenuActivityHistory,
             Permission = "FORM_ACTIVITY_HISTORY", LogName = "ActivityHistoryForm",
+            ComponentFactory = (s, u) => typeof(ActivityHistoryPage),
             SourceFile = "ActivityHistoryForm.cs"
         },
         new()
@@ -90,6 +93,7 @@ public static class AppMenu
             Id = "integrity", Group = GroupAdmin, Icon = "alert",
             Title = () => Resources.Integrity_Title,
             CustomVisible = (s, u) => u != null && UserBLL.IsSysAdmin(u),
+            ComponentFactory = (s, u) => typeof(IntegrityPage),
             LogName = "IntegrityAuditForm", SourceFile = "IntegrityAuditForm.cs"
         },
         new()
@@ -97,6 +101,7 @@ public static class AppMenu
             Id = "backup", Group = GroupAdmin, Icon = "database",
             Title = () => Resources.Main_MenuBackup,
             Permission = "FORM_BACKUP_MGMT", LogName = "BackupForm",
+            ComponentFactory = (s, u) => typeof(BackupPage),
             SourceFile = "BackupForm.cs"
         },
         new()
@@ -104,6 +109,7 @@ public static class AppMenu
             Id = "courses", Group = GroupAcademic, Icon = "book",
             Title = () => Resources.Main_MenuCourses,
             Permission = "FORM_CURSO_MGMT", LogName = "CourseManagementForm",
+            ComponentFactory = (s, u) => typeof(CoursesPage),
             SourceFile = "CourseManagementForm.cs"
         },
         new()
@@ -111,6 +117,7 @@ public static class AppMenu
             Id = "enrollments", Group = GroupAcademic, Icon = "layers",
             Title = () => Resources.Main_MenuEnrollments,
             Permission = "FORM_INSCRIPCION_MGMT", LogName = "EnrollmentManagementForm",
+            ComponentFactory = (s, u) => typeof(EnrollmentsPage),
             SourceFile = "EnrollmentManagementForm.cs"
         },
         new()
@@ -144,6 +151,7 @@ public static class AppMenu
             Id = "evaluations", Group = GroupAcademic, Icon = "award",
             Title = () => Resources.Main_MenuEvaluations,
             Permission = "FORM_EVAL_MGMT", LogName = "EvaluationForm",
+            ComponentFactory = (s, u) => typeof(EvaluationsPage),
             SourceFile = "EvaluationForm.cs"
         },
         new()
@@ -151,6 +159,7 @@ public static class AppMenu
             Id = "performance", Group = GroupAcademic, Icon = "chart",
             Title = () => Resources.Main_MenuPerformance,
             Permission = "FORM_REPORTS", LogName = "PerformanceForm",
+            ComponentFactory = (s, u) => typeof(PerformancePage),
             SourceFile = "PerformanceForm.cs"
         },
         new()
@@ -158,6 +167,7 @@ public static class AppMenu
             Id = "reports", Group = GroupAcademic, Icon = "file-text",
             Title = () => Resources.Main_MenuReportsCustom,
             Permission = "FORM_REPORT_DETAIL", LogName = "ReportForm",
+            ComponentFactory = (s, u) => typeof(ReportPage),
             SourceFile = "ReportForm.cs"
         },
         new()
@@ -165,6 +175,7 @@ public static class AppMenu
             Id = "tickets", Group = GroupSupport, Icon = "ticket",
             Title = () => Resources.Main_MenuTickets,
             Permission = "FORM_TICKET_CREATE", LogName = "TicketManagementForm",
+            ComponentFactory = (s, u) => typeof(TicketsPage),
             SourceFile = "TicketManagementForm.cs"
         },
         new()

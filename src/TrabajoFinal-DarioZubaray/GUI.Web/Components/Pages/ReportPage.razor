@@ -1,0 +1,345 @@
+@using System.Text
+@inject ICourseBLL CourseBLL
+@inject IReportBLL ReportBLL
+@inject DialogService Dialogs
+@inject IJSRuntime JS
+
+<div class="report-page">
+    @if (_noCourses)
+    {
+        <div class="report-notice">@Resources.ReportForm_NoCourses</div>
+    }
+
+    <div class="report-top">
+        <section class="report-panel">
+            <div class="report-panel-title">@Resources.ReportForm_CoursesTitle</div>
+            <div class="report-search">
+                <SearchBox Placeholder="@Resources.ReportForm_CourseSearchLabel" OnSearch="SearchCourses" />
+            </div>
+            <AppGrid TItem="CourseBE"
+                     Items="_courses"
+                     SelectedItem="_selectedCourse"
+                     OnRowClick="OnSelectCourse"
+                     ColumnCount="5"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.CourseManagementForm_ColName</th>
+                    <th>@Resources.CourseManagementForm_ColDay</th>
+                    <th>@Resources.CourseManagementForm_ColStartTime</th>
+                    <th>@Resources.CourseManagementForm_ColEndTime</th>
+                    <th>@Resources.CourseManagementForm_ColClassroom</th>
+                </ColumnsHeader>
+                <RowTemplate Context="course">
+                    <td>@course.Name</td>
+                    <td>@GetDayOfWeekName(course.DayOfWeek)</td>
+                    <td>@FormatTime(course.StartTime)</td>
+                    <td>@FormatTime(course.EndTime)</td>
+                    <td>@(course.ClassroomName ?? "-")</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+
+        <section class="report-panel report-side">
+            <label class="report-label" for="report-type">@Resources.ReportForm_TypeLabel</label>
+            <select id="report-type" class="input" value="@(_selectedType?.ToString() ?? "")" @onchange="OnTypeChange">
+                <option value=""></option>
+                <option value="0">@Resources.ReportForm_TypeAttendance</option>
+                <option value="1">@Resources.ReportForm_TypeGrades</option>
+            </select>
+            <div class="report-actions">
+                <button class="btn btn-primary" disabled="@_noCourses" @onclick="GenerateAsync">
+                    @Resources.ReportForm_GenerateButton
+                </button>
+                <button class="btn" disabled="@_noCourses" @onclick="ExportAsync">
+                    @Resources.ReportForm_ExportButton
+                </button>
+            </div>
+        </section>
+    </div>
+
+    @if (_reportKind == ReportKind.Attendance && _attendanceRows.Count > 0)
+    {
+        <section class="report-results">
+            <AppGrid TItem="AttendanceReportLineBE"
+                     Items="_attendanceRows"
+                     ColumnCount="4"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.ReportForm_ColStudent</th>
+                    <th class="center">@Resources.ReportForm_ColPlans</th>
+                    <th class="center">@Resources.ReportForm_ColPresent</th>
+                    <th class="center">@Resources.ReportForm_ColAttendancePercent</th>
+                </ColumnsHeader>
+                <RowTemplate Context="line">
+                    <td>@line.StudentName</td>
+                    <td class="center">@line.TotalPlans</td>
+                    <td class="center">@line.PresentPlans</td>
+                    <td class="center">@(line.AttendancePercent.HasValue ? line.AttendancePercent.Value.ToString() : "—")</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+    }
+    else if (_reportKind == ReportKind.Grades && _gradeRows.Count > 0)
+    {
+        <section class="report-results">
+            <AppGrid TItem="GradeReportLineBE"
+                     Items="_gradeRows"
+                     ColumnCount="4"
+                     EmptyText="Sin registros">
+                <ColumnsHeader>
+                    <th>@Resources.ReportForm_ColStudent</th>
+                    <th class="center">@Resources.ReportForm_ColEvaluations</th>
+                    <th class="center">@Resources.ReportForm_ColGradesCount</th>
+                    <th class="center">@Resources.ReportForm_ColAverage</th>
+                </ColumnsHeader>
+                <RowTemplate Context="line">
+                    <td>@line.StudentName</td>
+                    <td class="center">@line.EvaluationsCount</td>
+                    <td class="center">@line.GradesCount</td>
+                    <td class="center">@(line.Average.HasValue ? line.Average.Value.ToString("0.##") : "—")</td>
+                </RowTemplate>
+            </AppGrid>
+        </section>
+    }
+
+    <section class="report-charts">
+        <ReportCharts Performance="_chartRows" NoDataMessage="@_chartMessage" />
+    </section>
+</div>
+
+@code {
+    private enum ReportKind
+    {
+        None,
+        Attendance,
+        Grades
+    }
+
+    private List<CourseBE> _allCourses = new();
+    private List<CourseBE> _courses = new();
+    private CourseBE? _selectedCourse;
+    private int? _selectedType;
+    private ReportKind _reportKind = ReportKind.None;
+    private List<AttendanceReportLineBE> _attendanceRows = new();
+    private List<GradeReportLineBE> _gradeRows = new();
+    private List<StudentPerformanceBE> _chartRows = new();
+    private bool _reportGenerated;
+    private string _chartMessage = Resources.Chart_GenerateFirst;
+    private bool _noCourses;
+
+    protected override void OnInitialized()
+    {
+        _allCourses = CourseBLL.FindAll().Where(c => c.IsActive).ToList();
+        _courses = _allCourses;
+        _noCourses = _allCourses.Count == 0;
+
+        if (_courses.Count > 0)
+        {
+            _selectedCourse = _courses[0];
+        }
+    }
+
+    private void OnSelectCourse(CourseBE course)
+    {
+        _selectedCourse = course;
+    }
+
+    private void SearchCourses(string text)
+    {
+        _courses = string.IsNullOrWhiteSpace(text)
+            ? _allCourses
+            : _allCourses
+                .Where(c => c.Name.IndexOf(text.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
+                .ToList();
+
+        if (_courses.Count > 0 && (_selectedCourse == null || !_courses.Any(c => c.Id == _selectedCourse.Id)))
+        {
+            _selectedCourse = _courses[0];
+        }
+        else if (_courses.Count == 0)
+        {
+            _selectedCourse = null;
+        }
+    }
+
+    private void OnTypeChange(ChangeEventArgs e)
+    {
+        _selectedType = int.TryParse(e.Value?.ToString(), out int parsed) ? parsed : null;
+    }
+
+    private async Task GenerateAsync()
+    {
+        if (_selectedType == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.ReportForm_SelectType, ErrorCodesBLL.Validation.NoSelection),
+                Resources.ReportForm_ValidationTitle);
+            return;
+        }
+
+        if (_selectedCourse == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.ReportForm_SelectCourse, ErrorCodesBLL.Validation.NoSelection),
+                Resources.ReportForm_ValidationTitle);
+            return;
+        }
+
+        if (_selectedType == 0)
+        {
+            await LoadAttendanceReportAsync(_selectedCourse.Id);
+        }
+        else
+        {
+            await LoadGradesReportAsync(_selectedCourse.Id);
+        }
+    }
+
+    private async Task LoadAttendanceReportAsync(int courseId)
+    {
+        List<AttendanceReportLineBE> lines = ReportBLL.GetAttendanceReport(courseId);
+
+        _gradeRows = new();
+        _chartRows = new();
+        _reportGenerated = false;
+
+        if (lines.Count == 0)
+        {
+            _reportKind = ReportKind.None;
+            _attendanceRows = new();
+            _chartMessage = Resources.Chart_GenerateFirst;
+            await Dialogs.AlertAsync(
+                Resources.ReportForm_NoData,
+                Resources.ReportForm_ValidationTitle);
+            return;
+        }
+
+        _reportKind = ReportKind.Attendance;
+        _attendanceRows = lines;
+        _reportGenerated = true;
+        _chartMessage = Resources.Chart_NotAvailable;
+    }
+
+    private async Task LoadGradesReportAsync(int courseId)
+    {
+        List<GradeReportLineBE> lines = ReportBLL.GetGradesReport(courseId);
+
+        _attendanceRows = new();
+        _reportGenerated = false;
+
+        if (lines.Count == 0)
+        {
+            _reportKind = ReportKind.None;
+            _gradeRows = new();
+            _chartRows = new();
+            _chartMessage = Resources.Chart_GenerateFirst;
+            await Dialogs.AlertAsync(
+                Resources.ReportForm_NoData,
+                Resources.ReportForm_ValidationTitle);
+            return;
+        }
+
+        _reportKind = ReportKind.Grades;
+        _gradeRows = lines;
+        _reportGenerated = true;
+
+        _chartRows = lines
+            .Select(l => new StudentPerformanceBE
+            {
+                StudentId = l.StudentId,
+                StudentName = l.StudentName,
+                Average = l.Average
+            })
+            .ToList();
+
+        _chartMessage = Resources.Chart_NoGrades;
+    }
+
+    private async Task ExportAsync()
+    {
+        if (!_reportGenerated || (_reportKind == ReportKind.Attendance && _attendanceRows.Count == 0)
+            || (_reportKind == ReportKind.Grades && _gradeRows.Count == 0))
+        {
+            await Dialogs.AlertAsync(
+                Resources.ReportForm_ExportBeforeGenerate,
+                Resources.ReportForm_ValidationTitle);
+            return;
+        }
+
+        string csv = _reportKind == ReportKind.Attendance
+            ? BuildAttendanceCsv(_attendanceRows)
+            : BuildGradesCsv(_gradeRows);
+        string filename = _reportKind == ReportKind.Attendance ? "informe_asistencia.csv" : "informe_notas.csv";
+
+        await JS.InvokeVoidAsync("appDownload.text", filename, csv);
+
+        await Dialogs.AlertAsync(Resources.ReportForm_Exported, Resources.ReportForm_Title);
+    }
+
+    private static string BuildAttendanceCsv(List<AttendanceReportLineBE> lines)
+    {
+        var content = new StringBuilder();
+        content.AppendLine(string.Join(";",
+            Resources.ReportForm_ColStudent,
+            Resources.ReportForm_ColPlans,
+            Resources.ReportForm_ColPresent,
+            Resources.ReportForm_ColAttendancePercent));
+
+        foreach (AttendanceReportLineBE line in lines)
+        {
+            content.AppendLine(string.Join(";",
+                Sanitize(line.StudentName),
+                Sanitize(line.TotalPlans.ToString()),
+                Sanitize(line.PresentPlans.ToString()),
+                Sanitize(line.AttendancePercent.HasValue ? line.AttendancePercent.Value.ToString() : "—")));
+        }
+
+        return content.ToString();
+    }
+
+    private static string Sanitize(string? value)
+    {
+        return (value ?? string.Empty).Replace('.', ',');
+    }
+
+    private static string BuildGradesCsv(List<GradeReportLineBE> lines)
+    {
+        var content = new StringBuilder();
+        content.AppendLine(string.Join(";",
+            Resources.ReportForm_ColStudent,
+            Resources.ReportForm_ColEvaluations,
+            Resources.ReportForm_ColGradesCount,
+            Resources.ReportForm_ColAverage));
+
+        foreach (GradeReportLineBE line in lines)
+        {
+            content.AppendLine(string.Join(";",
+                Sanitize(line.StudentName),
+                Sanitize(line.EvaluationsCount.ToString()),
+                Sanitize(line.GradesCount.ToString()),
+                Sanitize(line.Average.HasValue ? line.Average.Value.ToString("0.##") : "—")));
+        }
+
+        return content.ToString();
+    }
+
+    private static string GetDayOfWeekName(int? day)
+    {
+        return day switch
+        {
+            1 => Resources.Day_Monday,
+            2 => Resources.Day_Tuesday,
+            3 => Resources.Day_Wednesday,
+            4 => Resources.Day_Thursday,
+            5 => Resources.Day_Friday,
+            6 => Resources.Day_Saturday,
+            7 => Resources.Day_Sunday,
+            _ => "-"
+        };
+    }
+
+    private static string FormatTime(TimeSpan? time)
+    {
+        return time.HasValue ? time.Value.ToString(@"hh\:mm") : "-";
+    }
+}

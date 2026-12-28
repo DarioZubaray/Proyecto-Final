@@ -19,3 +19,17 @@ window.appTheme = {
         document.documentElement.dataset.themePref = theme;
     }
 };
+
+window.appDownload = {
+    text: function (filename, content) {
+        var blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+};

@@ -49,56 +49,11 @@
     </AppGrid>
 </div>
 
-<ModalForm Visible="_editorVisible" VisibleChanged="OnEditorVisibleChanged"
-           Title="@(_isNewUser ? Resources.UserForm_NewTitle : Resources.UserForm_EditTitle)">
-    <ChildContent>
-        @if (_editing != null && _adminLocked)
-        {
-            <div class="login-message warning">@Resources.UserForm_UserNameAdminLocked</div>
-        }
-        @if (_editing != null)
-        {
-            <Field Label="@Resources.UserForm_UserNameLabel" Error="@_userNameError">
-                <input class="input" type="text" value="@_editing.UserName"
-                       disabled="@_adminLocked"
-                       @oninput="e => _editing.UserName = e.Value?.ToString()" />
-            </Field>
-
-            @if (_isNewUser)
-            {
-                <Field Label="@Resources.UserForm_PasswordLabel" Error="@_passwordError">
-                    <input class="input" type="password" value="@_password"
-                           @oninput="e => _password = e.Value?.ToString()" />
-                </Field>
-            }
-
-            <Field Label="@Resources.UserForm_RoleLabel">
-                <select class="input" value="@_editing.RoleId" disabled="@_adminLocked"
-                        @onchange="OnRoleChanged">
-                    @foreach (var role in _roles)
-                    {
-                        <option value="@role.Id">@role.Name</option>
-                    }
-                </select>
-            </Field>
-
-            @if (!_isNewUser && !_adminLocked)
-            {
-                <div class="field">
-                    <label class="field-label">@Resources.UserForm_IsBlockedLabel</label>
-                    <label class="check-label">
-                        <input type="checkbox" @bind="_editing.IsBlocked" />
-                        <span>@Resources.UserForm_IsBlockedLabel</span>
-                    </label>
-                </div>
-            }
-        }
-    </ChildContent>
-    <FooterContent>
-        <button class="btn btn-secondary" @onclick="CancelEditAsync">@Resources.UserForm_Cancel</button>
-        <button class="btn btn-primary" disabled="@_adminLocked" @onclick="SaveAsync">@Resources.UserForm_Save</button>
-    </FooterContent>
-</ModalForm>
+<UserEditorModal Visible="_editorVisible"
+                 VisibleChanged="OnEditorVisibleChanged"
+                 User="_editing"
+                 IsNew="_isNewUser"
+                 OnSaved="Reload" />
 
 @code {
     private List<UserBE> _users = new();
@@ -110,11 +65,6 @@
     private bool _editorVisible;
     private bool _showDeleted;
     private string _searchText = string.Empty;
-    private string _password = string.Empty;
-    private string? _userNameError;
-    private string? _passwordError;
-
-    private bool _adminLocked => _editing != null && !_isNewUser && BLL.Services.UserBLL.IsAdminName(_editing.UserName);
 
     protected override void OnInitialized()
     {
@@ -167,21 +117,10 @@
         await Task.CompletedTask;
     }
 
-    private void OnRoleChanged(ChangeEventArgs e)
-    {
-        if (_editing != null && int.TryParse(e.Value?.ToString(), out int roleId))
-        {
-            _editing.RoleId = roleId;
-        }
-    }
-
     private Task NewAsync()
     {
         _isNewUser = true;
-        _editing = new UserBE { IsActive = true, RoleId = _roles.FirstOrDefault()?.Id ?? 0 };
-        _password = string.Empty;
-        _userNameError = null;
-        _passwordError = null;
+        _editing = new UserBE { IsActive = true };
         _editorVisible = true;
         return Task.CompletedTask;
     }
@@ -195,21 +134,7 @@
         }
 
         _isNewUser = false;
-        _editing = new UserBE
-        {
-            Id = _selected.Id,
-            UserName = _selected.UserName,
-            RoleId = _selected.RoleId,
-            IsBlocked = _selected.IsBlocked,
-            IsActive = _selected.IsActive,
-            RetriesCount = _selected.RetriesCount,
-            Language = _selected.Language,
-            Theme = _selected.Theme,
-            CreatedAt = _selected.CreatedAt,
-            PasswordHash = _selected.PasswordHash
-        };
-        _userNameError = null;
-        _passwordError = null;
+        _editing = _selected;
         _editorVisible = true;
         return Task.CompletedTask;
     }
@@ -265,77 +190,9 @@
         if (!visible)
         {
             _editing = null;
-            _password = string.Empty;
         }
+
         _editorVisible = visible;
         return Task.CompletedTask;
-    }
-
-    private Task CancelEditAsync()
-    {
-        return OnEditorVisibleChanged(false);
-    }
-
-    private async Task SaveAsync()
-    {
-        if (_editing == null)
-        {
-            return;
-        }
-
-        _userNameError = null;
-        _passwordError = null;
-
-        string userName = _editing.UserName?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrEmpty(userName))
-        {
-            _userNameError = ErrorText.WithCode(
-                Resources.UserForm_UserNameRequired, ErrorCodesBLL.Validation.UsernameRequired);
-            return;
-        }
-
-        if (!_isNewUser && BLL.Services.UserBLL.IsAdminName(_editing.UserName) && !BLL.Services.UserBLL.IsAdminName(userName))
-        {
-            _userNameError = ErrorText.WithCode(
-                Resources.UserForm_UserNameAdminLocked, ErrorCodesBLL.Validation.AdminUsernameLocked);
-            return;
-        }
-
-        if (_isNewUser && string.IsNullOrEmpty(_password))
-        {
-            _passwordError = ErrorText.WithCode(
-                Resources.UserForm_PasswordRequired, ErrorCodesBLL.Validation.PasswordRequired);
-            return;
-        }
-
-        if ((!_isNewUser && !_editing.UserName.Equals(userName) && UserBLL.IsUsernameTaken(userName))
-            || (_isNewUser && UserBLL.IsUsernameTaken(userName)))
-        {
-            _userNameError = ErrorText.WithCode(
-                Resources.UserForm_UserNameTaken, ErrorCodesBLL.Validation.UsernameTaken);
-            return;
-        }
-
-        _editing.UserName = userName;
-
-        if (_isNewUser)
-        {
-            _editing.PasswordHash = EncryptionBLL.HashPassword(_password);
-            _editing.RetriesCount = 0;
-            _editing.IsActive = true;
-            _editing.CreatedAt = DateTime.Now;
-            _editing.Language = "es";
-            _editing.Theme = "System";
-        }
-
-        _editing.LastUpdate = DateTime.Now;
-
-        if (UserBLL.Save(_editing))
-        {
-            Toasts.Success(Resources.UserForm_UserSaved);
-            await OnEditorVisibleChanged(false);
-            Reload();
-        }
     }
 }

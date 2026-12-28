@@ -1,7 +1,7 @@
 @if (Visible)
 {
     <div class="modal-overlay" @onclick="RequestCloseAsync" @onkeydown="OnKeyDownAsync">
-        <div class="modal-box" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+        <div class="modal-box @(Wide ? "wide" : "")" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
             <div class="modal-header">
                 <h3>@Title</h3>
                 <button class="icon-btn" title="Cerrar" @onclick="RequestCloseAsync">
@@ -30,6 +30,9 @@
 
     [Parameter]
     public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Wide { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

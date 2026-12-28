@@ -1,0 +1,640 @@
+@inject ICourseBLL CourseBLL
+@inject IClassroomBLL ClassroomBLL
+@inject IUserBLL UserBLL
+@inject SessionAuthStateProvider Auth
+@inject DialogService Dialogs
+@inject ToastService Toasts
+
+<div class="crud-page">
+    @if (_noClassrooms)
+    {
+        <div class="empty-workspace">
+            <Icon Name="grid" Size="48" />
+            <p>@Resources.CourseManagementForm_NoAulasMessage</p>
+        </div>
+    }
+    else
+    {
+        <div class="crud-toolbar">
+            <div class="crud-search">
+                <SearchBox Placeholder="@Resources.CourseManagementForm_SearchLabel" OnSearch="SearchAsync" />
+            </div>
+            <div class="crud-actions">
+                <button class="btn btn-primary" @onclick="NewAsync">
+                    <Icon Name="plus" Size="16" />
+                    @Resources.CourseManagementForm_NewButton
+                </button>
+                <button class="btn" @onclick="EditAsync">
+                    @Resources.CourseManagementForm_EditButton
+                </button>
+                <button class="btn" @onclick="DeleteAsync">
+                    @Resources.CourseManagementForm_DeleteButton
+                </button>
+            </div>
+        </div>
+
+        <AppGrid TItem="CourseBE"
+                 Items="_courses"
+                 SelectedItem="_selected"
+                 OnRowClick="OnSelect"
+                 ColumnCount="11"
+                 EmptyText="Sin registros">
+            <ColumnsHeader>
+                <th>@Resources.CourseManagementForm_ColId</th>
+                <th>@Resources.CourseManagementForm_ColName</th>
+                <th>@Resources.CourseManagementForm_ColDescription</th>
+                <th>@Resources.CourseManagementForm_ColClassroom</th>
+                <th>@Resources.CourseManagementForm_ColStatus</th>
+                <th>@Resources.CourseManagementForm_ColStartDate</th>
+                <th>@Resources.CourseManagementForm_ColEndDate</th>
+                <th>@Resources.CourseManagementForm_ColDay</th>
+                <th>@Resources.CourseManagementForm_ColStartTime</th>
+                <th>@Resources.CourseManagementForm_ColEndTime</th>
+                <th>@Resources.CourseManagementForm_ColTeachers</th>
+            </ColumnsHeader>
+            <RowTemplate Context="course">
+                <td>@course.Id</td>
+                <td>@course.Name</td>
+                <td>@course.Description</td>
+                <td>@(course.ClassroomName ?? Resources.CourseManagementForm_NoClassroom)</td>
+                <td>@(course.IsActive ? Resources.CourseManagementForm_StatusActive : Resources.CourseManagementForm_StatusInactive)</td>
+                <td>@course.StartDate.ToString("dd/MM/yyyy")</td>
+                <td>@course.EndDate.ToString("dd/MM/yyyy")</td>
+                <td>@GetDayOfWeekName(course.DayOfWeek)</td>
+                <td>@FormatTime(course.StartTime)</td>
+                <td>@FormatTime(course.EndTime)</td>
+                <td>@string.Join(", ", (course.Teachers ?? new List<UserBE>()).Select(t => t.UserName))</td>
+            </RowTemplate>
+        </AppGrid>
+    }
+</div>
+
+<ModalForm Visible="_editorVisible" VisibleChanged="OnEditorVisibleChanged"
+           Title="@(_editingId == 0 ? Resources.CourseForm_NewTitle : Resources.CourseForm_EditTitle)"
+           Wide="true">
+    <ChildContent>
+        @if (_editing != null)
+        {
+            <div class="course-form-grid">
+                <Field Label="@Resources.CourseForm_NameLabel" Error="@_errName">
+                    <input class="input" type="text" value="@_editing.Name" @oninput="e => _editing.Name = e.Value?.ToString()" />
+                </Field>
+                <Field Label="@Resources.CourseForm_DescriptionLabel">
+                    <input class="input" type="text" value="@_editing.Description" @oninput="e => _editing.Description = e.Value?.ToString()" />
+                </Field>
+                <Field Label="@Resources.CourseForm_StartDateLabel" Error="@_errDates">
+                    <input class="input" type="date" value="@_editing.StartDate.ToString("yyyy-MM-dd")"
+                           @onchange="OnStartDateChanged" />
+                </Field>
+                <Field Label="@Resources.CourseForm_EndDateLabel">
+                    <input class="input" type="date" value="@_editing.EndDate.ToString("yyyy-MM-dd")"
+                           @onchange="OnEndDateChanged" />
+                </Field>
+                <Field Label="@Resources.CourseForm_StartTimeLabel" Error="@_errStartTime">
+                    <input class="input" type="time" step="900" value="@_startTime"
+                           @oninput="e => _startTime = e.Value?.ToString()" />
+                </Field>
+                <Field Label="@Resources.CourseForm_EndTimeLabel" Error="@_errEndTime">
+                    <input class="input" type="time" step="900" value="@_endTime"
+                           @oninput="e => _endTime = e.Value?.ToString()" />
+                </Field>
+                <Field Label="@Resources.CourseForm_ClassroomLabel" Error="@_errClassroom">
+                    <select class="input" value="@_editing.ClassroomId.ToString()"
+                            @onchange="OnClassroomChanged">
+                        @foreach (var classroom in _classrooms)
+                        {
+                            <option value="@classroom.Id">@classroom.Name</option>
+                        }
+                    </select>
+                </Field>
+                <div></div>
+            </div>
+
+            <Field Label="@Resources.CourseForm_TeachersSection" Error="@_errTeachers">
+                <div class="permission-columns course-teachers">
+                    <div class="permission-col">
+                        <div class="permission-col-title">@Resources.CourseForm_AvailableTeachersLabel</div>
+                        <div class="permission-list">
+                            @foreach (var teacher in _availableTeachers)
+                            {
+                                <div class="permission-item @(teacher.Id == _selectedAvailableTeacherId ? "active" : "")"
+                                     @onclick="() => _selectedAvailableTeacherId = teacher.Id">
+                                    <span>@teacher.UserName</span>
+                                </div>
+                            }
+                        </div>
+                        <button class="btn btn-block" disabled="@(_selectedAvailableTeacherId == null)"
+                                @onclick="AddTeacherAsync">
+                            @Resources.CourseForm_Add
+                        </button>
+                    </div>
+
+                    <div class="permission-arrows">
+                        <button class="icon-btn" title="@Resources.CourseForm_Add"
+                                disabled="@(_selectedAvailableTeacherId == null)"
+                                @onclick="AddTeacherAsync">
+                            <Icon Name="plus" />
+                        </button>
+                        <button class="icon-btn" title="@Resources.CourseForm_Remove"
+                                disabled="@(_selectedAssignedTeacherId == null)"
+                                @onclick="RemoveTeacherAsync">
+                            <Icon Name="x" />
+                        </button>
+                    </div>
+
+                    <div class="permission-col">
+                        <div class="permission-col-title">@Resources.CourseForm_AssignedTeachersLabel</div>
+                        <div class="permission-list">
+                            @foreach (var teacher in _assignedTeachers)
+                            {
+                                <div class="permission-item @(teacher.Id == _selectedAssignedTeacherId ? "active" : "")"
+                                     @onclick="() => _selectedAssignedTeacherId = teacher.Id">
+                                    <span>@teacher.UserName</span>
+                                </div>
+                            }
+                        </div>
+                        <button class="btn btn-block" disabled="@(_selectedAssignedTeacherId == null)"
+                                @onclick="RemoveTeacherAsync">
+                            @Resources.CourseForm_Remove
+                        </button>
+                    </div>
+                </div>
+            </Field>
+        }
+    </ChildContent>
+    <FooterContent>
+        @if (_editing != null && _canToggleActive)
+        {
+            <button class="btn course-toggle @( _editing.IsActive ? "btn-danger" : "")" @onclick="ToggleActiveAsync">
+                @(_editing.IsActive ? Resources.CourseForm_Activate : Resources.CourseForm_Deactivate)
+            </button>
+        }
+        <button class="btn btn-secondary" @onclick="CancelEditAsync">@Resources.CourseForm_Cancel</button>
+        <button class="btn btn-primary" @onclick="SaveAsync">@Resources.CourseForm_Save</button>
+    </FooterContent>
+</ModalForm>
+
+@code {
+    private List<CourseBE> _courses = new();
+    private List<ClassroomBE> _classrooms = new();
+    private List<UserBE> _allProfessors = new();
+    private CourseBE? _selected;
+    private CourseBE? _editing;
+    private int _editingId;
+    private bool _editorVisible;
+    private bool _noClassrooms;
+    private string _startTime = string.Empty;
+    private string _endTime = string.Empty;
+    private List<UserBE> _assignedTeachers = new();
+    private int? _selectedAvailableTeacherId;
+    private int? _selectedAssignedTeacherId;
+
+    private string? _errName;
+    private string? _errDates;
+    private string? _errStartTime;
+    private string? _errEndTime;
+    private string? _errClassroom;
+    private string? _errTeachers;
+
+    private List<UserBE> _availableTeachers =>
+        _allProfessors.Where(p => !_assignedTeachers.Any(a => a.Id == p.Id)).ToList();
+
+    private bool _canToggleActive =>
+        Auth.CurrentUser != null
+        && Auth.CurrentUser.RoleId == RoleIds.Admin
+        && _editingId != 0;
+
+    protected override void OnInitialized()
+    {
+        _classrooms = ClassroomBLL.FindAll();
+        _noClassrooms = _classrooms.Count == 0;
+        _allProfessors = UserBLL.FindAll()
+            .Where(u => u.IsActive && !u.IsBlocked && u.RoleId == RoleIds.Profesor)
+            .ToList();
+
+        if (!_noClassrooms)
+        {
+            Reload();
+        }
+    }
+
+    private void Reload()
+    {
+        _courses = CourseBLL.FindAllIncludingInactive();
+        _selected = null;
+    }
+
+    private void OnSelect(CourseBE course)
+    {
+        _selected = course;
+    }
+
+    private Task SearchAsync(string text)
+    {
+        _courses = string.IsNullOrWhiteSpace(text)
+            ? CourseBLL.FindAllIncludingInactive()
+            : CourseBLL.FindByName(text.Trim());
+        _selected = null;
+        return Task.CompletedTask;
+    }
+
+    private static string GetDayOfWeekName(int? day)
+    {
+        return day switch
+        {
+            1 => Resources.Day_Monday,
+            2 => Resources.Day_Tuesday,
+            3 => Resources.Day_Wednesday,
+            4 => Resources.Day_Thursday,
+            5 => Resources.Day_Friday,
+            6 => Resources.Day_Saturday,
+            7 => Resources.Day_Sunday,
+            _ => "-"
+        };
+    }
+
+    private static string FormatTime(TimeSpan? time)
+    {
+        return time.HasValue ? time.Value.ToString(@"hh\:mm") : "-";
+    }
+
+    private Task NewAsync()
+    {
+        _editing = new CourseBE
+        {
+            StartDate = DateTime.Today,
+            EndDate = DateTime.Today,
+            ClassroomId = _classrooms.Count > 0 ? _classrooms[0].Id : 0,
+            IsActive = true,
+            CreatedAt = DateTime.Now
+        };
+        _editingId = 0;
+        _startTime = string.Empty;
+        _endTime = string.Empty;
+        _assignedTeachers = new List<UserBE>();
+        ClearErrors();
+        _selectedAvailableTeacherId = null;
+        _selectedAssignedTeacherId = null;
+        _editorVisible = true;
+        return Task.CompletedTask;
+    }
+
+    private async Task EditAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.CourseManagementForm_SelectToEdit, ErrorCodesBLL.Validation.NoSelection),
+                Resources.CourseManagementForm_EditButton);
+            return;
+        }
+
+        CourseBE? course = CourseBLL.FindById(_selected.Id);
+        if (course == null)
+        {
+            await Dialogs.AlertAsync(
+                Resources.CourseManagementForm_CourseLoadError,
+                Resources.CourseManagementForm_EditButton);
+            return;
+        }
+
+        _editing = new CourseBE
+        {
+            Id = course.Id,
+            Name = course.Name,
+            Description = course.Description,
+            StartDate = course.StartDate,
+            EndDate = course.EndDate,
+            ClassroomId = course.ClassroomId,
+            DayOfWeek = course.DayOfWeek,
+            StartTime = course.StartTime,
+            EndTime = course.EndTime,
+            IsActive = course.IsActive,
+            CreatedAt = course.CreatedAt,
+            LastUpdate = course.LastUpdate
+        };
+        _editingId = course.Id;
+        _startTime = course.StartTime.HasValue ? course.StartTime.Value.ToString(@"hh\:mm") : string.Empty;
+        _endTime = course.EndTime.HasValue ? course.EndTime.Value.ToString(@"hh\:mm") : string.Empty;
+        _assignedTeachers = CourseBLL.GetTeachersByCourseId(course.Id);
+        ClearErrors();
+        _selectedAvailableTeacherId = null;
+        _selectedAssignedTeacherId = null;
+        _editorVisible = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_selected == null)
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.CourseManagementForm_SelectToDelete, ErrorCodesBLL.Validation.NoSelection),
+                Resources.CourseManagementForm_DeleteButton);
+            return;
+        }
+
+        bool confirmed = await Dialogs.ConfirmAsync(
+            Resources.CourseManagementForm_ConfirmDeleteTitle,
+            string.Format(Resources.CourseManagementForm_ConfirmDeleteMessage, _selected.Name),
+            Resources.CourseManagementForm_DeleteButton,
+            Resources.CourseForm_Cancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        if (CourseBLL.Delete(_selected))
+        {
+            Toasts.Success(Resources.CourseManagementForm_DeleteSuccess);
+            Reload();
+        }
+    }
+
+    private Task OnEditorVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            _editing = null;
+            _editingId = 0;
+        }
+        _editorVisible = visible;
+        return Task.CompletedTask;
+    }
+
+    private Task CancelEditAsync()
+    {
+        return OnEditorVisibleChanged(false);
+    }
+
+    private void OnStartDateChanged(ChangeEventArgs e)
+    {
+        if (_editing != null && DateTime.TryParse(e.Value?.ToString(), out DateTime date))
+        {
+            _editing.StartDate = date;
+        }
+    }
+
+    private void OnEndDateChanged(ChangeEventArgs e)
+    {
+        if (_editing != null && DateTime.TryParse(e.Value?.ToString(), out DateTime date))
+        {
+            _editing.EndDate = date;
+        }
+    }
+
+    private void OnClassroomChanged(ChangeEventArgs e)
+    {
+        if (_editing != null && int.TryParse(e.Value?.ToString(), out int classroomId))
+        {
+            _editing.ClassroomId = classroomId;
+        }
+    }
+
+    private void ClearErrors()
+    {
+        _errName = null;
+        _errDates = null;
+        _errStartTime = null;
+        _errEndTime = null;
+        _errClassroom = null;
+        _errTeachers = null;
+    }
+
+    private static bool TryParseTime(string? text, out TimeSpan time, out string? error)
+    {
+        time = TimeSpan.Zero;
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            error = Resources.CourseForm_TimeIncomplete;
+            return false;
+        }
+
+        string[] parts = text.Split(':');
+        if (parts.Length < 2
+            || !int.TryParse(parts[0], out int hours)
+            || !int.TryParse(parts[1], out int minutes))
+        {
+            error = Resources.CourseForm_TimeInvalidFormat;
+            return false;
+        }
+
+        if (hours < 0 || hours > 23)
+        {
+            error = Resources.CourseForm_HoursRange;
+            return false;
+        }
+
+        if (minutes != 0 && minutes != 15 && minutes != 30 && minutes != 45)
+        {
+            error = Resources.CourseForm_MinutesInvalid;
+            return false;
+        }
+
+        time = new TimeSpan(hours, minutes, 0);
+        return true;
+    }
+
+    private bool Validate(CourseBE course, out TimeSpan startTime, out TimeSpan endTime)
+    {
+        ClearErrors();
+        startTime = TimeSpan.Zero;
+        endTime = TimeSpan.Zero;
+
+        bool valid = true;
+
+        if (string.IsNullOrWhiteSpace(course.Name))
+        {
+            _errName = ErrorText.WithCode(Resources.CourseForm_NameRequired, ErrorCodesBLL.Validation.NameRequired);
+            valid = false;
+        }
+
+        if (course.StartDate >= course.EndDate)
+        {
+            _errDates = Resources.CourseForm_DatesInvalid;
+            valid = false;
+        }
+
+        if (!TryParseTime(_startTime, out startTime, out string? startError))
+        {
+            _errStartTime = startError;
+            valid = false;
+        }
+
+        if (!TryParseTime(_endTime, out endTime, out string? endError))
+        {
+            _errEndTime = endError;
+            valid = false;
+        }
+
+        if (_errStartTime == null && _errEndTime == null && startTime >= endTime)
+        {
+            _errEndTime = Resources.CourseForm_TimeRangeInvalid;
+            valid = false;
+        }
+
+        if (course.ClassroomId == 0)
+        {
+            _errClassroom = Resources.CourseForm_ClassroomRequired;
+            valid = false;
+        }
+
+        if (_assignedTeachers.Count == 0)
+        {
+            _errTeachers = Resources.CourseForm_TeacherRequired;
+            valid = false;
+        }
+
+        return valid;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing == null)
+        {
+            return;
+        }
+
+        _editing.Name = _editing.Name?.Trim() ?? string.Empty;
+        _editing.Description = _editing.Description?.Trim() ?? string.Empty;
+
+        if (!Validate(_editing, out TimeSpan startTime, out TimeSpan endTime))
+        {
+            return;
+        }
+
+        _editing.StartTime = startTime;
+        _editing.EndTime = endTime;
+        _editing.DayOfWeek = (int)_editing.StartDate.DayOfWeek == 0 ? 7 : (int)_editing.StartDate.DayOfWeek;
+        _editing.IsActive = true;
+        _editing.LastUpdate = DateTime.Now;
+
+        if (_editingId == 0)
+        {
+            _editing.CreatedAt = DateTime.Now;
+        }
+
+        List<int> teacherIds = _assignedTeachers.Select(t => t.Id).ToList();
+
+        if (CourseBLL.ValidateTeacherOverlap(_editing.Id, _editing.DayOfWeek, startTime, endTime, teacherIds))
+        {
+            await Dialogs.AlertAsync(
+                ErrorText.WithCode(Resources.CourseForm_TeacherOverlap, ErrorCodesBLL.Business.TraslapeHorario),
+                Resources.CourseForm_ValidationTitle);
+            return;
+        }
+
+        try
+        {
+            if (CourseBLL.Save(_editing))
+            {
+                CourseBLL.SaveTeachers(_editing.Id, teacherIds);
+                string message = _editingId == 0
+                    ? Resources.CourseForm_CreatedSuccess
+                    : Resources.CourseForm_UpdatedSuccess;
+                Toasts.Success(message);
+                await OnEditorVisibleChanged(false);
+                Reload();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.CourseForm_ValidationTitle);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(
+                string.Format(Resources.CourseForm_SaveError, ex.Message),
+                Resources.CourseForm_ValidationTitle);
+        }
+    }
+
+    private async Task ToggleActiveAsync()
+    {
+        if (_editing == null || _editing.Id == 0)
+        {
+            return;
+        }
+
+        bool isActive = _editing.IsActive;
+        string title = isActive ? Resources.CourseForm_DeactivateTitle : Resources.CourseForm_ActivateTitle;
+        string message = isActive
+            ? string.Format(Resources.CourseForm_DeactivateConfirm, _editing.Name)
+            : string.Format(Resources.CourseForm_ActivateConfirm, _editing.Name);
+
+        bool confirmed = await Dialogs.ConfirmAsync(title, message,
+            isActive ? Resources.CourseForm_Activate : Resources.CourseForm_Deactivate,
+            Resources.CourseForm_Cancel);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            bool success;
+            if (isActive)
+            {
+                success = CourseBLL.Delete(_editing);
+            }
+            else
+            {
+                _editing.IsActive = true;
+                _editing.LastUpdate = DateTime.Now;
+                success = CourseBLL.Save(_editing);
+            }
+
+            if (success)
+            {
+                string toast = isActive
+                    ? Resources.CourseForm_DeactivatedSuccess
+                    : Resources.CourseForm_ReactivatedSuccess;
+                Toasts.Success(toast);
+                await OnEditorVisibleChanged(false);
+                Reload();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            await Dialogs.AlertAsync(ex.Message, Resources.CourseForm_ValidationTitle);
+        }
+        catch (Exception ex)
+        {
+            await Dialogs.AlertAsync(
+                string.Format(Resources.CourseForm_SaveError, ex.Message),
+                Resources.CourseForm_ValidationTitle);
+        }
+    }
+
+    private Task AddTeacherAsync()
+    {
+        if (_selectedAvailableTeacherId == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        UserBE? teacher = _allProfessors.FirstOrDefault(p => p.Id == _selectedAvailableTeacherId);
+        if (teacher != null && !_assignedTeachers.Any(a => a.Id == teacher.Id))
+        {
+            _assignedTeachers.Add(teacher);
+        }
+
+        _selectedAvailableTeacherId = null;
+        return Task.CompletedTask;
+    }
+
+    private Task RemoveTeacherAsync()
+    {
+        if (_selectedAssignedTeacherId == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        _assignedTeachers.RemoveAll(t => t.Id == _selectedAssignedTeacherId);
+        _selectedAssignedTeacherId = null;
+        return Task.CompletedTask;
+    }
+}

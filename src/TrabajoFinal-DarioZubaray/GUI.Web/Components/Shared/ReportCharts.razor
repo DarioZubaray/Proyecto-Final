@@ -1,0 +1,297 @@
+@using System.Globalization
+
+@if (!HasData)
+{
+    <div class="chart-message muted">@NoDataMessage</div>
+}
+else
+{
+    <div class="charts-grid">
+        <section class="chart-card">
+            <div class="chart-title">@Resources.Chart_TitlePassFail</div>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 140 140" role="img" aria-label="@Resources.Chart_TitlePassFail">
+                    <g transform="rotate(-90 70 70)">
+                        @foreach (Slice slice in _slices)
+                        {
+                            <circle cx="70" cy="70" r="50" fill="none" stroke-width="24"
+                                    stroke="@slice.Color"
+                                    stroke-dasharray="@slice.DashArray"
+                                    stroke-dashoffset="@slice.DashOffset" />
+                        }
+                    </g>
+                </svg>
+            </div>
+            <div class="chart-legend">
+                @foreach (Slice slice in _slices)
+                {
+                    <span class="legend-item">
+                        <span class="legend-swatch" style="background:@slice.Color"></span>
+                        @slice.Label (@slice.Value) @slice.Percent
+                    </span>
+                }
+            </div>
+        </section>
+
+        <section class="chart-card">
+            <div class="chart-title">@Resources.Chart_TitleHistogram</div>
+            <svg viewBox="0 0 320 160" class="chart-svg" role="img" aria-label="@Resources.Chart_TitleHistogram">
+                @foreach (HistBar bar in _histogramBars)
+                {
+                    <rect x="@bar.X" y="@bar.Y" width="@bar.Width" height="@bar.Height"
+                          fill="#81c784" rx="1" />
+                }
+                <line x1="@_passLineX" y1="12" x2="@_passLineX" y2="124"
+                      stroke="#c62828" stroke-width="2" stroke-dasharray="5 4" />
+                <line x1="36" y1="124" x2="310" y2="124" stroke="currentColor" stroke-width="1" opacity="0.35" />
+                <line x1="36" y1="12" x2="36" y2="124" stroke="currentColor" stroke-width="1" opacity="0.35" />
+                <text x="36" y="139" class="axis-tick">0</text>
+                <text x="173" y="139" class="axis-tick" text-anchor="middle">5</text>
+                <text x="310" y="139" class="axis-tick" text-anchor="end">10</text>
+                <text x="173" y="154" class="axis-label" text-anchor="middle">@Resources.Chart_AxisGrade</text>
+                <text x="12" y="68" class="axis-label" text-anchor="middle"
+                      transform="rotate(-90 12 68)">@Resources.Chart_AxisFrequency</text>
+            </svg>
+        </section>
+
+        <section class="chart-card chart-card-wide">
+            <div class="chart-title">@Resources.Chart_TitleAverageByStudent</div>
+            <div class="avg-bars">
+                @foreach (AverageBar bar in _averageBars)
+                {
+                    <div class="avg-row">
+                        <span class="avg-name" title="@bar.Name">@bar.Name</span>
+                        <div class="avg-track">
+                            <div class="avg-fill @bar.CssClass" style="width:@bar.Percent"></div>
+                            <div class="avg-marker" style="left:@_generalAveragePercent"></div>
+                        </div>
+                        <span class="avg-value">@bar.ValueText</span>
+                    </div>
+                }
+            </div>
+            <div class="chart-legend">
+                <span class="legend-item">
+                    <span class="legend-line"></span>
+                    @Resources.Chart_LineGeneralAverage (@_generalAverageText)
+                </span>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public IList<StudentPerformanceBE>? Performance { get; set; }
+
+    [Parameter]
+    public string? NoDataMessage { get; set; }
+
+    private sealed class Slice
+    {
+        public string Label { get; set; } = string.Empty;
+        public string Color { get; set; } = string.Empty;
+        public int Value { get; set; }
+        public string Percent { get; set; } = string.Empty;
+        public string DashArray { get; set; } = string.Empty;
+        public string DashOffset { get; set; } = string.Empty;
+    }
+
+    private sealed class HistBar
+    {
+        public string X { get; set; } = string.Empty;
+        public string Y { get; set; } = string.Empty;
+        public string Width { get; set; } = string.Empty;
+        public string Height { get; set; } = string.Empty;
+    }
+
+    private sealed class AverageBar
+    {
+        public string Name { get; set; } = string.Empty;
+        public string CssClass { get; set; } = string.Empty;
+        public string Percent { get; set; } = string.Empty;
+        public string ValueText { get; set; } = string.Empty;
+    }
+
+    private readonly List<Slice> _slices = new();
+    private readonly List<HistBar> _histogramBars = new();
+    private readonly List<AverageBar> _averageBars = new();
+    private string _passLineX = "200.4";
+    private string _generalAveragePercent = "50%";
+    private string _generalAverageText = "—";
+    private bool HasData { get; set; }
+
+    private const int MaxStudentNameLength = 20;
+    private const string PassColor = "#2e7d32";
+    private const string FailColor = "#c62828";
+    private const string EmptyColor = "#9e9e9e";
+
+    protected override void OnParametersSet()
+    {
+        Build();
+    }
+
+    private void Build()
+    {
+        HasData = false;
+        _slices.Clear();
+        _histogramBars.Clear();
+        _averageBars.Clear();
+
+        List<StudentPerformanceBE> performance = Performance?.ToList() ?? new List<StudentPerformanceBE>();
+        List<StudentPerformanceBE> withGrades = performance
+            .Where(p => p.Average.HasValue)
+            .ToList();
+
+        if (withGrades.Count == 0)
+        {
+            return;
+        }
+
+        HasData = true;
+
+        ReportStatisticsBE stats = ReportStatisticsHelper.Compute(performance);
+        int noGrades = stats.TotalStudents - stats.StudentsWithGrades;
+
+        BuildDonut(stats, noGrades);
+        BuildHistogram(withGrades);
+        BuildAverageBars(withGrades, stats);
+    }
+
+    private void BuildDonut(ReportStatisticsBE stats, int noGrades)
+    {
+        double total = stats.Approved + stats.Failed + noGrades;
+
+        if (total <= 0)
+        {
+            return;
+        }
+
+        double circumference = 2 * Math.PI * 50;
+        double offset = 0;
+
+        void AddSlice(int value, string color, string label)
+        {
+            if (value <= 0)
+            {
+                return;
+            }
+
+            double length = value / total * circumference;
+            string percent = ((double)value * 100 / total).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
+            _slices.Add(new Slice
+            {
+                Value = value,
+                Color = color,
+                Label = label,
+                Percent = percent,
+                DashArray = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0:0.##} {1:0.##}",
+                    length,
+                    circumference - length),
+                DashOffset = (-offset).ToString("0.##", CultureInfo.InvariantCulture)
+            });
+
+            offset += length;
+        }
+
+        AddSlice(stats.Approved, PassColor, Resources.Chart_LegendApproved);
+        AddSlice(stats.Failed, FailColor, Resources.Chart_LegendFailed);
+        AddSlice(noGrades, EmptyColor, Resources.Chart_LegendNoGrades);
+    }
+
+    private void BuildHistogram(List<StudentPerformanceBE> withGrades)
+    {
+        var bins = new int[10];
+
+        foreach (StudentPerformanceBE student in withGrades)
+        {
+            int index = (int)Math.Floor((double)student.Average!.Value);
+
+            if (index < 0)
+            {
+                index = 0;
+            }
+            else if (index > 9)
+            {
+                index = 9;
+            }
+
+            bins[index]++;
+        }
+
+        int maxBin = bins.Max();
+        const double plotX = 36;
+        const double plotWidth = 274;
+        const double plotBottom = 124;
+        const double plotHeight = 112;
+        double binWidth = plotWidth / 10;
+
+        if (maxBin > 0)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                if (bins[i] == 0)
+                {
+                    continue;
+                }
+
+                double height = (double)bins[i] / maxBin * plotHeight;
+
+                _histogramBars.Add(new HistBar
+                {
+                    X = (plotX + i * binWidth + 2).ToString("0.##", CultureInfo.InvariantCulture),
+                    Y = (plotBottom - height).ToString("0.##", CultureInfo.InvariantCulture),
+                    Width = (binWidth - 4).ToString("0.##", CultureInfo.InvariantCulture),
+                    Height = height.ToString("0.##", CultureInfo.InvariantCulture)
+                });
+            }
+        }
+
+        _passLineX = (plotX + 6 * binWidth).ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private void BuildAverageBars(List<StudentPerformanceBE> withGrades, ReportStatisticsBE stats)
+    {
+        List<StudentPerformanceBE> ordered = withGrades
+            .OrderBy(p => p.Average!.Value)
+            .ToList();
+
+        double generalAverage = (double)(stats.GeneralAverage ?? 0);
+
+        _generalAverageText = stats.GeneralAverage.HasValue
+            ? stats.GeneralAverage.Value.ToString("0.00")
+            : "—";
+
+        _generalAveragePercent = (Math.Clamp(generalAverage, 0, 10) / 10 * 100)
+            .ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
+        foreach (StudentPerformanceBE student in ordered)
+        {
+            double average = (double)student.Average!.Value;
+
+            _averageBars.Add(new AverageBar
+            {
+                Name = ShortName(student.StudentName),
+                CssClass = average >= (double)ReportStatisticsHelper.MinimumPassingGrade ? "pass" : "fail",
+                Percent = (average / 10 * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%",
+                ValueText = average.ToString("0.00")
+            });
+        }
+    }
+
+    private static string ShortName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "-";
+        }
+
+        string trimmed = name.Trim();
+
+        return trimmed.Length <= MaxStudentNameLength
+            ? trimmed
+            : trimmed.Substring(0, MaxStudentNameLength - 3) + "...";
+    }
+}

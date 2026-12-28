@@ -11,6 +11,8 @@ public class SessionAuthStateProvider : AuthenticationStateProvider
 {
     private SessionManagerBLL? _session;
 
+    public event Action? StateChanged;
+
     public SessionManagerBLL? CurrentSession => _session;
     public UserBE? CurrentUser => _session?.User;
 
@@ -39,6 +41,11 @@ public class SessionAuthStateProvider : AuthenticationStateProvider
             _session = null;
             NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
         }
+    }
+
+    public void Refresh()
+    {
+        StateChanged?.Invoke();
     }
 
     private ClaimsPrincipal BuildPrincipal()
