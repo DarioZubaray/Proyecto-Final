@@ -1,5 +1,4 @@
 using System;
-using System.Configuration;
 using System.IO;
 using System.Text;
 using Microsoft.Data.SqlClient;
@@ -25,8 +24,7 @@ namespace MPP
         {
             if (connectionString == null)
             {
-                connectionString = ConfigurationManager
-                    .ConnectionStrings["cadenaConexion"].ConnectionString;
+                connectionString = ConnectionConfigDAL.CurrentConnectionString;
             }
 
             _connectionString = connectionString;

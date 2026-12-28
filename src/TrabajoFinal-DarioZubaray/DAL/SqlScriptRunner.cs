@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.IO;
 using System.Text;
 using Microsoft.Data.SqlClient;
@@ -23,8 +22,7 @@ namespace DAL
         {
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                connectionString = ConfigurationManager
-                    .ConnectionStrings["cadenaConexion"].ConnectionString;
+                connectionString = ConnectionConfigDAL.CurrentConnectionString;
             }
 
             _connectionString = connectionString;

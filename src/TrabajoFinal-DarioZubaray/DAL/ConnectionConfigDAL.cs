@@ -6,8 +6,9 @@ using Microsoft.Data.SqlClient;
 namespace DAL
 {
     /// <summary>
-    /// Lee y persiste la cadena de conexion "cadenaConexion" en el archivo
-    /// de configuracion de la aplicacion (TrabajoFinal-DarioZubaray.dll.config),
+    /// Lee y persiste la cadena de conexion "cadenaConexion". La lectura tiene
+    /// precedencia de variable de entorno (nube) sobre el archivo de
+    /// configuracion de la aplicacion (TrabajoFinal-DarioZubaray.dll.config),
     /// el mismo archivo que escribe el instalador de Inno Setup.
     /// </summary>
     public static class ConnectionConfigDAL
@@ -18,10 +19,24 @@ namespace DAL
         #endregion
 
         #region Lectura
+        /// <summary>
+        /// Cadena de conexion efectiva. Orden de precedencia:
+        /// 1) variables de entorno "ConnectionStrings__cadenaConexion" o
+        ///    "cadenaConexion" (Azure App Service / configuracion en la nube),
+        /// 2) el archivo de configuracion de la aplicacion (App.config local).
+        /// </summary>
         public static string CurrentConnectionString
         {
             get
             {
+                string fromEnv = Environment.GetEnvironmentVariable("ConnectionStrings__" + ConnectionName)
+                    ?? Environment.GetEnvironmentVariable(ConnectionName);
+
+                if (!string.IsNullOrWhiteSpace(fromEnv))
+                {
+                    return fromEnv;
+                }
+
                 ConnectionStringSettings settings = ConfigurationManager.ConnectionStrings[ConnectionName];
                 return settings?.ConnectionString;
             }
@@ -205,7 +220,10 @@ namespace DAL
             config.Save(ConfigurationSaveMode.Modified);
             ConfigurationManager.RefreshSection("connectionStrings");
 
-            string persisted = CurrentConnectionString;
+            // Se verifica contra el archivo (no contra CurrentConnectionString),
+            // porque esta puede venir de una variable de entorno con precedencia.
+            string persisted = config.ConnectionStrings.ConnectionStrings[ConnectionName]
+                ?.ConnectionString;
 
             if (!string.Equals(persisted, connectionString, StringComparison.OrdinalIgnoreCase))
             {

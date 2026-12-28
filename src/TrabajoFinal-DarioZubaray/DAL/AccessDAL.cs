@@ -1,5 +1,4 @@
 using System;
-using System.Configuration;
 using System.Data;
 using Microsoft.Data.SqlClient;
 
@@ -13,7 +12,7 @@ namespace DAL
 
         #region Constructor
         public AccessDAL()
-            : this(ConfigurationManager.ConnectionStrings["cadenaConexion"].ConnectionString)
+            : this(ConnectionConfigDAL.CurrentConnectionString)
         {
         }
 
@@ -21,7 +20,7 @@ namespace DAL
         {
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                connectionString = ConfigurationManager.ConnectionStrings["cadenaConexion"].ConnectionString;
+                connectionString = ConnectionConfigDAL.CurrentConnectionString;
             }
 
             _connectionString = connectionString;
