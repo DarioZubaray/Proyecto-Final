@@ -1,7 +1,9 @@
 ﻿import copy
+import json
 import os
 import re
 import struct
+import sys
 
 import docx
 from docx.shared import Inches, Pt
@@ -14,6 +16,14 @@ DOCX_PATH = os.path.join(REPO, "docs", "TP Final - Analista Programador - Dario 
 MD_DIR = os.path.join(REPO, "docs", "md")
 MER_DIR = os.path.join(REPO, "docs", "mermaid-live")
 
+PDF_MODE = "--pdf-mode" in sys.argv
+OUT_PATH = (
+    os.path.join(REPO, "docs", "_tp-pdf-intermediate.docx")
+    if PDF_MODE
+    else DOCX_PATH
+)
+MANIFEST_PATH = os.path.join(REPO, "docs", "_diag-manifest.json")
+
 PORTRAIT_W, PORTRAIT_H = 6.4, 9.4
 LAND_W, LAND_H = 10.6, 6.8
 
@@ -21,6 +31,8 @@ doc = docx.Document(DOCX_PATH)
 body = doc.element.body
 
 sample_tblpr = None
+_diag_counter = 0
+_diag_manifest = {}
 
 
 def normalize_sectprs():
@@ -102,8 +114,15 @@ class Builder:
         return p
 
     def image(self, path, maxw, maxh, tight=False):
+        global _diag_counter
         p = doc.add_paragraph()
-        p.add_run().add_picture(path, width=fit_width(path, maxw, maxh))
+        if PDF_MODE:
+            _diag_counter += 1
+            key = "%03d" % _diag_counter
+            _diag_manifest[key] = path
+            p.add_run("@@DIAG:%s@@" % key)
+        else:
+            p.add_run().add_picture(path, width=fit_width(path, maxw, maxh))
         if tight:
             self._tight(p)
         self.els.append(p._p)
@@ -358,14 +377,12 @@ def main():
     renumber_heading(s4_end, "5. Otros Requisitos (No funcionales)")
     renumber_heading(find_heading("Aspectos Técnicos", "Heading 2"), "6. Aspectos Técnicos")
 
-    b1 = Builder()
-    build_md(os.path.join(MD_DIR, "secciones-1-a-3-para-word.md"), b1, mode="plain")
-    replace_range(s1_start, s1_end, b1)
-    print("secciones 1-3 regeneradas")
+    # secciones 1-3: conservadas tal cual del docx actual
+    # (unico cambio reciente fue la fila global v1.6.0 del historial, ya presente)
 
     b4 = Builder()
     b4.para("4. Especificación de Casos de Uso", "Heading 2")
-    build_md(md_for("4.1 "), b4, mode="cu")
+    build_md(md_for("4.01"), b4, mode="cu")
     for pth in cu_files("4"):
         build_md(pth, b4, mode="cu")
     replace_range(s1_end, s4_end, b4)
@@ -415,8 +432,13 @@ def main():
         el.set(qn("w:val"), "true")
         settings.append(el)
 
-    doc.save(DOCX_PATH)
-    print("saved:", DOCX_PATH)
+    if PDF_MODE:
+        with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
+            json.dump(_diag_manifest, f, ensure_ascii=False, indent=2)
+        print("manifest: %s (%d diagramas)" % (MANIFEST_PATH, len(_diag_manifest)))
+
+    doc.save(OUT_PATH)
+    print("saved:", OUT_PATH)
 
 
 if __name__ == "__main__":
