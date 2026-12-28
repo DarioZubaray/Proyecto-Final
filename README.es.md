@@ -109,4 +109,15 @@ Son archivos [Mermaid](https://mermaid.js.org/) que pueden visualizarse en GitHu
 
 ## Enlaces útiles
 
-- [Página de la carrera](https://uai.edu.ar/facultades/tecnolog%C3%ADa-inform%C3%A1tica/analista-programador-a-distancia/)
+- [UAI - Página de la carrera](https://uai.edu.ar/facultades/tecnolog%C3%ADa-inform%C3%A1tica/analista-programador-a-distancia/)
+- [C# - Página del lenguaje](https://dotnet.microsoft.com/es-es/languages/csharp)
+- [Dotnet - Página de la platforma](https://dotnet.microsoft.com/es-es/)
+- [Sql Server - Página de la base de datos](https://www.microsoft.com/es/sql-server)
+- [Inno setup - Instalador](https://jrsoftware.org/inno-setup)
+- [Patrones de diseño](https://refactoring.guru/es/design-patterns)
+- [Principios SOLID](https://es.wikipedia.org/wiki/SOLID)
+- [Mermaid Live - Online Diagram Editor](https://mermaid.js.org/)
+- [Drawio - Online Diagram Editor](https://app.diagrams.net/)
+- [Docusaurus - Generador de sitio web éstaticos](https://docusaurus.io/)
+- [Docu-site - sitio de Documentacion](https://dariozubaray.github.io/Proyecto-Final/)
+- [Git - Sistema de control de versión](https://git-scm.com/)
