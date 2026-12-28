@@ -27,6 +27,48 @@ namespace DAL
             }
         }
 
+        /// <summary>
+        /// Indica si la cadena actual apunta a Azure SQL Database (PaaS),
+        /// donde no estan soportados BACKUP DATABASE / RESTORE.
+        /// Solo parsea la cadena; no abre conexiones.
+        /// </summary>
+        public static bool IsAzureSql
+        {
+            get
+            {
+                try
+                {
+                    string connectionString = CurrentConnectionString;
+
+                    if (string.IsNullOrWhiteSpace(connectionString))
+                    {
+                        return false;
+                    }
+
+                    string dataSource = new SqlConnectionStringBuilder(connectionString).DataSource
+                        ?? string.Empty;
+
+                    int comma = dataSource.IndexOf(',');
+                    if (comma >= 0)
+                    {
+                        dataSource = dataSource.Substring(0, comma);
+                    }
+
+                    if (dataSource.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        dataSource = dataSource.Substring(4);
+                    }
+
+                    return dataSource.EndsWith(
+                        ".database.windows.net", StringComparison.OrdinalIgnoreCase);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
         public static void GetCurrent(out string server, out string database)
         {
             server = string.Empty;

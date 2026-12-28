@@ -2,11 +2,22 @@
 @layout EmptyLayout
 @inject SessionAuthStateProvider Auth
 @inject NavigationManager Nav
+@inject ThemeService Theme
+@inject LanguageService Language
 
 <PageTitle>@Resources.Login_Title</PageTitle>
 
 <div class="login-shell">
     <div class="login-card">
+        <div class="login-tools">
+            <button class="icon-btn" title="@Resources.Preferences_ThemeLabel" @onclick="ToggleThemeAsync">
+                <Icon Name="theme" />
+            </button>
+            <button class="icon-btn lang-btn" title="@Resources.Preferences_LanguageLabel" @onclick="CycleLanguageAsync">
+                @Language.DisplayCode
+            </button>
+        </div>
+
         <div class="login-brand">
             <span class="brand-mark">◆</span>
             <h1>@Resources.Main_Title</h1>
@@ -81,6 +92,25 @@
     protected override async Task OnInitializedAsync()
     {
         await CheckDatabaseAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Theme.InitializeAsync();
+        }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        await Theme.ToggleAsync();
+    }
+
+    private async Task CycleLanguageAsync()
+    {
+        await Language.CycleAsync();
+        StateHasChanged();
     }
 
     private async Task CheckDatabaseAsync()
@@ -177,6 +207,8 @@
             LogLogin(result.User);
             Auth.SignIn(result.User);
             AppPreferencesBLL.SavePreferences(result.User.Language, result.User.Theme);
+            await Theme.SetAsync(
+                string.IsNullOrWhiteSpace(result.User.Theme) ? "System" : result.User.Theme);
 
             Nav.NavigateTo("/");
         }

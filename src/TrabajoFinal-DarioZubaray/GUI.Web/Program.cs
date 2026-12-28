@@ -15,6 +15,7 @@ builder.Services.AddScoped<TabManagerService>();
 builder.Services.AddScoped<DialogService>();
 builder.Services.AddScoped<ToastService>();
 builder.Services.AddScoped<ThemeService>();
+builder.Services.AddScoped<LanguageService>();
 builder.Services.AddScoped<BLL.Interfaces.IStudentBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateStudentBLL());
 builder.Services.AddScoped<BLL.Interfaces.IUserBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateUserBLL());
 builder.Services.AddScoped<BLL.Interfaces.IRoleBLL>(_ => BLL.Helpers.ServiceLocatorBLL.CreateRoleBLL());

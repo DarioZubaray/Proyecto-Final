@@ -1470,6 +1470,12 @@
   <data name="BackupForm_RestoreConfirm" xml:space="preserve">
     <value>Restoring will replace the current database data and disconnect other users. Do you want to continue?</value>
   </data>
+  <data name="BackupForm_CloudUnavailableTitle" xml:space="preserve">
+    <value>Not available in the cloud version</value>
+  </data>
+  <data name="BackupForm_CloudUnavailable" xml:space="preserve">
+    <value>Backup and restore are not available in the cloud version (Azure SQL). This feature applies to the local installation only.</value>
+  </data>
   <data name="UserForm_UserNameTaken" xml:space="preserve">
     <value>The username is not available</value>
   </data>

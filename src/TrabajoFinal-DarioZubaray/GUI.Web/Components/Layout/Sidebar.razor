@@ -1,6 +1,7 @@
 @inject SessionAuthStateProvider Auth
 @inject TabManagerService Tabs
 @inject ThemeService Theme
+@inject LanguageService Language
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -53,6 +54,9 @@
         <div class="footer-actions">
             <button class="icon-btn" title="Tema" @onclick="ToggleThemeAsync">
                 <Icon Name="theme" />
+            </button>
+            <button class="icon-btn lang-btn" title="@Resources.Preferences_LanguageLabel" @onclick="CycleLanguageAsync">
+                @Language.DisplayCode
             </button>
             <button class="icon-btn" title="@Resources.Main_MenuLogout" @onclick="LogoutAsync">
                 <Icon Name="log-out" />
@@ -130,6 +134,12 @@
     private async Task ToggleThemeAsync()
     {
         await Theme.ToggleAsync();
+    }
+
+    private async Task CycleLanguageAsync()
+    {
+        await Language.CycleAsync();
+        StateHasChanged();
     }
 
     private async Task LogoutAsync()

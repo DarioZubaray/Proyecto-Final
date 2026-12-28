@@ -3,44 +3,57 @@
 @inject ToastService Toasts
 
 <div class="page-center">
-    <div class="form-card backup-card">
-        <div class="form-card-title">
-            <Icon Name="database" Size="22" />
-            <h2>@Resources.BackupForm_Title</h2>
+    @if (_cloudUnavailable)
+    {
+        <div class="form-card backup-card">
+            <div class="form-card-title">
+                <Icon Name="alert" Size="22" />
+                <h2>@Resources.BackupForm_CloudUnavailableTitle</h2>
+            </div>
+            <p class="muted">@Resources.BackupForm_CloudUnavailable</p>
         </div>
-
-        <p class="muted">@Resources.BackupForm_InfoLabel</p>
-
-        <section class="backup-section">
-            <Field Label="Archivo de respaldo (destino)">
-                <input class="input" type="text" value="@_backupPath" @oninput="OnPathInput" />
-            </Field>
-            <div class="backup-actions">
-                <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_backupPath))"
-                        @onclick="GenerateAsync">
-                    @Resources.BackupForm_GenerateButton
-                </button>
+    }
+    else
+    {
+        <div class="form-card backup-card">
+            <div class="form-card-title">
+                <Icon Name="database" Size="22" />
+                <h2>@Resources.BackupForm_Title</h2>
             </div>
-        </section>
 
-        <section class="backup-section">
-            <InputFile class="input" accept=".bak" OnChange="OnBackupFileSelected" />
-            <div class="backup-actions">
-                <button class="btn" disabled="@(_busy || _backupFile == null)" @onclick="RestoreAsync">
-                    @Resources.BackupForm_RestoreButton
-                </button>
-            </div>
-        </section>
+            <p class="muted">@Resources.BackupForm_InfoLabel</p>
 
-        <section class="backup-section">
-            <InputFile class="input" accept=".sql" OnChange="OnScriptFileSelected" />
-            <div class="backup-actions">
-                <button class="btn" disabled="@(_busy || _scriptFile == null)" @onclick="RestoreScriptAsync">
-                    @Resources.BackupForm_RestoreScriptButton
-                </button>
-            </div>
-        </section>
-    </div>
+            <section class="backup-section">
+                <Field Label="Archivo de respaldo (destino)">
+                    <input class="input" type="text" value="@_backupPath" @oninput="OnPathInput" />
+                </Field>
+                <div class="backup-actions">
+                    <button class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_backupPath))"
+                            @onclick="GenerateAsync">
+                        @Resources.BackupForm_GenerateButton
+                    </button>
+                </div>
+            </section>
+
+            <section class="backup-section">
+                <InputFile class="input" accept=".bak" OnChange="OnBackupFileSelected" />
+                <div class="backup-actions">
+                    <button class="btn" disabled="@(_busy || _backupFile == null)" @onclick="RestoreAsync">
+                        @Resources.BackupForm_RestoreButton
+                    </button>
+                </div>
+            </section>
+
+            <section class="backup-section">
+                <InputFile class="input" accept=".sql" OnChange="OnScriptFileSelected" />
+                <div class="backup-actions">
+                    <button class="btn" disabled="@(_busy || _scriptFile == null)" @onclick="RestoreScriptAsync">
+                        @Resources.BackupForm_RestoreScriptButton
+                    </button>
+                </div>
+            </section>
+        </div>
+    }
 </div>
 
 @code {
@@ -50,9 +63,17 @@
     private IBrowserFile? _backupFile;
     private IBrowserFile? _scriptFile;
     private bool _busy;
+    private bool _cloudUnavailable;
 
     protected override void OnInitialized()
     {
+        _cloudUnavailable = DAL.ConnectionConfigDAL.IsAzureSql;
+
+        if (_cloudUnavailable)
+        {
+            return;
+        }
+
         string directory;
 
         try

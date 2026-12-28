@@ -3270,6 +3270,18 @@ namespace BE.Properties {
             }
         }
         
+        public static string BackupForm_CloudUnavailableTitle {
+            get {
+                return ResourceManager.GetString("BackupForm_CloudUnavailableTitle", resourceCulture);
+            }
+        }
+        
+        public static string BackupForm_CloudUnavailable {
+            get {
+                return ResourceManager.GetString("BackupForm_CloudUnavailable", resourceCulture);
+            }
+        }
+        
         public static string BackupForm_RestoreScriptButton {
             get {
                 return ResourceManager.GetString("BackupForm_RestoreScriptButton", resourceCulture);
