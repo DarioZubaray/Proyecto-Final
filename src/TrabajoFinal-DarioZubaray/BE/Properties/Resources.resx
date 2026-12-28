@@ -1467,6 +1467,9 @@
   <data name="BackupForm_InfoLabel" xml:space="preserve">
     <value>Genere un respaldo, restaure desde un archivo .bak o cargue un script .sql</value>
   </data>
+  <data name="BackupForm_RestoreConfirm" xml:space="preserve">
+    <value>La restauración reemplazará los datos actuales de la base de datos y desconectará a los demás usuarios. ¿Desea continuar?</value>
+  </data>
   <data name="UserForm_UserNameTaken" xml:space="preserve">
     <value>El nombre de usuario no se encuentra disponible</value>
   </data>

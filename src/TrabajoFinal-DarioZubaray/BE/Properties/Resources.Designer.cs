@@ -3264,6 +3264,12 @@ namespace BE.Properties {
             }
         }
         
+        public static string BackupForm_RestoreConfirm {
+            get {
+                return ResourceManager.GetString("BackupForm_RestoreConfirm", resourceCulture);
+            }
+        }
+        
         public static string BackupForm_RestoreScriptButton {
             get {
                 return ResourceManager.GetString("BackupForm_RestoreScriptButton", resourceCulture);
