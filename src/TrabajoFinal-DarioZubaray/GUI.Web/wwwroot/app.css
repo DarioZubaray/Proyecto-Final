@@ -720,6 +720,7 @@ code {
 .login-brand {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     margin-bottom: 4px;
 }
@@ -730,6 +731,8 @@ code {
 }
 
 .login-box-title {
+    display: flex;
+    justify-content: center;
     font-size: 13px;
     font-weight: 700;
     text-transform: uppercase;
