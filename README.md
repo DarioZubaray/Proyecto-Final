@@ -2,7 +2,7 @@
 
 **English** | [Español](README.es.md)
 
-[![CircleCI](https://circleci.com/gh/DarioZubaray/Proyecto-Final.svg?style=shield)](https://circleci.com/gh/DarioZubaray/Proyecto-Final)
+[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/7DHGkLmEDcbqoULerZnCjV/RzsQ2Spz3kcyFEmZ8LQqf1/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/7DHGkLmEDcbqoULerZnCjV/RzsQ2Spz3kcyFEmZ8LQqf1/tree/main)
 [![Coveralls](https://coveralls.io/repos/github/DarioZubaray/Proyecto-Final/badge.svg?branch=main)](https://coveralls.io/github/DarioZubaray/Proyecto-Final?branch=main)
 [![Docs](https://github.com/DarioZubaray/Proyecto-Final/actions/workflows/deploy-docu-site.yml/badge.svg)](https://github.com/DarioZubaray/Proyecto-Final/actions/workflows/deploy-docu-site.yml)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)
