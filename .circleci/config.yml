@@ -1,0 +1,82 @@
+version: 2.1
+
+jobs:
+  build-and-test:
+    docker:
+      - image: mcr.microsoft.com/dotnet/sdk:10.0
+      - image: mcr.microsoft.com/mssql/server:2022-latest
+        environment:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "CircleCI_sql_Passw0rd!"
+    environment:
+      EnableWindowsTargeting: "true"
+      CI: "true"
+      TRABAJO_FINAL_TEST_CONNECTION: "Server=localhost,1433;Database=DarioZubaray_TF_CI;User Id=sa;Password=CircleCI_sql_Passw0rd!;Encrypt=False"
+    steps:
+      - checkout
+      - run:
+          name: Wait for SQL Server
+          command: |
+            for i in $(seq 1 60); do
+              if (echo > /dev/tcp/localhost/1433) >/dev/null 2>&1; then
+                echo "SQL Server port is open"
+                exit 0
+              fi
+              echo "Waiting for SQL Server... attempt $i"
+              sleep 5
+            done
+            echo "SQL Server did not become ready in time" >&2
+            exit 1
+      - run:
+          name: Restore and build solution
+          command: |
+            dotnet restore src/TrabajoFinal-DarioZubaray/TrabajoFinal-DarioZubaray.sln
+            dotnet build src/TrabajoFinal-DarioZubaray/TrabajoFinal-DarioZubaray.sln -c Release --no-restore
+      - run:
+          name: Run BLL tests with coverage
+          command: |
+            dotnet test src/TrabajoFinal-DarioZubaray/BLL.Tests/BLL.Tests.csproj -c Release \
+              -p:CollectCoverage=true \
+              -p:CoverletOutput=../../../coverage/bll/ \
+              -p:CoverletOutputFormat=cobertura \
+              --logger "trx" --results-directory "$CIRCLE_WORKING_DIRECTORY/test-results/bll"
+      - run:
+          name: Run MPP tests with coverage
+          command: |
+            dotnet test src/TrabajoFinal-DarioZubaray/MPP.Tests/MPP.Tests.csproj -c Release \
+              -p:CollectCoverage=true \
+              -p:CoverletOutput=../../../coverage/mpp/ \
+              -p:CoverletOutputFormat=cobertura \
+              --logger "trx" --results-directory "$CIRCLE_WORKING_DIRECTORY/test-results/mpp"
+      - run:
+          name: Merge coverage and enforce threshold
+          command: |
+            dotnet tool install --global dotnet-reportgenerator-globaltool
+            export PATH="$PATH:$HOME/.dotnet/tools"
+            reportgenerator \
+              -reports:"coverage/bll/coverage.cobertura.xml;coverage/mpp/coverage.cobertura.xml" \
+              -targetdir:coverage/report \
+              -reporttypes:"TextSummary;lcov" \
+              --minimumCoverageThresholds:lineCoverage=65
+      - run:
+          name: Upload coverage to Coveralls
+          command: |
+            if [ -z "${COVERALLS_REPO_TOKEN:-}" ]; then
+              echo "COVERALLS_REPO_TOKEN is not configured; skipping Coveralls upload."
+              exit 0
+            fi
+            apt-get update
+            apt-get install -y --no-install-recommends nodejs npm
+            npm install -g coveralls
+            coveralls < coverage/report/lcov.info
+      - store_artifacts:
+          path: coverage
+          destination: coverage
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+
+workflows:
+  build-and-test:
+    jobs:
+      - build-and-test

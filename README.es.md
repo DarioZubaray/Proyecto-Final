@@ -2,6 +2,13 @@
 
 [English](README.md) | **Español**
 
+[![CircleCI](https://circleci.com/gh/DarioZubaray/Proyecto-Final.svg?style=shield)](https://circleci.com/gh/DarioZubaray/Proyecto-Final)
+[![Coveralls](https://coveralls.io/repos/github/DarioZubaray/Proyecto-Final/badge.svg?branch=main)](https://coveralls.io/github/DarioZubaray/Proyecto-Final?branch=main)
+[![Docs](https://github.com/DarioZubaray/Proyecto-Final/actions/workflows/deploy-docu-site.yml/badge.svg)](https://github.com/DarioZubaray/Proyecto-Final/actions/workflows/deploy-docu-site.yml)
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)
+![C#](https://img.shields.io/badge/C%23-14-239120)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D6)
+
 Repositorio de la materia **Proyecto Final** de la carrera **Analista Programador a Distancia**, Facultad de Tecnología Informática, Universidad Abierta Interamericana (UAI).
 
 ![demos user creation](imgs/demo-user-creation.gif)

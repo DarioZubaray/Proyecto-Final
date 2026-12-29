@@ -12,6 +12,12 @@ namespace MPP.Tests.Setup
         {
             get
             {
+                string fromEnv = Environment.GetEnvironmentVariable("TRABAJO_FINAL_TEST_CONNECTION");
+                if (!string.IsNullOrEmpty(fromEnv))
+                {
+                    return fromEnv;
+                }
+
                 ConnectionStringSettings settings =
                     ConfigurationManager.ConnectionStrings["cadenaConexion"];
 
@@ -27,12 +33,6 @@ namespace MPP.Tests.Setup
                 if (settings != null && !string.IsNullOrEmpty(settings.ConnectionString))
                 {
                     return settings.ConnectionString;
-                }
-
-                string fromEnv = Environment.GetEnvironmentVariable("TRABAJO_FINAL_TEST_CONNECTION");
-                if (!string.IsNullOrEmpty(fromEnv))
-                {
-                    return fromEnv;
                 }
 
                 throw new InvalidOperationException(
@@ -75,14 +75,38 @@ namespace MPP.Tests.Setup
             var builder = new SqlConnectionStringBuilder(TestConnectionString);
             string databaseName = builder.InitialCatalog;
 
-            using (var connection = new SqlConnection(MasterConnectionString))
+            bool isCi = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
+            int maxAttempts = isCi ? 36 : 1;
+            Exception lastError = null;
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                connection.Open();
-                var cmd = new SqlCommand(
-                    $"IF (DB_ID(N'{databaseName}') IS NULL) BEGIN CREATE DATABASE [{databaseName}]; END",
-                    connection);
-                cmd.ExecuteNonQuery();
+                try
+                {
+                    using (var connection = new SqlConnection(MasterConnectionString))
+                    {
+                        connection.Open();
+                        var cmd = new SqlCommand(
+                            $"IF (DB_ID(N'{databaseName}') IS NULL) BEGIN CREATE DATABASE [{databaseName}]; END",
+                            connection);
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    return;
+                }
+                catch (SqlException ex)
+                {
+                    lastError = ex;
+                    if (!isCi || attempt == maxAttempts)
+                    {
+                        throw;
+                    }
+
+                    System.Threading.Thread.Sleep(TimeSpan.FromSeconds(5));
+                }
             }
+
+            throw lastError;
         }
 
         public static void CreateSchema()

@@ -1,5 +1,8 @@
 # TrabajoFinal-DarioZubaray (.NET)
 
+[![CircleCI](https://circleci.com/gh/DarioZubaray/Proyecto-Final.svg?style=shield)](https://circleci.com/gh/DarioZubaray/Proyecto-Final)
+[![Coveralls](https://coveralls.io/repos/github/DarioZubaray/Proyecto-Final/badge.svg?branch=main)](https://coveralls.io/github/DarioZubaray/Proyecto-Final?branch=main)
+
 Aplicación de escritorio **WinForms sobre .NET 10** (SDK 10.0.400+, plataforma `net10.0-windows`) con arquitectura en **capas**. Es la parte central del trabajo final de la materia *Proyecto Final*.
 
 ## Arquitectura en capas
