@@ -13,7 +13,7 @@ Salida:
   D:/UAI/05-TrabajoFinal/Entregas/6-Final/<nombre del CU>.pdf
 
 Uso:
-  python docs/secuencias-a-pdf.py
+  python scripts/secuencias-a-pdf.py
 """
 
 import os

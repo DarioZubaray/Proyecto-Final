@@ -7,7 +7,7 @@ Requiere:
   docs/_diag-manifest.json        (001 -> path.png, ...)
 
 Uso:
-  python docs/pdf-final.py
+  python scripts/pdf-final.py
 """
 
 import json

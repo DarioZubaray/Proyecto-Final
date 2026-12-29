@@ -4,8 +4,8 @@
 Fuente de verdad: docs/docu-site/docs/8-tp-carpeta/{4-casos-de-uso,6-cu-autenticacion}/*.mdx
 
 Uso:
-    python docs/sync-from-site.py          # aplica cambios
-    python docs/sync-from-site.py --check  # solo reporta (exit 1 si hay cambios pendientes)
+    python scripts/sync-from-site.py          # aplica cambios
+    python scripts/sync-from-site.py --check  # solo reporta (exit 1 si hay cambios pendientes)
 """
 
 from __future__ import annotations

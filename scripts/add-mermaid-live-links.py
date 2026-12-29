@@ -13,8 +13,8 @@ las reemplaza y normaliza los espacios, de modo que se puede correr tras
 cualquier cambio de diagramas.
 
 Uso:
-    python docs/add-mermaid-live-links.py          # aplica cambios
-    python docs/add-mermaid-live-links.py --check  # solo reporta (exit 1 si hay cambios pendientes)
+    python scripts/add-mermaid-live-links.py          # aplica cambios
+    python scripts/add-mermaid-live-links.py --check  # solo reporta (exit 1 si hay cambios pendientes)
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ import sys
 import zlib
 from pathlib import Path
 
-SITE_DOCS = Path(__file__).resolve().parent / "docu-site" / "docs"
+SITE_DOCS = Path(__file__).resolve().parent.parent / "docs" / "docu-site" / "docs"
 
 LINK_TEMPLATE = (
     "[Editar en mermaid.live](https://mermaid.live/edit#pako:{token})"
