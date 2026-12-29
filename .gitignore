@@ -35,3 +35,7 @@ entregable/*
 docs/ea/proyecto final.ldb
 **/.obsidian/
 
+# Python
+__pycache__/
+*.pyc
+
