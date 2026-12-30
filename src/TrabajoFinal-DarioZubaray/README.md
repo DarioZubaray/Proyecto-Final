@@ -1,9 +1,14 @@
 # TrabajoFinal-DarioZubaray (.NET)
 
-[![CircleCI](https://circleci.com/gh/DarioZubaray/Proyecto-Final.svg?style=shield)](https://circleci.com/gh/DarioZubaray/Proyecto-Final)
+[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/7DHGkLmEDcbqoULerZnCjV/RzsQ2Spz3kcyFEmZ8LQqf1/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/7DHGkLmEDcbqoULerZnCjV/RzsQ2Spz3kcyFEmZ8LQqf1/tree/main)
 [![Coveralls](https://coveralls.io/repos/github/DarioZubaray/Proyecto-Final/badge.svg?branch=main)](https://coveralls.io/github/DarioZubaray/Proyecto-Final?branch=main)
 
-Aplicación de escritorio **WinForms sobre .NET 10** (SDK 10.0.400+, plataforma `net10.0-windows`) con arquitectura en **capas**. Es la parte central del trabajo final de la materia *Proyecto Final*.
+Aplicación **.NET 10** (SDK 10.0.400+) con arquitectura en **capas** y dos frentes de presentación:
+
+- **GUI** — aplicación de escritorio **WinForms** (plataforma `net10.0-windows`).
+- **GUI.Web** — aplicación web **Blazor Web App** (renderizado *Interactive Server*, plataforma `net10.0`), migración web de la misma interfaz.
+
+Es la parte central del trabajo final de la materia *Proyecto Final*.
 
 ## Arquitectura en capas
 
@@ -11,6 +16,8 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 
 ```
 ┌───────────────────────────────────────────────┐
+│  GUI.Web  (Interfaz web - Blazor Server)      │  -> BE, BLL
+├───────────────────────────────────────────────┤
 │  GUI  (Interfaz gráfica - WinForms)           │  -> BE, BLL
 ├───────────────────────────────────────────────┤
 │  BLL  (Lógica de negocio y servicios)         │  -> BE, MPP, DAL(indirecto)
@@ -27,15 +34,17 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 
 | Proyecto | Responsabilidad |
 |----------|-----------------|
-| **BE** (*Business Entities*) | Entidades del dominio: `UserBE`, `RoleBE`, `PermissionBE`, `ClassroomBE`, `CourseBE`, `EnrollmentBE`, `AttendanceBE`. Contiene además los **DTOs** (`LoginResultBE`, `IntegrityViolationBE`, `ActivityLogEntryBE`, `IActivityLogEntryBE`, `StudentPerformanceBE`, `GradeReportLineBE`, `AttendanceReportLineBE`, `ReportStatisticsBE`) y la implementación del patrón **Composite** de roles. No depende de ninguna otra capa. |
-| **DAL** (*Data Access Layer*) | Acceso a datos de bajo nivel. `AccessDAL` encapsula la conexión y ejecución de sentencias SQL (lectura, escalar y guardado) contra **SQL Server**, usando `SqlConnection`/`SqlCommand` y parámetros. |
-| **MPP** (*Mapper*) | Capa de **mapeo** entre la base de datos y el modelo de negocio. `UserMPP`, `RoleMPP`, `ActivityMPP`, `ClassroomMPP`, `CourseMPP`, `EnrollmentMPP` y `AttendanceMPP` implementan interfaces, lo que permite inyectar mocks en pruebas. |
-| **BLL** (*Business Logic Layer*) | Lógica y reglas de negocio. Se organiza en **Servicios** (`AuthBLL`, `UserBLL`, `RoleBLL`, `PermissionBLL`, `ActivityBLL`, `ClassroomBLL`, `CourseBLL`, `EnrollmentBLL`, `AttendanceBLL`), **Helpers** (`EncryptionBLL`, `CultureHelperBLL`, `SessionManagerBLL`, `AppPreferencesBLL`) y **ServiceLocatorBLL** (localizador/singleton de servicios). |
-| **GUI** | Interfaz gráfica en WinForms: formularios de login, principal, usuarios, roles, aulas, cursos, inscripciones, asistencia, preferencias y cambio de contraseña. El punto de entrada es `Program.cs`. |
-| **BLL.Tests** / **MPP.Tests** | Proyectos de prueba unitaria (MSTest + Moq). Cubren la lógica de `AuthBLL`, `UserBLL`, `RoleBLL`, `PermissionBLL`, `ActivityBLL`, `EncryptionBLL`, `CultureHelperBLL`, `SessionManagerBLL`, `AppPreferencesBLL`, `ClassroomBLL`, `CourseBLL`, `EnrollmentBLL`, `AttendanceBLL` y la persistencia de `UserMPP`, `RoleMPP`, `ActivityMPP`, `ClassroomMPP`, `CourseMPP`, `EnrollmentMPP`, `AttendanceMPP`. |
+| **BE** (*Business Entities*) | Entidades del dominio: `UserBE`, `RoleBE`, `PermissionBE`, `ClassroomBE`, `CourseBE`, `EnrollmentBE`, `AttendanceBE`, `EvaluationBE`, `GradeBE`, `StudentBE`, `TicketBE`, `ActivityLogBE` y `RoleIds`. Contiene además los **DTOs** (`LoginResultBE`, `IntegrityViolationBE`, `ActivityLogEntryBE`, `IActivityLogEntryBE`, `StudentPerformanceBE`, `GradeReportLineBE`, `AttendanceReportLineBE`, `ReportStatisticsBE`) y la implementación del patrón **Composite** de roles. No depende de ninguna otra capa. |
+| **DAL** (*Data Access Layer*) | Acceso a datos de bajo nivel. `AccessDAL` encapsula la conexión y ejecución de sentencias SQL (lectura, escalar y guardado) contra **SQL Server**, usando `SqlConnection`/`SqlCommand` y parámetros. `ConnectionConfigDAL` lee/guarda la cadena de conexión y `SqlScriptRunner` ejecuta los scripts `.sql` (bootstrap e instalación automática del esquema). |
+| **MPP** (*Mapper*) | Capa de **mapeo** entre la base de datos y el modelo de negocio. `UserMPP`, `RoleMPP`, `ActivityMPP`, `ClassroomMPP`, `CourseMPP`, `EnrollmentMPP`, `AttendanceMPP`, `StudentMPP`, `TicketMPP`, `EvaluationMPP`, `ReportMPP` y `BackupMPP` implementan interfaces, lo que permite inyectar mocks en pruebas. |
+| **BLL** (*Business Logic Layer*) | Lógica y reglas de negocio. Se organiza en **Servicios** (`AuthBLL`, `UserBLL`, `RoleBLL`, `PermissionBLL`, `ActivityBLL`, `ClassroomBLL`, `CourseBLL`, `EnrollmentBLL`, `AttendanceBLL`, `StudentBLL`, `TicketBLL`, `EvaluationBLL`, `ReportBLL`, `BackupBLL`), **Helpers** (`EncryptionBLL`, `CultureHelperBLL`, `SessionManagerBLL`, `AppPreferencesBLL`, `DVHHelperBLL`, `ErrorCodesBLL`, `IntegrityStateBLL`, `ReportStatisticsHelper`) y **ServiceLocatorBLL** (localizador/singleton de servicios). |
+| **GUI** | Interfaz gráfica en WinForms: formularios de login, principal, usuarios, roles, aulas, cursos, inscripciones, asistencia, alumnos, tickets, evaluaciones, reportes, respaldo, historial de actividad, auditoría de integridad, preferencias y cambio de contraseña. El punto de entrada es `Program.cs`. |
+| **GUI.Web** | Interfaz web en **Blazor Web App** (Interactive Server): login, espacio de trabajo con pestañas y todas las pantallas anteriores migradas a componentes `.razor`. Punto de entrada `Program.cs`; consume los servicios de **BLL** a través de `ServiceLocatorBLL` registrado en el DI de ASP.NET Core. |
+| **BLL.Tests** / **MPP.Tests** | Proyectos de prueba unitaria/integración (MSTest; **Moq** solo en `BLL.Tests`). Cubren la lógica de `AuthBLL`, `UserBLL`, `RoleBLL`, `PermissionBLL`, `ActivityBLL`, `EncryptionBLL`, `CultureHelperBLL`, `SessionManagerBLL`, `AppPreferencesBLL`, `ClassroomBLL`, `CourseBLL`, `EnrollmentBLL`, `AttendanceBLL`, `StudentBLL`, `TicketBLL`, `EvaluationBLL`, `ReportBLL`, `BackupBLL`, los verificadores DVH y las estrategias de hash; y la persistencia de todos los mappers (`UserMPP`, `RoleMPP`, `ActivityMPP`, `ClassroomMPP`, `CourseMPP`, `EnrollmentMPP`, `AttendanceMPP`, `StudentMPP`, `TicketMPP`, `EvaluationMPP`, `ReportMPP`, `BackupMPP`). |
 
 #### Dependencias entre proyectos
 
+- **GUI.Web** → referencia a `BE` y `BLL` (MPP/DAL llegan de forma transitiva).
 - **GUI** → referencia a `BE` y `BLL`.
 - **BLL** → referencia a `BE` y `MPP`.
 - **MPP** → referencia a `BE` y `DAL`.
@@ -57,6 +66,11 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `CourseBE` | Entidad *Curso*. Modela un curso de idiomas: nombre, descripción, fechas de inicio/fin, aula asignada, día de la semana, horarios y lista de docentes. |
 | `EnrollmentBE` | Entidad *Inscripción*. Modela la inscripción de un alumno a un curso con datos de horario y aula. |
 | `AttendanceBE` | Entidad *Asistencia*. Modela un registro de asistencia: curso, alumno, fecha y estado (presente/ausente). |
+| `EvaluationBE` | Entidad *Evaluación*. Modela una evaluación de un curso (nombre, fecha, creador) y declara `GetDvhValues()` para el DVH de la tabla `evaluations`. |
+| `GradeBE` | Entidad *Nota*. Modela la nota de un alumno en una evaluación y declara `GetDvhValues()` para el DVH de la tabla `grades`. |
+| `StudentBE` | Entidad *Alumno*. Modela un alumno del instituto (no es usuario del sistema): nombre, apellido, documento y datos de contacto. |
+| `TicketBE` | Entidad *Ticket*. Modela un ticket de soporte: asunto, descripción, estado (abierto/cerrado), solicitante y fechas. |
+| `RoleIds` | Contenedor de constantes con los **ids de roles del sistema** (p. ej. Admin, Coordinador, Profesor), usado para reconocer roles sin hardcodear números en la lógica. |
 | `IActivityLogEntryBE` (DTO) | Interfaz componente del patrón **Decorator**: define `UserId`, `Action`, `FormName`, `Description` y `Execute()`. |
 | `ActivityLogEntryBE` (DTO) | Componente concreto del **Decorator**: representa una actividad concreta (acceso a formulario, login o logout) sin efectos secundarios. |
 | `RoleComponentBE` | Entidad **genérica** del **Composite** (clase base abstracta). Define `Name`, `HasPermission(name)` y `GetAllPermissions()`. Es la base de la que heredan las 2 clases del patrón. |
@@ -69,6 +83,8 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | Clase | Responsabilidad |
 |-------|-----------------|
 | `AccessDAL` | Abstracción del acceso a SQL Server. Lee la cadena de conexión `cadenaConexion` de la configuración y ofrece `Read`, `ReadScalar` y `Save` (con parámetros opcionales). |
+| `ConnectionConfigDAL` | Lectura/escritura de la cadena de conexión (`App.config`, variables de entorno `ConnectionStrings__cadenaConexion`) y prueba de conectividad contra el servidor. |
+| `SqlScriptRunner` | Ejecuta los scripts `.sql` del directorio `sql/` (`EnsureDatabase`, `RunFile`, `RunDirectory`): es el motor del `--bootstrap` de la CLI y de la instalación automática del esquema al arrancar. |
 
 ### MPP — Modelo de Procedimientos de Persistencia (capa de mapeo)
 
@@ -81,6 +97,11 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `ICourseMPP` / `CourseMPP` | Mapeo de cursos: CRUD, asignación de docentes (N:N), validación de traslape de aula y de docente, búsqueda por docente y alumno, incluye cursos inactivos. |
 | `IEnrollmentMPP` / `EnrollmentMPP` | Mapeo de inscripciones: inscripción/desinscripción de alumnos a cursos, búsqueda por alumno, conteo y validación de traslape de horario. |
 | `IAttendanceMPP` / `AttendanceMPP` | Mapeo de asistencia: registro masivo (bulk), búsqueda por curso y fecha, y verificación de si un usuario es docente del curso. |
+| `IStudentMPP` / `StudentMPP` | Mapeo de alumnos (tabla `students`): CRUD y búsqueda por nombre/documento. |
+| `ITicketMPP` / `TicketMPP` | Mapeo de tickets de soporte: alta, listado, cierre y búsqueda. |
+| `IEvaluationMPP` / `EvaluationMPP` | Mapeo de evaluaciones y notas: CRUD de evaluaciones, notas por evaluación/alumno y persistencia de los hashes DVH (`UpdateDvh`, `UpdateGradeDvh`). |
+| `IReportMPP` / `ReportMPP` | Mapeo de reportes: consultas de rendimiento académico, notas y asistencia que alimentan los reportes y su exportación CSV. |
+| `IBackupMPP` / `BackupMPP` | Mapeo de respaldos: generación de backup de la base y restauración desde `.bak` o script `.sql`. |
 
 ### BLL — Business Logic Layer
 
@@ -95,14 +116,17 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `ICourseBLL` / `CourseBLL` | Lógica de gestión de cursos: CRUD, validación de traslape de aula al guardar, validación de traslape de docente, gestión de docentes asignados, búsqueda por docente y alumno. |
 | `IEnrollmentBLL` / `EnrollmentBLL` | Lógica de inscripciones: inscripción con validación de duplicado y traslape de horario, desinscripción, búsqueda y conteo. |
 | `IAttendanceBLL` / `AttendanceBLL` | Lógica de asistencia: registro masivo, búsqueda por curso/fecha y verificación de docente. |
-| `IActivity` (componente) | Interfaz componente del patrón **Decorator**: define `Execute()` y los datos de una actividad. |
-| `BaseActivity` | Componente concreto del **Decorator**: representa una actividad concreta (acceso a formulario, login o logout) sin efectos secundarios. |
-| `ActivityLoggingDecorator` | Decorador del **Decorator**: envuelve una `IActivity` y, al finalizar, guarda el registro en la base. |
-| `EncryptionBLL` (static) | Fachada de compatibilidad del hash/verificación de contraseñas: delega en `PasswordHasher.Default` (patrón **Strategy**). |
-| `IPasswordStrategy` | Interfaz estrategia del **Strategy**: `Matches`, `Hash` y `Verify`. |
-| `BcryptPasswordStrategy` | Estrategia concreta que cifra y verifica con **BCrypt** (algoritmo actual). |
-| `LegacySha256PasswordStrategy` | Estrategia concreta de **SHA-256** (64 hex) para verificar contraseñas legadas de datos existentes. |
-| `PasswordHasher` | Contexto del **Strategy**: elige la estrategia adecuada según el formato del hash y expone `Hash`/`Verify`. |
+| `IStudentBLL` / `StudentBLL` | Lógica de gestión de alumnos: CRUD, búsqueda y validación de documento duplicado. |
+| `ITicketBLL` / `TicketBLL` | Lógica de tickets de soporte: alta (validando asunto/descripción), listado y cierre. |
+| `IEvaluationBLL` / `EvaluationBLL` | Lógica de evaluaciones y notas: CRUD, validaciones de fecha/nota y regeneración del DVH de `evaluations` y `grades` tras cada escritura. |
+| `IReportBLL` / `ReportBLL` | Lógica de reportes: rendimiento académico, reportes de asistencia y de notas, con datos listos para exportar a CSV. |
+| `IBackupBLL` / `BackupBLL` | Lógica de respaldo/restauración de la base de datos. |
+| `ActivityLoggingDecoratorBLL` | Decorador del patrón **Decorator**: envuelve una `IActivityLogEntryBE` (componente definido en **BE**) y, al finalizar, guarda el registro en la base. |
+| `EncryptionBLL` (static) | Fachada de compatibilidad del hash/verificación de contraseñas: delega en `PasswordHasherBLL.Default` (patrón **Strategy**). |
+| `IPasswordStrategyBLL` | Interfaz estrategia del **Strategy**: `Matches`, `Hash` y `Verify`. |
+| `BcryptPasswordStrategyBLL` | Estrategia concreta que cifra y verifica con **BCrypt** (algoritmo actual). |
+| `LegacySha256PasswordStrategyBLL` | Estrategia concreta de **SHA-256** (64 hex) para verificar contraseñas legadas de datos existentes. |
+| `PasswordHasherBLL` | Contexto del **Strategy**: elige la estrategia adecuada según el formato del hash y expone `Hash`/`Verify`. |
 | `CultureHelperBLL` (static) | Gestión de idioma/cultura (`es`, `en`, `pt-BR`). Define los idiomas soportados y aplica la cultura al hilo actual. |
 | `ServiceLocatorBLL` (static) | **Singleton / Localizador de servicios.** Mantiene una única instancia por servicio de persistencia y crea la lógica de negocio correspondiente. |
 | `SessionManagerBLL` | **Multiton de sesiones.** Mantiene el estado de la sesión por usuario (multiton: una instancia por `userId`). |
@@ -111,13 +135,16 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `IDvhTableVerifierBLL` / `UserDvhVerifierBLL` / `EvaluationDvhVerifierBLL` / `GradeDvhVerifierBLL` | Verificadores por tabla (`users`, `evaluations` y `grades`): recalculan el DVH de cada fila (`DVHHelperBLL.Compute`) y comparan contra el persistido; `AcceptAndRegenerate` regenera el hash de una fila aceptada. Diseño multi-tabla: `ServiceLocatorBLL.CreateIntegrityBLL()` registra un verificador por cada tabla soportada. |
 | `DVHHelperBLL` (static) | Helper del **Dígito Verificador Horizontal**: serializa los valores que declara la entidad (coma como separador, fechas estilo 126, `NULL` → `''`), calcula el **SHA-256** en hex (UTF-16LE, igual que `HASHBYTES` sobre `NVARCHAR`) y orquesta la regeneración (`Regenerate(mpp, user/evaluation/grade)`, `RegenerateEvaluation(mpp, id)`, `RegenerateGrade(mpp, id)`) tras cada escritura. |
 | `IntegrityStateBLL` (static) | Memoria de la sesión con el resultado del último escaneo (`LastScanHasFailures`, `RecordScan`, `Reset`), consumida por `LoginForm` y `MainForm`. |
+| `ReportStatisticsHelper` (static) | Agrega las filas de reporte (`GradeReportLineBE`, `AttendanceReportLineBE`) en las métricas del `ReportStatisticsBE` (promedios, conteos) que consumen `ReportForm` y `ReportPage`. |
 
 ### GUI — Interfaz gráfica
 
 | Formulario | Responsabilidad |
 |------------|-----------------|
 | `LoginForm` | Autenticación. Crea la sesión (`SessionManagerBLL.CreateSession`), abre el menú principal y la limpia al cerrar (`RemoveSession`). Al iniciar y al cerrar sesión aplica el idioma y tema "último usado" (`AppPreferencesBLL`). Al conectar con la base y en **cada intento de login** ejecuta el **escaneo de integridad (DVH)** en segundo plano; si al lanzar hay filas alteradas muestra un aviso modal. Con filas alteradas, los usuarios no-sysadmin quedan bloqueados (`INT-001`) y el sysadmin pasa por la auditoría antes de entrar. |
-| `RegisterForm` | **Alta de la cuenta administradora (CU-03)**, mostrada por el arranque cuando la base no tiene usuarios. Valida usuario/contraseña/reingreso (`VAL-001`, `VAL-002`, `VAL-003`, `VAL-008`), asigna el rol Admin, guarda con hash y abre `MainForm` con la sesión creada; al cerrar la sesión vuelve a `LoginForm`. |
+| `RegisterForm` | **Alta de la cuenta administradora (CU-03)**, mostrada por el arranque cuando la base no tiene usuarios además del `admin` por defecto. Valida usuario/contraseña/reingreso (`VAL-001`, `VAL-002`, `VAL-003`, `VAL-008`), asigna el rol Admin, guarda con hash y abre `MainForm` con la sesión creada; al cerrar la sesión vuelve a `LoginForm`. |
+| `SplashForm` | Pantalla de bienvenida mientras `Program.cs` verifica la conexión y decide la primera pantalla (Register o Login). |
+| `ConnectionConfigForm` | Editor de la cadena de conexión (`cadenaConexion`): permite corregirla cuando falla la conexión (`DB-001`) y la persiste en `App.config` vía `ConnectionConfigDAL`. |
 | `MainForm` | Menú principal (MDI). Muestra el usuario/rol en el pie y **oculta o muestra opciones según los permisos** del árbol Composite de la sesión. |
 | `UserManagementForm` / `UserForm` | ABM de usuarios: listado (columna **Estado** con Activo/Bloqueado/Eliminado, oculta eliminados por defecto tras el checkbox «Ver eliminados»), búsqueda, alta, edición (checkbox «Bloqueado por intentos»; el desbloqueo se hace solo desde aquí) y baja lógica (eliminar un usuario ya eliminado no tiene efecto). |
 | `RoleManagementForm` | ABM de roles y asignación de permisos (manteniendo los de sistema). |
@@ -135,6 +162,34 @@ La solución está estructurada como una arquitectura en capas clásica. Cada ca
 | `PerformanceForm` / `ReportForm` | Reportes: rendimiento académico por curso e informes personalizados con exportación CSV. |
 | `BackupForm` | Respaldo y restauración de la base de datos. |
 | `AboutForm` | Diálogo Acerca de. |
+
+### GUI.Web — Interfaz web (Blazor)
+
+Proyecto **Blazor Web App** sobre .NET 10 (`net10.0`, SDK `Microsoft.NET.Sdk.Web`) con renderizado **Interactive Server** (circuito SignalR). Es la migración web de la GUI de escritorio: reutiliza exactamente las mismas interfaces de **BLL**, de modo que la lógica de negocio es única para ambos frentes.
+
+| Elemento | Responsabilidad |
+|----------|-----------------|
+| `Program.cs` | Punto de entrada (top-level statements). Registra los servicios de la app y los servicios de BLL en el DI (`ServiceLocatorBLL.Create*BLL()`), aplica la cultura inicial (`CultureHelperBLL` + `AppPreferencesBLL`) y monta el pipeline: manejo de errores, páginas de estado (`/Error`, `/not-found`), antiforgery, assets con fingerprint (`MapStaticAssets`) y `MapRazorComponents<App>()` en modo interactivo. |
+| `Components/App.razor` / `Routes.razor` | Documento raíz HTML y enrutador (`Router` con `NotFoundPage` y layout por defecto `MainLayout`). |
+| `Components/Pages/Login.razor` | Ruta `/login`. Prueba de conexión a la base, escaneo de integridad (DVH) con aviso, ciclo de idioma/tema y autenticación vía `IAuthBLL.Login` + `SessionAuthStateProvider.SignIn`. |
+| `Components/Pages/Workspace.razor` | Ruta `/`. Espacio de trabajo con **pestañas** (análogo MDI del `MainForm`): abre componentes con `DynamicComponent` y redirige a `/login` si no hay sesión. |
+| `Components/Pages/*Page.razor` | Pantallas sin ruta propia, abiertas como pestañas desde el menú: `UsersPage`, `RolesPage`, `StudentsPage`, `ClassroomPage`, `CoursesPage`, `EnrollmentsPage`, `AttendancePage` / `AttendanceViewPage`, `EvaluationsPage`, `TicketsPage`, `PerformancePage`, `ReportPage`, `BackupPage`, `IntegrityPage`, `ActivityHistoryPage`, `PreferencesPage`, `ChangePasswordPage`, `AboutPage` y `PlaceholderPage` (fallback para formularios aún no migrados). |
+| `Components/Layout/MainLayout.razor` + `Sidebar.razor` + `TabStrip.razor` | Shell de la aplicación: menú lateral filtrado por permisos, tira de pestañas, pie con usuario/rol, toggle de tema e idioma, y logout con registro en el historial. |
+| `Components/Shared/*` | Componentes reutilizables: `AppGrid<TItem>` (grilla genérica), `ModalForm`, `DialogHost`, `ToastHost`, `SearchBox`, `Field`, `Icon`, `ReportCharts` (gráficos SVG) y `UserEditorModal`. |
+| `Services/SessionAuthStateProvider.cs` | `AuthenticationStateProvider` propio (sin cookies ni JWT): mantiene la sesión de `SessionManagerBLL` y expone un `ClaimsPrincipal` con `Name`/`NameIdentifier`. |
+| `Services/TabManagerService.cs` | Abre/activa/cierra pestañas del workspace y registra el acceso al formulario (`LogFormAccess`) en el historial de actividad. |
+| `Services/AppMenu.cs` | Registro central de menú: define cada entrada con su permiso (`FORM_*`), ícono y componente asociado. |
+| `Services/ThemeService.cs` / `LanguageService.cs` | Tema claro/oscuro/sistema (JS `appTheme.apply`, persistido en `AppPreferencesBLL` y en `user.Theme`) e idioma cíclico `es → en → pt-BR` (persistido vía `IUserBLL.UpdateLanguage`). |
+| `Services/DialogService.cs` / `ToastService.cs` / `ErrorText.cs` | Confirmaciones/alertas asíncronas, cola de toasts y formato uniforme de códigos de error (`Error_CodeFormat`). |
+
+**Características destacadas:**
+
+- **Mismo dominio de permisos que WinForms**: el menú se filtra con `SessionManagerBLL.HasPermission(...)` y la auditoría de integridad queda reservada a `UserBLL.IsSysAdmin(...)`.
+- **Localización y tema** compartidos con la app de escritorio (resources en `BE/Properties/Resources*.resx`, `es` / `en` / `pt-BR`).
+- **Sin dependencias NuGet propias**: usa solo las de `BLL`/`MPP` (p. ej. `BCrypt.Net-Next`, `Microsoft.Data.SqlClient`).
+- **Configuración**: `appsettings.json` (logging), `App.config` con `cadenaConexion` (leída por DAL) y perfiles de publicación en `Properties/PublishProfiles/`.
+- **Sin tests propios**: la cobertura la aportan `BLL.Tests` y `MPP.Tests`, que son agnósticas del front-end.
+- Para ejecutarlo: `dotnet run --project GUI.Web\GUI.Web.csproj` (perfil `http`, `http://localhost:5063`).
 
 ## Patrones de diseño destacados
 
@@ -159,7 +214,7 @@ Participantes:
 2. `RoleMPP.FindById(roleId)` obtiene el rol con sus permisos; `GetChildRoleIds` obtiene los roles hijos.
 3. `RoleBE.ToComposite(childRoles)` crea un `RoleCompositeBE` al que le agrega una hoja `PermissionLeafBE` por cada permiso y los roles hijos (recursivamente).
 
-**Uso**: `MainForm` consulta `_session.HasPermission("FORM_USER_MGMT")` para decidir si muestra el menú de administración. El propio `SessionManagerBLL.HasPermission` delega en el árbol.
+**Uso**: `MainForm` consulta `_session.HasPermission("FORM_USER_MGMT")` para decidir si muestra el menú de administración y, de igual modo, `Sidebar.razor` (GUI.Web) filtra las entradas de `AppMenu` con el mismo criterio. El propio `SessionManagerBLL.HasPermission` delega en el árbol.
 
 ### 2) Singleton (Service Locator) — `ServiceLocatorBLL`
 
@@ -175,6 +230,11 @@ public static class ServiceLocatorBLL
     private static ICourseMPP _courseMPP;
     private static IEnrollmentMPP _enrollmentMPP;
     private static IAttendanceMPP _attendanceMPP;
+    private static ITicketMPP _ticketMPP;
+    private static IStudentMPP _studentMPP;
+    private static IEvaluationMPP _evaluationMPP;
+    private static IReportMPP _reportMPP;
+    private static IBackupMPP _backupMPP;
 
     public static IUserMPP GetUserMPP()
     {
@@ -186,8 +246,8 @@ public static class ServiceLocatorBLL
 }
 ```
 
-- Garantiza **una sola instancia** de cada servicio de persistencia durante todo el ciclo de vida de la aplicación (*singleton*).
-- **Descarga la responsabilidad** de instanciación de las formas de la GUI: `LoginForm`, `UserForm`, `UserManagementForm`, `RoleManagementForm`, `ChangePasswordForm`, `PreferencesForm`, `ClassroomForm`, `ClassroomManagementForm`, `CourseForm`, `CourseManagementForm`, `EnrollmentManagementForm`, `AttendanceForm` y `AttendanceViewForm` obtienen sus servicios a través de `ServiceLocatorBLL`.
+- Garantiza **una sola instancia** de cada servicio de persistencia durante todo el ciclo de vida de la aplicación (*singleton*); `Reset()` anula las instancias cacheadas para que se reconstruyan tras cambiar la cadena de conexión.
+- **Descarga la responsabilidad** de instanciación de las capas de presentación: los formularios de **GUI** (`LoginForm`, `UserForm`, `UserManagementForm`, `RoleManagementForm`, `ChangePasswordForm`, `PreferencesForm`, `ClassroomForm`, `ClassroomManagementForm`, `CourseForm`, `CourseManagementForm`, `EnrollmentManagementForm`, `AttendanceForm`, `AttendanceViewForm`, `StudentManagementForm`, `TicketManagementForm`, `EvaluationForm`, `PerformanceForm`, `ReportForm`, `BackupForm`, `ActivityHistoryForm`, `IntegrityAuditForm`, `RegisterForm` y `MainForm`) y las páginas de **GUI.Web** (registradas en el DI de `Program.cs`) obtienen sus servicios a través de `ServiceLocatorBLL`.
 
 ### 3) Multiton — `SessionManagerBLL`
 
@@ -210,7 +270,7 @@ public class SessionManagerBLL
 - `GetInstance(userId)` recupera la sesión **existente** de un usuario (devuelve `null` si no la hay).
 - `RemoveSession(userId)` la elimina al cerrar sesión.
 - Cada sesión conserva el **usuario** y el **árbol Composite de su rol**, permitiendo consultas de permisos (`HasPermission`) y cambios de idioma.
-- Al iniciar sesión, `LoginForm` llama a `CreateSession(result.User)`; `MainForm` y `PreferencesForm` recuperan la sesión con `GetInstance(user.Id)`.
+- Al iniciar sesión, `LoginForm` (o `Login.razor` en GUI.Web) llama a `CreateSession(result.User)`; `MainForm`, `PreferencesForm` y las páginas de GUI.Web recuperan la sesión con `GetInstance(user.Id)` — en la web, a través de `SessionAuthStateProvider`.
 
 ### 4) Decorator — Historial de Actividad
 
@@ -230,9 +290,10 @@ Participantes:
 
 **Uso**: `ActivityBLL` expone `LogFormAccess`, `LogLogin` y `LogLogout`, que construyen `new ActivityLoggingDecoratorBLL(new ActivityLogEntryBE(...), _activityMPP).Execute()`. Los puntos de registro son:
 
-- **LoginForm**: tras autenticar (`LogLogin`) y al cerrar sesión (`LogLogout`).
-- **MainForm**: cada opción del menú que abre un formulario registra un `LogFormAccess` (Preferencias, Usuarios, Roles, Cambiar Contraseña).
-- **ActivityHistoryForm**: lista paginada de las actividades del usuario autenticado (no se registra a sí misma, para evitar ruido).
+- **LoginForm** / **`Login.razor` (GUI.Web)**: tras autenticar (`LogLogin`) y al cerrar sesión (`LogLogout`).
+- **MainForm**: cada opción del menú que abre un formulario registra un `LogFormAccess` (Preferencias, Usuarios, Roles, Alumnos, Aulas, Tickets, Cursos, Inscripciones, Asistencia, Evaluaciones, Reportes, Respaldo, Cambiar Contraseña, Acerca de, Historial de Actividad e Integridad).
+- **`TabManagerService` (GUI.Web)**: cada pestaña abierta desde el menú registra su `LogFormAccess`.
+- **ActivityHistoryForm** / **`ActivityHistoryPage`**: lista paginada de las actividades del usuario autenticado (no se registra a sí misma, para evitar ruido).
 
 ### 5) Strategy — algoritmos de hash de contraseñas
 
@@ -251,7 +312,7 @@ Participantes:
 - **Estrategia concreta** → `BcryptPasswordStrategyBLL` (BCrypt) y `LegacySha256PasswordStrategyBLL` (SHA-256 de 64 hex), esta última para mantener la compatibilidad con usuarios creados antes del cifrado BCrypt.
 - **Contexto** → `PasswordHasherBLL` — mantiene una lista ordenada de estrategias; `Verify` recorre las estrategias, delega en la que `Matches` el hash guardado y, si ninguna, usa la estrategia por defecto (BCrypt).
 
-**Uso**: `EncryptionBLL` (podado a ser una fachada de compatibilidad) delega en `PasswordHasherBLL.Default` para `HashPassword` y `VerifyPassword`; `AuthBLL`, `UserBLL` y `GUI/UserForm` siguen usando la misma API sin cambios. Agregar un tercer algoritmo (p. ej. Argon2) solo implica una nueva `IPasswordStrategyBLL`: **Open/Closed y sin tocar el contexto**.
+**Uso**: `EncryptionBLL` (podado a ser una fachada de compatibilidad) delega en `PasswordHasherBLL.Default` para `HashPassword` y `VerifyPassword`; `AuthBLL`, `UserBLL` y los formularios/páginas de **GUI** y **GUI.Web** siguen usando la misma API sin cambios. Agregar un tercer algoritmo (p. ej. Argon2) solo implica una nueva `IPasswordStrategyBLL`: **Open/Closed y sin tocar el contexto**.
 
 ## Principios SOLID aplicados
 
@@ -261,17 +322,17 @@ El código aplica los principios SOLID, en gran medida de la mano de los patrone
 
 Cada tipo tiene **un único motivo de cambio**:
 
-- **Capas** con responsabilidad única: BE (entidades), DAL (acceso a datos), MPP (mapeo), BLL (lógica de negocio) y GUI (presentación).
+- **Capas** con responsabilidad única: BE (entidades), DAL (acceso a datos), MPP (mapeo), BLL (lógica de negocio) y las dos capas de presentación, GUI (WinForms) y GUI.Web (Blazor).
 - En **BLL**, una clase por responsabilidad: `AuthBLL` (autenticación), `UserBLL` (usuarios), `RoleBLL` (roles), `PermissionBLL` (árbol de permisos) y `ActivityBLL` (historial de actividad). Helpers como `EncryptionBLL` (cifrado), `CultureHelperBLL` (idioma) y `SessionManagerBLL` (sesión) hacen una sola cosa.
 - `ServiceLocatorBLL` (BLL/Helpers/ServiceLocatorBLL.cs) tiene la **única** responsabilidad de crear/proveer dependencias.
-- En **GUI**, cada formulario cumple un rol: login, ABM usuarios, ABM roles, preferencias, cambio de contraseña e historial.
+- En **GUI**, cada formulario cumple un rol: login, ABM usuarios, ABM roles, preferencias, cambio de contraseña e historial; **GUI.Web** replica la misma separación con un componente `.razor` por pantalla.
 
 ### O — Open/Closed (Abierto/Cerrado)
 
 El sistema está **abierto a la extensión y cerrado a la modificación**:
 
 - **Composite**: se pueden agregar nuevos tipos de componentes de rol/permiso sin modificar la clase base `RoleComponentBE` ni el recorrido del árbol.
-- **Decorator**: se agrega la responsabilidad de "guardar en el historial" (`ActivityLoggingDecorator`) **sin tocar** la actividad base (`BaseActivity`); se pueden añadir nuevas actividades o decoradores sin modificar lo existente.
+- **Decorator**: se agrega la responsabilidad de "guardar en el historial" (`ActivityLoggingDecoratorBLL`) **sin tocar** la actividad base (`ActivityLogEntryBE`); se pueden añadir nuevas actividades o decoradores sin modificar lo existente.
 - **Strategy**: se puede incorporar un tercer algoritmo de hash (p. ej. Argon2) creando una nueva `IPasswordStrategyBLL`, **sin modificar** ni `PasswordHasherBLL` ni a sus consumidores.
 - **Interfaces** `IUserBLL`, `IRoleBLL`, `IAuthBLL`, `IActivityBLL` y `IUserMPP`, `IRoleMPP`, `IActivityMPP`: el consumidor depende de la abstracción, por lo que se pueden incorporar nuevas implementaciones (p. ej. otra persistencia) sin alterar a quien las usa.
 
@@ -293,7 +354,7 @@ Interfaces **chicas y específicas por responsabilidad**: ningún cliente depend
 
 Las capas superiores dependen de **abstracciones**, no de concreciones:
 
-- **BLL** consume `IUserMPP`, `IRoleMPP` e `IActivityMPP`; **GUI** consume las interfaces de BLL.
+- **BLL** consume `IUserMPP`, `IRoleMPP` e `IActivityMPP`; **GUI** y **GUI.Web** consumen las interfaces de BLL.
 - **Inyección por constructor**: `AuthBLL(IUserMPP)`, `UserBLL(IUserMPP)`, `RoleBLL(IRoleMPP)`, `ActivityBLL(IActivityMPP)` (p. ej. BLL/Services/AuthBLL.cs). Esto habilita las pruebas con mocks y desacopla la creación, que queda centralizada en `ServiceLocatorBLL`.
 - **Strategy**: `PasswordHasherBLL` depende de `IPasswordStrategyBLL` (puede recibir estrategias por constructor), lo que permite sustituir el algoritmo en pruebas sin tocar el contexto.
 - La **dirección de dependencia** va de las capas altas hacia lo abstracto; el dominio (BE) no depende de nada.
@@ -319,31 +380,37 @@ Los códigos se agrupan en **clases anidadas por dominio**, siguiendo el patrón
 |---------|---------|---------|
 | `DB-` | `Database` | `Unavailable DB-001`, `Configuration DB-002`, `QueryFailed DB-003` |
 | `AUTH-` | `Auth` | `RequiredFields AUTH-001`, `InvalidCredentials AUTH-002`, `UserDeleted AUTH-003`, `MaxRetriesExceeded AUTH-004`, `RetryAttemptsLeft AUTH-005`, `BlockedByRetries AUTH-006` |
-| `VAL-` | `Validation` | `UsernameRequired VAL-001`, `PasswordRequired VAL-002`, `PasswordsMismatch VAL-003`, `NameRequired VAL-004`, `NoSelection VAL-005`, `LanguageThemeRequired VAL-006`, `AdminUsernameLocked VAL-007`, `UsernameTaken VAL-008` |
+| `VAL-` | `Validation` | `UsernameRequired VAL-001`, `PasswordRequired VAL-002`, `PasswordsMismatch VAL-003`, `NameRequired VAL-004`, `NoSelection VAL-005`, `LanguageThemeRequired VAL-006`, `AdminUsernameLocked VAL-007`, `UsernameTaken VAL-008`, `RoleNameExisting VAL-009`, `ClassroomNameExisting VAL-010` |
 | `BIZ-` | `Business` | `RoleHasUsers BIZ-001`, `InvalidCurrentPassword BIZ-002`, `TraslapeHorario BIZ-003`, `YaInscripto BIZ-004`, `AdminProtected BIZ-005`, `TicketSubjectRequired BIZ-006`, `TicketDescriptionRequired BIZ-007`, `TicketAlreadyClosed BIZ-008`, `StudentFirstNameRequired BIZ-009`, `StudentLastNameRequired BIZ-010`, `StudentDocumentRequired BIZ-011`, `StudentDocumentDuplicated BIZ-012`, `EvaluationNameRequired BIZ-013`, `CourseNotOwnedByTeacher BIZ-014`, `GradeOutOfRange BIZ-015`, `EvaluationDateOutOfRange BIZ-016`, `AttendanceDateOutOfRange BIZ-017` |
 | `INT-` | `Integrity` | `Blocked INT-001`, `ResolveFailed INT-002`, `ScanFailed INT-003` |
 | `GEN-` | `General` | `Unhandled GEN-001` |
 
 ### Cómo se transportan y muestran
 
-- La capa **BLL** asigna el código en un campo propio del resultado (`LoginResultBE.ErrorCode`), no encadenado al texto traducido. Así la presentación puede formatearlo sin depender del mensaje.
-- La capa **GUI** agrega el código con el formato uniforme **(Código: XXX)** mediante el helper `ErrorFormatter.WithCode(...)` y la clave localizada `Error_CodeFormat`. Los mensajes visibles quedan p. ej. `Usuario o contraseña incorrectos. (Código: AUTH-002)`.
+- La capa **BLL** asigna el código en un campo propio del resultado (p. ej. `LoginResultBE.ErrorCode`), no encadenado al texto traducido, o lo devuelve como constante de `ErrorCodesBLL`. Así la presentación puede formatearlo sin depender del mensaje.
+- Las capas de presentación (**GUI** y **GUI.Web**) agregan el código con el formato uniforme **(Código: XXX)** mediante el helper `ErrorFormatter.WithCode(...)` / `ErrorText` y la clave localizada `Error_CodeFormat`. Los mensajes visibles quedan p. ej. `Usuario o contraseña incorrectos. (Código: AUTH-002)`.
 - Cada mensaje de usuario está **localizado** (`es` / `en` / `pt-BR`) en los `.resx` de **BE**, mientras el código es único e independiente del idioma (ideal para soporte técnico y registros).
 
 ### Puntos donde se aplica
 
 | Formulario / Servicio | Código usado |
 |-----------------------|--------------|
-| `LoginForm` / `AuthBLL` | `DB-001`, `AUTH-001` a `AUTH-006`, `INT-001` |
-| `ChangePasswordForm` / `UserBLL.ChangePassword` | `VAL-002`, `VAL-003`, `BIZ-002` |
-| `UserForm` | `VAL-001`, `VAL-002` |
-| `UserManagementForm` | `VAL-005`, `BIZ-005` (+ título `Common_Confirm`) |
-| `RoleManagementForm` | `VAL-004`, `VAL-005`, `BIZ-001` |
-| `PreferencesForm` | `VAL-006` |
-| `StudentForm` | `BIZ-009` a `BIZ-011` |
-| `TicketForm` | `BIZ-006`, `BIZ-007` |
-| `EvaluationForm` / `EvaluationBLL` | `BIZ-013` a `BIZ-015` |
-| `LoginForm` / `IntegrityBLL` (auditoría DVH) | `INT-001` a `INT-003` |
+| `LoginForm` / `AuthBLL` / `Login.razor` | `DB-001`, `AUTH-001` a `AUTH-006`, `INT-001` |
+| `RegisterForm` | `VAL-001`, `VAL-002`, `VAL-003`, `VAL-008`, `DB-001` |
+| `ChangePasswordForm` / `ChangePasswordPage` | `VAL-002`, `VAL-003`, `BIZ-002` |
+| `UserForm` / `UserEditorModal` | `VAL-001`, `VAL-002`, `VAL-007`, `VAL-008` |
+| `UserManagementForm` / `UsersPage` | `VAL-005`, `BIZ-005` (+ título `Common_Confirm`) |
+| `RoleManagementForm` / `RolesPage` | `VAL-004`, `VAL-005`, `VAL-009`, `BIZ-001` |
+| `ClassroomForm` / `ClassroomPage` | `VAL-010` |
+| `PreferencesForm` / `PreferencesPage` | `VAL-006` |
+| `StudentForm` / `StudentsPage` | `BIZ-009` a `BIZ-011` |
+| `TicketForm` / `TicketsPage` | `BIZ-006`, `BIZ-007` |
+| `EvaluationForm` / `EvaluationsPage` / `EvaluationBLL` | `BIZ-013` a `BIZ-016` |
+| `AttendanceForm` / `AttendancePage` / `AttendanceBLL` | `BIZ-017` |
+| `IntegrityAuditForm` / `IntegrityPage` / `IntegrityBLL` (auditoría DVH) | `INT-001`, `INT-002`, `VAL-005` |
+| `Program.cs` (arranque y CLI) | `DB-001`, `GEN-001` |
+
+> Códigos **reservados** (definidos en `ErrorCodesBLL` pero sin uso actual en el código): `DB-002`, `DB-003`, `BIZ-004`, `BIZ-008`, `BIZ-012` e `INT-003`.
 
 ### Excepciones inesperadas (handler global)
 
@@ -382,16 +449,20 @@ La expresión T-SQL del backfill vive en `sql/01_v1.5.0_CreateTables.sql` (verif
 ## Cómo ejecutar
 
 1. Tener instalado el **.NET SDK 10** (o **Visual Studio 2022 17.12+**, que lo incluye, para poder editar el diseñador WinForms).
-2. Configurar la cadena de conexión `cadenaConexion` (proyecto **GUI**, archivo `App.config`) apuntando a una instancia de SQL Server con la base `DarioZubaray_TF`.
-3. Crear la base con los scripts de [`sql/`](../sql/) en orden (véase el README global), con el instalador, o con la CLI `--bootstrap` (más abajo). El esquema incluye la tabla `ActivityLogs` del **Historial de Actividad**; si la base ya existía, ejecutar el `CREATE TABLE [dbo].[ActivityLogs]` correspondiente (ver `01_v1.0.0_CreateTables.sql`).
-4. Compilar y ejecutar:
+2. Configurar la cadena de conexión `cadenaConexion` apuntando a una instancia de SQL Server con la base `DarioZubaray_TF`: en el proyecto **GUI** (archivo `App.config`) y, si se ejecuta la web, también en **GUI.Web** (`App.config`). En la nube puede sobreponerse con la variable de entorno `ConnectionStrings__cadenaConexion`.
+3. Crear la base con los scripts de [`sql/`](../sql/) en orden (véase el README global), con el instalador, o con la CLI `--bootstrap` (más abajo). Para levantar una instancia local de SQL Server puede usarse el [`docker-compose.yml`](../sql/docker-compose.yml) de ese directorio. El esquema incluye la tabla `[dbo].[activity_logs]` del **Historial de Actividad**; si la base ya existía con una versión anterior, ejecutar el `CREATE TABLE [dbo].[activity_logs]` correspondiente (ver `01_v1.5.0_CreateTables.sql`).
+4. Compilar y ejecutar el escritorio o la web:
 
 ```
 dotnet build TrabajoFinal-DarioZubaray.sln -c Debug
-dotnet run --project GUI\GUI.csproj
+
+dotnet run --project GUI\GUI.csproj       # escritorio WinForms
+dotnet run --project GUI.Web\GUI.Web.csproj   # web Blazor (http://localhost:5063)
 ```
 
-Al arrancar, `Program.cs` muestra un **splash** (`SplashForm`) mientras verifica la conexión en segundo plano y decide la primera pantalla: si la base **no tiene usuarios** muestra `RegisterForm` (CU-03) para crear la cuenta administradora; si ya hay usuarios, muestra `LoginForm` (CU-01). Si la verificación falla (servidor caído, instancia inexistente o base inexistente), muestra un mensaje con el código **`DB-001`** y ofrece abrir `ConnectionConfigForm` para corregir la URL (o salir con exit code `2`). Si la base existe pero **no tiene tablas**, ejecuta automáticamente los scripts del directorio `sql` (instalación del esquema) y continúa. La configuración de conexión también puede consultarse desde `LoginForm` y `MainForm`.
+Al arrancar, `Program.cs` muestra un **splash** (`SplashForm`) mientras verifica la conexión en segundo plano y decide la primera pantalla: si la base **no tiene usuarios además del `admin` por defecto** muestra `RegisterForm` (CU-03) para crear la cuenta administradora; si ya hay usuarios, muestra `LoginForm` (CU-01). Si la verificación falla (servidor caído, instancia inexistente o base inexistente), muestra un mensaje con el código **`DB-001`** y ofrece abrir `ConnectionConfigForm` para corregir la URL (o salir con exit code `2`). Si la base existe pero **no tiene tablas o el esquema está desactualizado**, ejecuta automáticamente los scripts del directorio `sql` (instalación/actualización del esquema) y continúa. La configuración de conexión también puede consultarse desde `LoginForm` y `MainForm`.
+
+En **GUI.Web**, `Program.cs` replica el arranque: aplica la cultura inicial, registra los servicios de BLL en el DI y monta el pipeline de Blazor; el login (`/login`) valida credenciales, prueba la conexión y ejecuta el escaneo de integridad (DVH) antes de entrar al workspace.
 
 Usuarios de prueba: `admin` / `admin` (rol Admin), `dario` / `123` (Admin), `coord1` / `123` (Coordinador), `prof_brooks` / `123` (Profesor). La lista completa está en `src/sql/README.md`.
 
@@ -399,21 +470,21 @@ El **acceso a datos** usa `Microsoft.Data.SqlClient` (SQL Server) y `System.Conf
 
 ### CLI de mantenimiento
 
-La aplicación acepta argumentos de línea de comandos (usados por el instalador):
+La aplicación (proyecto **GUI**) acepta argumentos de línea de comandos (usados por el instalador):
 
 ```
 TrabajoFinal-DarioZubaray.exe --test-connection   # 0 = OK, 2 = sin conexión
-TrabajoFinal-DarioZubaray.exe --bootstrap [--sql-dir <ruta>]   # corre 01 + 03; 0 = OK, 1 = error, 2 = sin conexión, 3 = sin scripts
+TrabajoFinal-DarioZubaray.exe --bootstrap [--sql-dir <ruta>]   # 0 = OK, 3 = cualquier fallo (directorio, conexión o script)
 ```
 
-`--bootstrap` crea la base si no existe y ejecuta los scripts en orden (excluye `02`, `04` y `05`), de forma idempotente. La traza se guarda en `%TEMP%\TrabajoFinal-DarioZubaray_bootstrap.log`.
+`--bootstrap` crea la base si no existe y ejecuta en orden todos los scripts `*.sql` del directorio **excepto** los que empiezan con `02_` (los de datos de demostración), de forma idempotente. Ante cualquier error (directorio inexistente, sin conexión o fallo de un script) devuelve `3`; `1` se reserva para argumentos desconocidos. La traza se guarda en `%TEMP%\TrabajoFinal-DarioZubaray_bootstrap.log`.
 
 ## Pruebas
 
-Los proyectos **BLL.Tests** y **MPP.Tests** (MSTest + Moq) cubren la autenticación, el cifrado de contraseñas, la gestión de idioma, la lógica de usuarios, roles y permisos, el historial de actividad (Decorator y paginación), las preferencias locales, la estrategia de hash de contraseñas, la gestión de aulas, cursos, inscripciones y asistencia, y el **Dígito Verificador Horizontal** (serialización/normalización, bloqueo de login, auditoría y paridad con el backfill T-SQL). Para ejecutarlos:
+Los proyectos **BLL.Tests** y **MPP.Tests** (MSTest; **Moq** solo en `BLL.Tests`) cubren la autenticación, el cifrado de contraseñas, la gestión de idioma, la lógica de usuarios, roles y permisos, el historial de actividad (Decorator y paginación), las preferencias locales, la estrategia de hash de contraseñas, la gestión de aulas, cursos, inscripciones, asistencia, alumnos, tickets, evaluaciones, reportes y respaldos, y el **Dígito Verificador Horizontal** (serialización/normalización, bloqueo de login, auditoría y paridad con el backfill T-SQL). Para ejecutarlos:
 
 ```
 dotnet test TrabajoFinal-DarioZubaray.sln
 ```
 
-> **Nota:** `BLL.Tests` corre sin base de datos (usa mocks). `MPP.Tests` son pruebas de integración y requieren una instancia local de SQL Server (`PAPI-RYZEN3\SQLEXPRESS`).
+> **Nota:** `BLL.Tests` corre sin base de datos (usa mocks). `MPP.Tests` son pruebas de integración y requieren una instancia local de SQL Server (`localhost\SQLEXPRESS`, base `DarioZubaray_TF_Test`); puede sobreponerse con la variable de entorno `TRABAJO_FINAL_TEST_CONNECTION`. No hay un proyecto de pruebas para **GUI.Web**: la cobertura de su lógica la aportan `BLL.Tests` y `MPP.Tests`, que son agnósticas del front-end.
