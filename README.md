@@ -11,7 +11,11 @@
 
 Repository for the **Final Project** course of the **Analista Programador a Distancia** (Distance Programming Analyst) program, Faculty of Information Technology, Universidad Abierta Interamericana (UAI).
 
+- Desktop<br/>
 ![demos user creation](imgs/demo-user-creation.gif)
+
+- Web<br/>
+![demos web](imgs/demo-webapp.gif)
 
 ## Repository contents
 
@@ -28,11 +32,12 @@ This repository groups **all the parts** that make up the final project. Each on
 | **Documentation site (Docusaurus)** | [`docs/docu-site/`](docs/docu-site/) | Development guide (know-how transfer) published on GitHub Pages: https://dariozubaray.github.io/Proyecto-Final/ |
 | **General documentation (`docs/`)** | [`docs/README.md`](docs/README.md) | Navigation guide for the documentation material (diagrams, EA models and course work). |
 
-### .NET application (`src/TrabajoFinal-DarioZubaray/`)
+## .NET application (`src/TrabajoFinal-DarioZubaray/`)
 
 Solution with the following layered architecture (each layer is a project):
 
 - **GUI** — graphical user interface (WinForms).
+- **GUI.Web** — graphical user interface (Webapp).
 - **BLL** — business logic and services.
 - **DAL** — low-level data access (SQL Server).
 - **MPP** — **mapping** layer: transforms database objects (`DataTable`) into **BE** entities (and vice versa).
@@ -55,7 +60,7 @@ The application also centralizes an **error code catalog** by domain (`ErrorCode
 
 It also applies a **Horizontal Verification Digit (DVH)** on the `users`, `evaluations` and `grades` tables: each row stores its SHA-256 in the `dvh` column; on startup the application recomputes the hashes and **blocks access** if it detects rows altered outside the app (only the sysadmin can audit and regenerate them). See the section *"Integridad de datos (DVH)"* in the .NET project README.
 
-### Database (`src/sql/`)
+## Database (`src/sql/`)
 
 Contains the scripts to create, populate and query the `DarioZubaray_TF` database. Full details in [`src/sql/README.md`](src/sql/README.md). There are **two idempotent scripts**:
 
@@ -66,7 +71,7 @@ Contains the scripts to create, populate and query the `DarioZubaray_TF` databas
 
 **User states (v1.5.0):** `is_active` is the logical delete in the CRUD (hides the user from the grid unless "Show deleted") and `is_blocked` is the lockout after 3 failed attempts (the user stays visible in the grid with status "Blocked" and is unblocked from the edit form). The 3rd failed attempt only sets `is_blocked = 1` without touching `is_active`; the `users` DVH includes `is_blocked` at the end of the payload.
 
-### Installation (`.exe`)
+## Installation (`.exe`)
 
 ![demos installation](imgs/demo-installer.gif)
 
@@ -87,7 +92,7 @@ The installation leaves the default administrator `admin` / `admin` (first login
 
 For maintenance, the application exposes a CLI: `TrabajoFinal-DarioZubaray.exe --test-connection` (verifies the connection, exits with 0/2) and `--bootstrap [--sql-dir <path>]` (runs the scripts in the directory skipping `02_`, i.e. only `01`; exits with 0/1/2/3). Details of scripts and test data are in [`src/sql/README.md`](src/sql/README.md).
 
-#### Test data
+### Test data
 
 | User | Password | Role |
 |------|----------|------|
@@ -97,7 +102,7 @@ For maintenance, the application exposes a CLI: `TrabajoFinal-DarioZubaray.exe -
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Professor (attendance, evaluations, tickets) |
 | `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Test data: locked after 3 attempts (`is_blocked`), deleted (`is_active = 0`) and with 1/2 accumulated retries |
 
-### Diagrams (`docs/mermaid-live/`)
+## Diagrams (`docs/mermaid-live/`)
 
 ![demos diagram flow](imgs/demo-diagram-flow.gif)
 

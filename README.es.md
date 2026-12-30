@@ -11,7 +11,11 @@
 
 Repositorio de la materia **Proyecto Final** de la carrera **Analista Programador a Distancia**, Facultad de Tecnología Informática, Universidad Abierta Interamericana (UAI).
 
+- Escritorio<br/>
 ![demos user creation](imgs/demo-user-creation.gif)
+
+- Web<br/>
+![demos web](imgs/demo-webapp.gif)
 
 ## Contenido del repositorio
 
@@ -28,11 +32,12 @@ Este repositorio agrupa **todas las partes** que conforman el trabajo final. A c
 | **Sitio de documentación (Docusaurus)** | [`docs/docu-site/`](docs/docu-site/) | Guía de desarrollo (know-how transfer) publicada en GitHub Pages: https://dariozubaray.github.io/Proyecto-Final/ |
 | **Documentación general (`docs/`)** | [`docs/README.md`](docs/README.md) | Guía de navegación del material de documentación (diagramas, modelos EA y cursada). |
 
-### Aplicación .NET (`src/TrabajoFinal-DarioZubaray/`)
+## Aplicación .NET (`src/TrabajoFinal-DarioZubaray/`)
 
 Solución con la siguiente arquitectura en capas (cada capa es un proyecto):
 
 - **GUI** — interfaz gráfica (WinForms).
+- **GUI.Web** — interfaz gráfica (Webapp).
 - **BLL** — lógica de negocio y servicios.
 - **DAL** — acceso a datos de bajo nivel (SQL Server).
 - **MPP** — capa de **mapeo**: transforma los objetos de base de datos (`DataTable`) en entidades de **BE** (y viceversa).
@@ -55,7 +60,7 @@ La aplicación también centraliza un **catálogo de códigos de error** por dom
 
 Además, aplica un **Dígito Verificador Horizontal (DVH)** sobre las tablas `users`, `evaluations` y `grades`: cada fila guarda su SHA-256 en la columna `dvh`; al iniciar, la aplicación recalcula los hashes y **bloquea el acceso** si detecta filas alteradas fuera de la app (solo el sysadmin puede auditarlas y regenerarlas). Ver la sección *"Integridad de datos (DVH)"* en el README del proyecto .NET.
 
-### Base de datos (`src/sql/`)
+## Base de datos (`src/sql/`)
 
 Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. Detalle completo en [`src/sql/README.md`](src/sql/README.md). Son **dos scripts idempotentes**:
 
@@ -66,7 +71,7 @@ Contiene los scripts para crear, poblar y consultar la base `DarioZubaray_TF`. D
 
 **Estado de usuarios (v1.5.0):** `is_active` es la baja lógica del ABM (oculta el usuario de la grilla salvo «Ver eliminados») e `is_blocked` es el bloqueo por 3 intentos fallidos (el usuario sigue visible en la grilla con Estado «Bloqueado» y se desbloquea desde el formulario de edición). El 3er intento fallido solo pone `is_blocked = 1` sin tocar `is_active`; el DVH de `users` incluye `is_blocked` al final del payload.
 
-### Instalación (`.exe`)
+## Instalación (`.exe`)
 
 ![demos installation](imgs/demo-installer.gif)
 
@@ -87,7 +92,7 @@ La instalación deja el administrador por defecto `admin` / `admin` (primer inic
 
 Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.exe --test-connection` (verifica la conexión, sale con 0/2) y `--bootstrap [--sql-dir <ruta>]` (ejecuta los scripts del directorio omitiendo `02_`, es decir solo `01`; sale con 0/1/2/3). El detalle de scripts y datos de prueba está en [`src/sql/README.md`](src/sql/README.md).
 
-#### Datos de prueba
+### Datos de prueba
 
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
@@ -97,7 +102,7 @@ Para mantenimiento, la aplicación expone una CLI: `TrabajoFinal-DarioZubaray.ex
 | `prof_brooks`, `prof_omh`, `prof_conway`, `prof_pareto`, `prof_amdahl`, `prof_kirchhoff`, `prof_murphy`, `prof_newton` | `123` | Profesor (asistencia, evaluaciones, tickets) |
 | `user_blocked`, `user_deleted`, `user_1retry`, `user_2retry` | `admin` / `123` | Datos de prueba: bloqueado por 3 intentos (`is_blocked`), eliminado (`is_active = 0`) y con 1/2 reintentos acumulados |
 
-### Diagramas (`docs/mermaid-live/`)
+## Diagramas (`docs/mermaid-live/`)
 
 ![demos diagram flow](imgs/demo-diagram-flow.gif)
 
